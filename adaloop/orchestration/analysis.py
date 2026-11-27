@@ -41,12 +41,16 @@ def load_grid(path: str | Path) -> pd.DataFrame:
 
 
 def cell_table(grid: pd.DataFrame, splits: Sequence[str], variant: str = "base") -> pd.DataFrame:
-    """Per benchmark and (k, R), main run only: n, accuracy (%) and mean gflops_total over the items of `splits`."""
+    """Per benchmark and (k, R), main run only: n, accuracy (%) and mean gflops_total over the items of `splits`.
+
+    Also mean `kv_mb` when the grid has it (`merge_grid` with `params`).
+    """
     _refuse_test(splits)
     rows = _variant_rows(grid, variant)
     rows = rows[(rows["rerun_id"] == 0) & rows["split"].isin(splits)]
+    memory = {"kv_mb": ("kv_mb", "mean")} if "kv_mb" in rows else {}
     table = rows.groupby(["benchmark"] + CELL, as_index=False).agg(
-        n=("correct", "size"), accuracy=("correct", "mean"), gflops_total=("flops_total", "mean"))
+        n=("correct", "size"), accuracy=("correct", "mean"), gflops_total=("flops_total", "mean"), **memory)
     table["accuracy"] *= 100.0
     table["gflops_total"] /= 1e9
     if table.groupby("benchmark")["n"].nunique().gt(1).any():

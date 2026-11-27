@@ -203,7 +203,20 @@ def kv_cache_bytes(params: CostParams, n_tokens: int, R: int) -> int:
     return 2 * BF16_BYTES * total  # 2: keys and values
 
 
-def row_flops(params: CostParams, row: dict) -> dict[str, int]:
+def kv_mb(params: CostParams, row: dict) -> float:
+    """MB (1e6 bytes) of one answer row's cache at the end of generation: `kv_cache_bytes` over prompt + generated tokens.
+
+    The last generated token is never fed back, so it is not cached. A forced answer ends with the cache of its second
+    prefill plus the answer tokens.
+    """
+    if (row.get("n_reprefill_tokens") or 0) > 0:
+        n_prompt, n_generated = row["n_reprefill_tokens"], row["n_answer_tokens"]
+    else:
+        n_prompt, n_generated = row["n_input"], row["n_out_tokens"]
+    return kv_cache_bytes(params, int(n_prompt) + max(int(n_generated) - 1, 0), int(row["R"])) / 1e6
+
+
+def row_flops(params: CostParams, row: dict) -> dict[str, int | float]:
     """`flops_total` of one result row plus its compression step (`flops_compression`, included in the total).
 
     The vision tower runs on the row's `grid_hw` (the full image for post-ViT methods, smaller for `lowres`);
@@ -211,6 +224,7 @@ def row_flops(params: CostParams, row: dict) -> dict[str, int]:
 
     Also returns `kv_cache_bytes` (not FLOPs) at the end of the first prefill, over `n_input`. A forced row's second
     prefill builds a new cache over `n_reprefill_tokens`, and decoding grows it; neither is in the column.
+    `kv_mb` is the cache at the end of the answer (`kv_mb`), which has both.
     """
     height, width = row["grid_hw"]
     parts = flops_total(params, row["n_input"], row["n_out_tokens"], row["R"], [(1, height, width)],
@@ -218,6 +232,7 @@ def row_flops(params: CostParams, row: dict) -> dict[str, int]:
     parts["flops_compression"] = row["compression_flops"]
     parts["flops_total"] += row["compression_flops"]
     parts["kv_cache_bytes"] = kv_cache_bytes(params, row["n_input"], row["R"])
+    parts["kv_mb"] = kv_mb(params, row)
     return parts
 
 

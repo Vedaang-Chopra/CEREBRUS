@@ -17,7 +17,7 @@ import pandas as pd
 import torch
 import transformers
 
-from adaloop.core.cost.flops import cost_params, kv_cache_bytes, row_flops
+from adaloop.core.cost.flops import cost_params, kv_cache_bytes, kv_mb, row_flops
 from adaloop.orchestration.batching import EQUAL_LENGTH, item_chunks
 from adaloop.orchestration.evaluate import read_results
 from adaloop.orchestration.features import run_items_cells, save_features
@@ -236,7 +236,8 @@ def merge_grid(out_dir: str | Path, cfg: dict, name: str = "grid.parquet",
     """All result files of this config as one table (a repeated cell keeps its last row), written to <out_dir>/name.
 
     With `params` (from `cost_params`), `kv_cache_bytes` is computed for every row, also rows written before the column
-    existed; without it those rows have NaN there.
+    existed, and `kv_mb` (end of the answer) is added; without it those rows have NaN in the first and there is no
+    `kv_mb`.
     """
     out_dir = Path(out_dir)
     rows = [row for path in sorted(out_dir.glob(f"grid_*_{config_hash(cfg)}.jsonl")) for row in read_results(path)]
@@ -248,5 +249,7 @@ def merge_grid(out_dir: str | Path, cfg: dict, name: str = "grid.parquet",
     if params is not None:  # analytic: the prompt after compression is text + kept visual tokens
         table["kv_cache_bytes"] = [kv_cache_bytes(params, int(t + v), int(R))
                                    for t, v, R in zip(table["n_txt"], table["n_vis"], table["R"])]
+        table["kv_mb"] = [kv_mb(params, {**row, "n_input": row["n_txt"] + row["n_vis"]})
+                          for row in table.to_dict("records")]
     table.to_parquet(out_dir / name, index=False)
     return table
