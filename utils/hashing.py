@@ -18,10 +18,11 @@ from utils.paths import find_repo_root
 # `extra_benchmarks` (configs/probe.yaml) names extra datasets and the cells run on them; what the model sees per item is
 # in the loader's question text, so probe rows keep the grid's hash
 # `multiturn` (configs/multiturn.yaml) names the conversations and cells of the multi-turn run; rows keep the grid's hash
+# `rerun_batches` seeds the order of the noise re-run's items (grid and extra grids); the rows are the same cells
 HASH_EXCLUDE = {"gpu_groups", "full_gpu_groups", "min_free_gib", "n_copies", "sample_items", "eval_batch_size", "latency_items",
                 "batch_grouping", "resolution", "pareto", "headroom", "profile", "grid_batch",
                 "placement_max_memory", "gpu_memory_fraction", "extra_benchmarks",
-                "multiturn"}
+                "multiturn", "rerun_batches"}
 
 
 def config_hash(cfg: dict) -> str:

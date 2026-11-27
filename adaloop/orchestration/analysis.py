@@ -66,7 +66,7 @@ def noise_rate(grid: pd.DataFrame, variant: str = "base") -> pd.DataFrame:
     rows = _variant_rows(grid, variant)
     pair = rows[rows["rerun_id"] == 0].merge(rows[rows["rerun_id"] == 1], on=ITEM + CELL, suffixes=("", "_again"))
     if pair.empty:
-        raise ValueError("no re-run rows (rerun_id = 1) that match a main row")
+        raise ValueError("noise pending: no re-run rows (rerun_id = 1) that match a main row")
     pair = pair.assign(flip=pair["pred"].fillna("") != pair["pred_again"].fillna(""),
                        moved=(pair["correct"] - pair["correct_again"]).abs() > 1e-9)
     out = []

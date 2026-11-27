@@ -34,6 +34,7 @@
 `smoke`, `eval`, `upfront`, `grid-check` and `pareto` pick a free GPU group; `splits` needs no GPU.
 The group is selected before `adaloop.api` is imported (that import initializes CUDA).
 `train` claims its GPU pair with a lock, so two runs started together get different pairs.
+`grid-merge [--dir <folder>]` writes grid.parquet from the rows a run folder holds so far (CPU, no weights).
 `full`, `grid`, `grid-check`, `probe`, `pareto`, `upfront`, `teacher` and `train` are resumable: rerun the same command after an interruption.
 """
 import argparse
@@ -165,7 +166,9 @@ def cmd_grid(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
         main_n, main_s = api.run_grid([vlm], items, cfg, out_dir, shard=args.shard, only=only)
         again_n, again_s = 0, 0.0
         if again:
-            again_n, again_s = api.run_grid([vlm], items, cfg, out_dir, shard=args.shard, rerun_id=1, only=again)
+            # the re-run's batches come from the whole noise selection, also when --per-split writes only part of it
+            again_n, again_s = api.run_grid([vlm], items, cfg, out_dir, shard=args.shard, rerun_id=1, only=again,
+                                            rerun_set=target_again)
         else:
             print("noise re-run skipped: none of these items is in the full re-run set")
     wall = time.perf_counter() - start
@@ -335,6 +338,20 @@ def cmd_extra_splits(api: ModuleType, cfg: dict, args: argparse.Namespace) -> No
               f"{ {split: len(ids) for split, ids in manifest['splits'].items()} } | graders {graders} | "
               f"{len(manifest['dropped_near_eval'])} images near eval, {manifest['n_dropped_tall_images']} too tall | "
               f"hash {manifest['hash']}")
+
+
+def cmd_grid_merge(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
+    """grid.parquet from whatever rows a run folder holds (--dir; default: the grid folder), finished or not. CPU only."""
+    cfg = api.grid_config(cfg)
+    folder = ROOT / args.dir if args.dir else api.grid_dir(cfg, ROOT)
+    params = api.cost_params_from_config(cfg["model_id"])  # config only, no weights
+    table = api.merge_grid(folder, cfg, params=params)
+    for rerun_id, name in ((0, "main"), (1, "re-run")):
+        rows = table[table.rerun_id == rerun_id]
+        print(f"{name}: {len(rows)} rows, {len(rows[['benchmark', 'item_id']].drop_duplicates())} items")
+    if not (table.rerun_id == 1).any():
+        print("noise pending: no re-run rows yet")
+    print(f"merged {len(table)} rows -> {folder / 'grid.parquet'} (completeness: scripts/check_run.py)")
 
 
 def merge_folder(api: ModuleType, vlm, cfg: dict, folder: Path, n_rows: int) -> None:
@@ -567,6 +584,8 @@ def cmd_judge_validate(api: ModuleType, cfg: dict, args: argparse.Namespace) -> 
 
 def select_gpus(cfg: dict, args: argparse.Namespace) -> None:
     """Pick the GPU group for the command; for `full`, also turn args.shard into (i, n)."""
+    if args.command == "grid-merge":
+        os.environ["CUDA_VISIBLE_DEVICES"] = ""  # never takes a GPU, also next to a running job
     if args.command in ("full", "grid", "probe", "teacher"):
         # `full` has its own, larger list: notebooks stay on `gpu_groups`
         groups = cfg["full_gpu_groups"] if args.command == "full" else cfg["gpu_groups"]
@@ -594,7 +613,7 @@ def main() -> None:
     parser.add_argument("command", choices=["smoke", "splits", "eval", "full", "grid", "grid-check", "pareto", "upfront",
                                             "teacher", "train", "probe-splits", "probe", "probe-report",
                                             "multiturn", "multiturn-report", "judge", "judge-validate",
-                                            "extra-splits", "extra-grid", "cross-gpu-check"])
+                                            "extra-splits", "extra-grid", "cross-gpu-check", "grid-merge"])
     parser.add_argument("--config", default=None, help="default: per command (full, teacher, train have their own)")
     parser.add_argument("--benchmark", default="gqa", choices=BENCHMARKS)
     parser.add_argument("--split", default="dev")
@@ -605,7 +624,7 @@ def main() -> None:
     parser.add_argument("--only", choices=BENCHMARKS, help="pareto: one benchmark (two processes may share the GPU)")
     parser.add_argument("--skip-latency", action="store_true", help="pareto: no batch-1 latency pass")
     parser.add_argument("--shard", default="0/1", help="full, grid, probe, teacher: i/n, 0-based i, one GPU group per shard")
-    parser.add_argument("--dir", help="judge: a folder of result files, relative to the repo root")
+    parser.add_argument("--dir", help="judge, grid-merge: a folder of result files, relative to the repo root")
     parser.add_argument("--variant", help="train: a key of lora_variants (A, B)")
     parser.add_argument("--smoke", action="store_true", help="train: the cfg['smoke'] items, steps and eff_batch")
     parser.add_argument("--extra", action="store_true", help="upfront: the extra controller-training datasets")
@@ -634,7 +653,7 @@ def main() -> None:
      "multiturn": cmd_multiturn, "multiturn-report": cmd_multiturn_report,
      "judge": cmd_judge, "judge-validate": cmd_judge_validate,
      "extra-splits": cmd_extra_splits, "extra-grid": cmd_extra_grid,
-     "cross-gpu-check": cmd_cross_gpu_check}[args.command](api, cfg, args)
+     "cross-gpu-check": cmd_cross_gpu_check, "grid-merge": cmd_grid_merge}[args.command](api, cfg, args)
 
 
 if __name__ == "__main__":

@@ -121,6 +121,9 @@ def check_run(run_dir: str | Path, partial: bool = False) -> bool:
         if bad:
             problems.append(f"row {tuple(row.get(name) for name in KEY)}: empty or absent {bad}")
     missing = expected - set(counts)
+    if meta.get("rerun_items"):
+        seed = f" (seed {meta['rerun_seed']})" if "rerun_seed" in meta else ""
+        print(f"re-run layout: {meta.get('rerun', 'not recorded')}{seed}")
     for rerun_id, name in ((0, "main"), (1, "re-run")):
         n = sum(key[2] == rerun_id for key in expected)
         have = n - sum(key[2] == rerun_id for key in missing)

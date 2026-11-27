@@ -1,9 +1,10 @@
 """The base grid (S7): every item at every k x R under one compressor, features on, resumable; then grid.parquet.
 
-The batches are the chunks of `item_chunks` (at most `grid_batch.size`) over the whole item list, so they do not
-depend on what is already done, on the shard or copy count, or on which items are written (`only`). A batch with a
-missing row is computed again as a whole and only the missing rows are written; per item the features file is written
-first, then its rows. Each worker (shard x model copy) appends to its own file. One folder holds one batch size (`grid_dir`).
+The main run's batches are the chunks of `item_chunks` (at most `grid_batch.size`) over the whole item list; the noise
+re-run (rerun_id > 0) computes only the noise items, reshuffled into new batches (`reshuffled_chunks`). Neither depends
+on what is already done, on the shard or copy count, or on which items are written (`only`). A batch with a missing row
+is computed again as a whole and only the missing rows are written; per item the features file is written first, then its
+rows. Each worker (shard x model copy) appends to its own file. One folder holds one batch size (`grid_dir`).
 """
 import json
 import random
@@ -18,7 +19,7 @@ import torch
 import transformers
 
 from adaloop.core.cost.flops import cost_params, kv_cache_bytes, kv_mb, row_flops
-from adaloop.orchestration.batching import EQUAL_LENGTH, item_chunks
+from adaloop.orchestration.batching import EQUAL_LENGTH, item_chunks, reshuffled_chunks
 from adaloop.orchestration.evaluate import read_results
 from adaloop.orchestration.features import run_items_cells, save_features
 from adaloop.orchestration.full_run import LOADERS
@@ -126,6 +127,14 @@ def _lacking(item: Item, wanted: set, cells: set, done: dict, rerun_id: int) -> 
     return cells - done.get((*key, rerun_id), set()) if key in wanted else set()
 
 
+def _batches(vlm: LoadedVLM, items: Sequence[Item], cfg: dict, batch_size: int, rerun_id: int,
+             rerun_set: Sequence[Item] | None) -> list[list[Item]]:
+    """The generation batches of the main run, or of the noise re-run over `rerun_set`."""
+    if rerun_id == 0:
+        return item_chunks(vlm, items, cfg, batch_size)
+    return reshuffled_chunks(vlm, items, rerun_set, cfg, batch_size)
+
+
 def grid_remaining(vlm: LoadedVLM, items: Sequence[Item], cfg: dict, out_dir: str | Path, rerun_id: int = 0,
                    only: Sequence[Item] | None = None) -> int:
     """Answers `run_grid` (one shard, default batch size) would still generate: every cell of every item of a batch
@@ -133,7 +142,7 @@ def grid_remaining(vlm: LoadedVLM, items: Sequence[Item], cfg: dict, out_dir: st
     cells = {(k, R) for k in cfg["k_grid"] for R in cfg["R_grid"]}
     done = _done(Path(out_dir), config_hash(cfg))
     wanted = {(item.benchmark, item.item_id) for item in (items if only is None else only)}
-    chunks = item_chunks(vlm, items, cfg, cfg["grid_batch"]["size"])
+    chunks = _batches(vlm, items, cfg, cfg["grid_batch"]["size"], rerun_id, items if only is None else only)
     return len(cells) * sum(len(chunk) for chunk in chunks
                             if any(_lacking(item, wanted, cells, done, rerun_id) for item in chunk))
 
@@ -146,11 +155,14 @@ def count_done(out_dir: str | Path, cfg: dict) -> int:
 def run_grid(vlms: Sequence[LoadedVLM], items: Sequence[Item], cfg: dict, out_dir: str | Path,
              shard: tuple[int, int] = (0, 1), rerun_id: int = 0, variant: str = "base",
              batch_size: int | None = None, only: Sequence[Item] | None = None,
-             ks: Sequence[float] | None = None, Rs: Sequence[int] | None = None) -> tuple[int, float]:
+             ks: Sequence[float] | None = None, Rs: Sequence[int] | None = None,
+             rerun_set: Sequence[Item] | None = None) -> tuple[int, float]:
     """Run shard i of n of the batches of `items` over the model copies, one thread each; resumable.
 
     `items` defines the batches (`batch_size`, default `grid_batch.size`); `only` (default: all of `items`) are the
-    items whose rows are written, so a re-run or a sample goes through the same batches as the full run.
+    items whose rows are written, so a sample goes through the same batches as the full run.
+    A re-run (`rerun_id` > 0) batches `rerun_set` (default: `only`) afresh; pass the full noise selection when `only`
+    is part of it, so the later full re-run forms the same batches.
     `ks` / `Rs` (default: the whole grid) run only those cells under the same config hash (`cell_subset`); `kl_prev` of
     a pass R whose R-1 is left out is NaN in the features.
     Writes `grid_<variant>_shard<i>of<n>_copy<j>_<hash>.jsonl` and one features file per item in
@@ -169,13 +181,17 @@ def run_grid(vlms: Sequence[LoadedVLM], items: Sequence[Item], cfg: dict, out_di
     unknown = wanted - {(item.benchmark, item.item_id) for item in items}
     if unknown:
         raise ValueError(f"`only` has items that are not in `items`: {sorted(unknown)[:5]}")
+    if rerun_set is None:
+        rerun_set = items if only is None else only
+    if rerun_id and wanted - {(item.benchmark, item.item_id) for item in rerun_set}:
+        raise ValueError("`only` has items that are not in `rerun_set`")
 
     def missing(item: Item) -> set:
         """The cells of this item still to be written."""
         return _lacking(item, wanted, cells, done, rerun_id)
 
-    ### Step-1:- Batches from the whole list, then the shard, then the batches that still lack a row
-    mine = item_chunks(vlms[0], items, cfg, batch_size)[shard[0] :: shard[1]]
+    ### Step-1:- Batches of the run (all of them), then the shard, then the batches that still lack a row
+    mine = _batches(vlms[0], items, cfg, batch_size, rerun_id, rerun_set)[shard[0] :: shard[1]]
     todo = [chunk for chunk in mine if any(missing(item) for item in chunk)]
     n_pending = sum(bool(missing(item)) for chunk in todo for item in chunk)
     n_wanted = sum((item.benchmark, item.item_id) in wanted for chunk in mine for item in chunk)

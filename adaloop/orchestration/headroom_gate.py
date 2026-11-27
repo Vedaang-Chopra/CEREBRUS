@@ -71,6 +71,14 @@ def rerun_noise(rows: pd.DataFrame, variant: str, benchmark: str | None, frac: f
     return None if gain is None else 100.0 * gain
 
 
+def noise_pending(rows: pd.DataFrame, variant: str, benchmark: str | None) -> bool:
+    """True while the benchmark (None: any benchmark of the grid) has no re-run rows, so its noise is unknown."""
+    part = rows[rows["model_variant"] == variant]
+    if benchmark is not None:
+        part = part[part["benchmark"] == benchmark]
+    return bool(set(part["benchmark"]) - set(part.loc[part["rerun_id"] == 1, "benchmark"]))
+
+
 def headroom_gate(cfg: dict, root: str | Path, variant: str = "base", name: str = "grid",
                   file: str = "grid.parquet") -> pd.DataFrame:
     """Per benchmark at `headroom.headline_frac`: headroom = oracle - best_fixed - max(re-run noise, batch noise).
@@ -80,6 +88,7 @@ def headroom_gate(cfg: dict, root: str | Path, variant: str = "base", name: str 
     less). `headroom`, its CI and `met` use it. `best_fixed_cell`, `headroom_cell`, ... are the same with the single best
     cell <= cap, as in nb08 (T2). Both noise numbers are listed; the batch noise is the at-cap value, or the uncapped
     one when the two Step-2b cells cannot fit the cap (`noise_source` says which was used).
+    Without re-run rows `noise_source` is "noise pending": noise_used and headroom are NaN and `met` is None.
     """
     settings = cfg["headroom"]
     frac, split = settings["headline_frac"], settings["report_split"]
@@ -97,11 +106,12 @@ def headroom_gate(cfg: dict, root: str | Path, variant: str = "base", name: str 
         _, values, costs, cost_ref = cell_arrays(bench, split, cells)
         cap = frac * cost_ref.mean()
         ### Step-1:- Noise: the larger of the two measurements
+        pending = noise_pending(rows, variant, row.benchmark)
         gain = rerun_noise(rows, variant, row.benchmark, frac)
         record = {"benchmark": row.benchmark, "cap_frac": frac, "oracle": row.oracle, "best_fixed": np.nan,
                   "best_fixed_cell": row.best_fixed, "noise_rerun": row.noise_oracle, "noise_batch_at_cap": np.nan,
                   "noise_batch_uncapped": np.nan, "n_batch": 0, "noise_used": row.noise_oracle,
-                  "noise_source": "none" if gain is None else "re-run"}
+                  "noise_source": "noise pending" if pending else "none" if gain is None else "re-run"}
         if batch is not None:
             noise = batch_noise(*batch, row.benchmark, frac)
             record["n_batch"] = noise["n"]
@@ -109,7 +119,8 @@ def headroom_gate(cfg: dict, root: str | Path, variant: str = "base", name: str 
                 if noise[key] is not None:
                     record[f"noise_batch_{key}"] = noise[key].mean()
             key = "at_cap" if noise["at_cap"] is not None else "uncapped"
-            if gain is None or noise[key].mean() > gain.mean():
+            # while the re-run is pending the batch noise is listed but not used: the noise is the larger of the two
+            if not pending and (gain is None or noise[key].mean() > gain.mean()):
                 gain = noise[key]
                 record.update(noise_used=gain.mean(), noise_source=f"batch ({key})")
         ### Step-2:- Headroom over the hull mix and over the single cell
@@ -125,7 +136,7 @@ def headroom_gate(cfg: dict, root: str | Path, variant: str = "base", name: str 
                 gap = 100.0 * (values[np.arange(len(values)), picks] - scores)
                 head, low, high = diff_of_means_ci(gap, gain, settings["n_boot"], cfg["splits"]["seed"])
             record.update({f"headroom{suffix}": head, f"headroom{suffix}_low": low, f"headroom{suffix}_high": high,
-                           f"met{suffix}": bool(head >= settings["min_pts"])})
+                           f"met{suffix}": None if pending else bool(head >= settings["min_pts"])})
         record["split"] = f"{split} (optimistic: not the test split)"
         out.append(record)
     return pd.DataFrame(out)
@@ -140,6 +151,7 @@ def headroom_by_lambda(policy: pd.DataFrame, collapse: pd.DataFrame, cfg: dict, 
     that answers it, so this also bounds the tree). noise: the larger of the re-run and batch noise oracle at that
     cost, as in `headroom_gate`. headroom = oracle - best_fixed - noise; gain = controller - best_fixed. Items of the
     benchmarks are pooled, like the headline (equal counts). `policy`: policy_eval rows; `collapse`: `collapse_table`.
+    While any benchmark lacks re-run rows: noise_status "noise pending", noise and headroom NaN.
     """
     split, variant = ctrl["splits"]["dev"], ctrl["variant"]
     grid = pd.read_parquet(grid_dir(cfg, root, ctrl["grid_name"]) / ctrl.get("grid_file", "grid.parquet"))
@@ -149,6 +161,7 @@ def headroom_by_lambda(policy: pd.DataFrame, collapse: pd.DataFrame, cfg: dict, 
     _, select_values, _, _ = cell_arrays(main, ctrl["splits"]["train"], cells)
     _, values, costs, cost_ref = cell_arrays(main, split, cells)
     batch = load_batch_rows(cfg, root, variant, ctrl["grid_name"])
+    pending = noise_pending(rows, variant, None)
     flags = collapse[collapse["who"] == "controller"].set_index(["k0", "lam"])["collapsed"]
     part = policy[(policy["method"] == "controller") & (policy["split"] == split)]
     out = []
@@ -161,12 +174,12 @@ def headroom_by_lambda(policy: pd.DataFrame, collapse: pd.DataFrame, cfg: dict, 
         if batch is not None:
             found = batch_noise(*batch, None, frac)
             noises.append(found["at_cap"] if found["at_cap"] is not None else found["uncapped"])
-        noise = max((gain.mean() for gain in noises if gain is not None), default=np.nan)
+        noise = np.nan if pending else max((gain.mean() for gain in noises if gain is not None), default=np.nan)
         best = np.nan if weights is None else 100.0 * (values @ weights).mean()
         oracle = np.nan if picks is None else 100.0 * values[np.arange(len(values)), picks].mean()
         accuracy = 100.0 * point["correct"].mean()
         out.append({"k0": k0, "lam": lam, "cost_frac": frac, "controller": accuracy, "best_fixed": best,
-                    "oracle": oracle, "noise": noise, "headroom": oracle - best - noise, "gain": accuracy - best,
+                    "oracle": oracle, "noise": noise, "noise_status": "noise pending" if pending else "measured", "headroom": oracle - best - noise, "gain": accuracy - best,
                     "collapsed": bool(flags.loc[(k0, lam)])})
     return pd.DataFrame(out)
 

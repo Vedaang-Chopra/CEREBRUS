@@ -3,6 +3,7 @@
 `equal_length`: only items with the same number of visual tokens and the same number of other tokens. Compression at
 one k then keeps them equally long, so a batch holds no padding. Anything else: consecutive items, left-padded.
 """
+import random
 from collections.abc import Hashable, Sequence
 
 from adaloop.orchestration.inputs import item_inputs
@@ -38,6 +39,38 @@ def item_chunks(vlm: LoadedVLM, items: Sequence[Item], cfg: dict, batch_size: in
         print(f"equal-length batches: {len(items)} items in {len(chunks)} batches (mean {len(items) / len(chunks):.1f}, "
               f"{sum(len(c) == 1 for c in chunks)} alone), batch size {batch_size}")
     return [[items[i] for i in chunk] for chunk in chunks]
+
+
+def _keys(items: Sequence[Item]) -> frozenset:
+    return frozenset((item.benchmark, item.item_id) for item in items)
+
+
+def reshuffled_chunks(vlm: LoadedVLM, items: Sequence[Item], again: Sequence[Item], cfg: dict,
+                      batch_size: int) -> list[list[Item]]:
+    """Batches of the noise re-run: only the items of `again`, in a seeded new order (`rerun_batches.seed`).
+
+    The same items in the same batches give bit-identical outputs, so every re-run item must get new batch-mates than
+    in the main run over `items`. As in the main run, a batch holds one benchmark and split. An item that is alone in
+    both runs has no mates to change. `equal_length` cannot always change them (printed, not an error).
+    """
+    main = {(i.benchmark, i.item_id): _keys(chunk)
+            for chunk in item_chunks(vlm, items, cfg, batch_size) for i in chunk}
+    groups: dict = {}
+    for item in again:
+        groups.setdefault((item.benchmark, item.split), []).append(item)
+    strict = cfg.get("batch_grouping") != EQUAL_LENGTH
+    for attempt in range(100):  # a chance repeat of a main batch is rare: draw again
+        rng = random.Random(f"{cfg['rerun_batches']['seed']}:{attempt}")
+        chunks = [chunk for group in groups.values()
+                  for chunk in item_chunks(vlm, rng.sample(group, len(group)), cfg, batch_size)]
+        kept = [key for chunk in chunks for key in _keys(chunk)
+                if len(main[key]) > 1 and main[key] == _keys(chunk)]
+        if not kept:
+            return chunks
+        if not strict:
+            print(f"NOTE re-run: {len(kept)} items keep their batch-mates (equal_length)")
+            return chunks
+    raise ValueError(f"the re-run cannot give these items new batch-mates: {sorted(kept)[:5]}")
 
 
 def batchable_items(vlm: LoadedVLM, pool: Sequence[Item], cfg: dict, n: int) -> list[Item]:

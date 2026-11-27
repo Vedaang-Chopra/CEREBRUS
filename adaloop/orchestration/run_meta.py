@@ -31,6 +31,9 @@ items: meta.json. Check and checksums: `python scripts/check_run.py <this folder
 - `grid.parquet` / `grid_partial.parquet`: the same rows merged; list columns are arrays when read back.
 - `features/<variant>/<config_hash>/<benchmark>_<item_id>.pt`: features of the main run (rerun_id 0).
 - `features_rerun1/...`: the same for the noise re-run (rerun_id 1).
+- Noise re-run: how it was batched is in meta.json `rerun`. "reshuffled batches": only the noise items are computed, in a
+  seeded new order (`rerun_seed`), so each has other batch neighbours and padding than in the main run; run 0 against
+  run 1 therefore measures the effect of batch composition.
 - `meta.json`: config, config_hash, split manifest hashes, items, one entry per launch (commit, server, GPU, versions,
   start, end in UTC), `complete`.
 - `upfront/<benchmark>_<item_id>.pt` (if `mvp.py upfront` ran): visual_mean, question_mean (fp32, d), n_vis_full,
@@ -100,6 +103,19 @@ def _update(run_dir: Path, change: Callable[[dict | None], dict]) -> dict:
     return meta
 
 
+def _name_rerun(run_dir: Path, meta: dict, cfg: dict) -> None:
+    """Record how the folder's noise re-run is batched; refuse to mix two seeds."""
+    written = any(row["rerun_id"] for path in run_dir.glob(f"grid_*_{meta['config_hash']}.jsonl")
+                  for row in read_results(path))
+    seed = cfg["rerun_batches"]["seed"]
+    if not written:
+        meta.update(rerun="reshuffled batches", rerun_seed=seed)
+    elif "rerun" not in meta:  # rows from before the re-run was reshuffled
+        meta["rerun"] = "same batches as the main run"
+    elif meta.get("rerun_seed", seed) != seed:
+        raise ValueError(f"{run_dir} has re-run rows of rerun_batches.seed {meta['rerun_seed']}, the config says {seed}")
+
+
 @contextmanager
 def record_launch(run_dir: str | Path, cfg: dict, root: str | Path, items: Sequence[Item], again: Sequence[Item],
                   launch: dict, variant: str = "base", ks: Sequence[float] | None = None,
@@ -136,6 +152,8 @@ def record_launch(run_dir: str | Path, cfg: dict, root: str | Path, items: Seque
         meta.update(n_items=len(meta["items"]), n_rerun_items=len(meta["rerun_items"]), split_manifests=manifests,
                     complete=False, **(extra or {}))
         meta["launches"].append(entry)
+        if again:
+            _name_rerun(run_dir, meta, cfg)
         return meta
 
     index = len(_update(run_dir, begin)["launches"]) - 1
