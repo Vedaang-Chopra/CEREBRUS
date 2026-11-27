@@ -143,6 +143,6 @@ One entry per gate or design decision. Newest at the bottom. Format:
 
 ## Nov 27, 2026 · PACE runs: noise re-run reshuffles batches; 256 noise items
 - Finding: at fixed batch composition the H200 kernels are run-to-run deterministic (smoke: 15/15 answers, token ids and all 45 saved feature tensors bit-identical). A re-run with the same batches gives 0 flips, so noise_oracle = 0 and the headroom gate would be overstated.
-- Decision: the noise re-run puts the noise items into new, seeded batches (different neighbours and padding), so it measures the batch-shape noise the batch-8 grid really has (about 10-12% of answers flip between batch 8 and 1). n_rerun = 256 (128 per benchmark; per-benchmark gate needs per-benchmark noise). 08b: 64 per dataset, same rule. Label in meta.json: "rerun = reshuffled batches".
+- Decision: the noise re-run puts the noise items into new, seeded batches (different neighbours and padding), so it measures the batch-shape noise the batch-8 grid really has (about 10-12% of answers flip between batch 8 and 1). 256 noise items (128 per benchmark; per-benchmark gate needs per-benchmark noise), set by the unhashed key `rerun_batches.per_benchmark: 128`; `n_rerun` stays 128 only to keep the grid hash (9a2efe447ebd) and is no longer used by the grid. 08b: 64 per dataset, same rule. Label in meta.json: "rerun = reshuffled batches".
 - Order: grid main pass first, controller v1 trained on it with noise "pending"; the re-run runs on the next H200 job before the headroom gate is called final.
 
