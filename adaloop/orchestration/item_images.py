@@ -5,6 +5,7 @@ from pathlib import Path
 
 from adaloop.data.splits import load_manifest
 from adaloop.orchestration.grid import grid_dir
+from adaloop.schemas.items import Item
 
 FILE = "item_images.json"  # a grid folder may carry its own (the synthetic one does)
 ID_COLUMNS = {"gqa": ("id", "imageId"), "textvqa": ("question_id", "image_id")}
@@ -47,6 +48,22 @@ def build_item_images(cfg: dict, root: str | Path, path: str | Path,
         print(f"{benchmark}: {len(out[benchmark])} items, {len(set(out[benchmark].values()))} images")
     Path(path).write_text(json.dumps(out, indent=0, sort_keys=True) + "\n")
     return out
+
+
+def read_item_images(path: str | Path) -> dict[str, dict[str, str]]:
+    """One {benchmark: {item_id: image_id}} file."""
+    return json.loads(Path(path).read_text())
+
+
+def save_item_images(items: Sequence[Item], folder: str | Path) -> Path:
+    """Write (or extend) <folder>/item_images.json from loaded items: what `ctrl_val` needs of an extra grid folder."""
+    path = Path(folder) / FILE
+    images = read_item_images(path) if path.is_file() else {}
+    for item in items:
+        images.setdefault(item.benchmark, {})[item.item_id] = item.image_id
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(images, sort_keys=True) + "\n")
+    return path
 
 
 def load_item_images(cfg: dict, ctrl: dict, root: str | Path) -> dict[str, dict[str, str]]:

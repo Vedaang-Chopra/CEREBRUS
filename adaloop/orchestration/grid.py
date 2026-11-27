@@ -41,6 +41,8 @@ COLUMNS = [
     "token_ids", "raw_output", "answers", "hit_limit", "n_input", "grid_hw", "compression_flops", "n_reprefill_tokens",
     "n_think_tokens", "n_answer_tokens", "forced", "format_ok", "answer_len_ok", "fallback", "res_px",
 ]
+# only in rows of items that carry a grader (extra controller-training data)
+GRADED_COLUMNS = ["question", "grader", "choices"]
 
 
 def grid_config(cfg: dict) -> dict:
@@ -105,7 +107,7 @@ def _grid_rows(rows: list[dict], cfg: dict, params, rerun_id: int, meta: dict) -
             rerun_id=rerun_id,
             **meta,
         )
-        out.append({name: row[name] for name in COLUMNS})
+        out.append({name: row[name] for name in (*COLUMNS, *(c for c in GRADED_COLUMNS if c in row))})
     return out
 
 
@@ -243,7 +245,10 @@ def merge_grid(out_dir: str | Path, cfg: dict, name: str = "grid.parquet",
     rows = [row for path in sorted(out_dir.glob(f"grid_*_{config_hash(cfg)}.jsonl")) for row in read_results(path)]
     if not rows:
         raise ValueError(f"no result files of config {config_hash(cfg)} in {out_dir}")
-    table = pd.DataFrame(rows, columns=COLUMNS)
+    graded = [name for name in GRADED_COLUMNS if any(name in row for row in rows)]
+    table = pd.DataFrame(rows, columns=COLUMNS + graded)
+    if graded:  # "judge" rows have no score yet: NaN, not None
+        table[["correct", "correct_lmms"]] = table[["correct", "correct_lmms"]].astype(float)
     keys = ["benchmark", "item_id", "model_variant", "k", "R", "rerun_id"]
     table = table.drop_duplicates(keys, keep="last").sort_values(keys).reset_index(drop=True)
     if params is not None:  # analytic: the prompt after compression is text + kept visual tokens

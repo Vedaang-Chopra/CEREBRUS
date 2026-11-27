@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from adaloop.core.controller.pool import pooled
 from adaloop.core.controller.rows import POLICY_COLUMNS
 from adaloop.orchestration.cell_policies import grid_cells
 from adaloop.orchestration.choosers import chooser_rows
@@ -17,9 +18,15 @@ ITEM = ["benchmark", "item_id"]
 
 
 def early_exit_rows(grid: pd.DataFrame, features: dict, params: CostParams, ctrl: dict,
-                    weights_dir: str | Path | None = None) -> pd.DataFrame:
-    """The k = 100% branch only, actions EXIT / LOOP: same MLP, features, objective and charges as the controller."""
-    tree = build_tree(grid, features, params, ctrl, k0s=[ctrl["look"]["k"]])
+                    weights_dir: str | Path | None = None, extra: pd.DataFrame | None = None) -> pd.DataFrame:
+    """The k = 100% branch only, actions EXIT / LOOP: same MLP, features, objective and charges as the controller.
+
+    `extra`: the pooled rows of `load_pool`, required when `pool.folders` is set so both train on the same items.
+    """
+    if pooled(ctrl) != (extra is not None):
+        raise ValueError("pass `extra` (the rows of `load_pool`) exactly when pool.folders is set")
+    rows = grid if extra is None else pd.concat([grid, extra], ignore_index=True)
+    tree = build_tree(rows, features, params, ctrl, k0s=[ctrl["look"]["k"]])
     return run_controller(tree, features, ctrl, weights_dir=weights_dir, method="early_exit_only")
 
 

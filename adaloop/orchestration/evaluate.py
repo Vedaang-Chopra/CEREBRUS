@@ -12,6 +12,7 @@ from pathlib import Path
 import torch
 
 from adaloop.core.cost.flops import cost_params, kv_cache_bytes
+from adaloop.core.eval import extra_scorers
 from adaloop.core.eval.extract import THINKING, answer_is_open, extract_answer, has_answer_format, prefill_answer_text
 from adaloop.core.eval.scorers import score, score_lmms
 from adaloop.core.eval.summary import summarize_rows
@@ -50,7 +51,16 @@ def result_row(item: Item, cfg: dict, R: int, gen: GenerationResult, batch_size:
     if answer_format:
         prefill = cfg.get("answer_prefill")
         format_ok = has_answer_format(_full_reply(gen, prefill), answer_format, answer_is_open(prefill))
+    grader = item.meta.get("grader")  # set on controller-training items (data/extra_train.py)
+    graded = {}
+    if grader is None:
+        correct, correct_lmms = score(item.benchmark, pred, item.answers), score_lmms(item.benchmark, pred, item.answers)
+    else:  # None for "judge": filled later
+        choices = item.meta.get("choices")
+        correct = correct_lmms = extra_scorers.grade(grader, pred, list(item.answers), choices)
+        graded = {"question": item.question, "grader": grader, "choices": choices}
     return {
+        **graded,
         "item_id": item.item_id,
         "benchmark": item.benchmark,
         "split": item.split,
@@ -68,8 +78,8 @@ def result_row(item: Item, cfg: dict, R: int, gen: GenerationResult, batch_size:
         "fallback": info["fallback"],
         "pred": pred,
         "answers": list(item.answers),
-        "correct": score(item.benchmark, pred, item.answers),  # primary
-        "correct_lmms": score_lmms(item.benchmark, pred, item.answers),
+        "correct": correct,  # primary
+        "correct_lmms": correct_lmms,
         "parse_ok": pred is not None,
         "format_ok": format_ok,
         "answer_len_ok": None if max_chars is None else pred is not None and len(pred) <= max_chars,

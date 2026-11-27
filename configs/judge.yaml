@@ -1,0 +1,34 @@
+# LLM judge for open-ended rows (`scripts/mvp.py judge --dir <folder>`, `judge-validate`): a text-only model reads
+# question, gold answers and prediction and answers yes or no. It runs after generation, as its own process, on a GPU
+# with no other compute process. Everything outside `judge` is mvp.yaml's (gpu_groups, benchmarks, splits).
+extends: mvp.yaml
+judge:
+  model_id: Qwen/Qwen3-4B-Instruct-2507  # non-thinking; 8.04 GB of bfloat16 weights
+  revision: cdbee75f17c01a7cc42f958dc650907174af0554
+  dtype: bfloat16
+  batch_size: 32
+  min_free_gib: 14  # of the one GPU the judge uses
+  # the label is the larger of the next-token logits over these (each must be one token); greedy, no sampling
+  yes_tokens: ["yes", "Yes"]
+  no_tokens: ["no", "No"]
+  system: >-
+    You grade short answers to questions about images. You cannot see the image: treat the reference answers as correct.
+    Reply with exactly one word, yes or no.
+  user: |-
+    Question: {question}
+    Reference answers: {answers}
+    Candidate answer: {pred}
+
+    Does the candidate answer mean the same as at least one reference answer? Ignore differences of case, punctuation,
+    articles, number format and wording. A different object, attribute, number, name or yes/no is not the same, and
+    neither is an answer that is vaguer than the reference or only partly right.
+    Answer yes or no.
+  validate:
+    rows: nb07/pareto     # under out_dir: saved GQA / TextVQA rows that already have exact-match grades
+    out: judge_validate   # under out_dir
+    split: dev            # the only split read (never test)
+    benchmarks: [gqa, textvqa]
+    n_rows: 256           # half graded 1.0 and half 0.0 by the benchmark's scorer, split evenly over the benchmarks
+    n_show: 30            # decisions printed and saved
+    target_agreement: 95.0
+    seed: 42

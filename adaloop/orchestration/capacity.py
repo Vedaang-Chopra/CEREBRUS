@@ -22,24 +22,28 @@ def _report(name: str, rows: pd.DataFrame, log: list[dict], tree: pd.DataFrame, 
             "note": at_cap["note"]}
 
 
-def run_capacity(tree: pd.DataFrame, features: dict, ctrl: dict,
-                 out_dir: str | Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+def run_capacity(tree: pd.DataFrame, features: dict, ctrl: dict, out_dir: str | Path | None = None,
+                 extra: list[pd.DataFrame] | None = None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """(controller rows of the chosen variant, one report row per variant, the chosen variant's settings).
 
     `ctrl["capacity"]` lists variants: a name plus the settings it overrides. Each is trained at every k0 x lambda x
-    seed; the one with the best mean ctrl_val reward over all of them wins (ties: first listed). The winner is then
+    seed; the one with the best mean ctrl_val reward over all of them wins (ties: first listed; when pooling, the
+    ctrl_val items of the main benchmarks only). `extra` gets the winner's `extra_dev` rows. The winner is then
     also trained with the other `node_weight_options` (expected_reward only), as "<name>_<option>", and the best mean
     ctrl_val reward of all rows is the controller. With
     `out_dir`: weights/<variant>/, capacity_eval.parquet (rows of every variant), tables/T4_capacity.csv, arch.json.
     """
     parts, report, settings = {}, [], {}
+    extra_parts: dict[str, list[pd.DataFrame]] = {}  # extra_dev rows per variant (pooled training only)
 
     def train(name: str, overrides: dict) -> None:
         settings[name] = overrides
         run = {**ctrl, **overrides}
         weights = None if out_dir is None else Path(out_dir) / "weights" / name
         log: list[dict] = []
-        parts[name] = run_controller(tree, features, run, weights_dir=weights, method=name, log=log)
+        extra_parts[name] = []
+        parts[name] = run_controller(tree, features, run, weights_dir=weights, method=name, log=log,
+                                     extra=extra_parts[name])
         report.append(_report(name, parts[name], log, tree, features, run))
 
     ### Step-1:- Architectures
@@ -61,6 +65,8 @@ def run_capacity(tree: pd.DataFrame, features: dict, ctrl: dict,
         pd.concat(parts.values(), ignore_index=True).to_parquet(out / "capacity_eval.parquet", index=False)
         table.to_csv(out / "tables" / "T4_capacity.csv", index=False)
         (out / ARCH_FILE).write_text(json.dumps({"variant": best, "settings": settings[best]}, indent=1) + "\n")
+    if extra is not None:  # only the chosen variant's
+        extra += [part.assign(method="controller") for part in extra_parts[best]]
     return parts[best].assign(method="controller"), table, settings[best]
 
 

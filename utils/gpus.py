@@ -120,6 +120,23 @@ def claim_gpu_group(cfg: dict, lock_dir: str | Path) -> list[int]:
     raise RuntimeError(f"no free GPU group to claim: {'; '.join(skipped)}")
 
 
+def select_idle_gpu(cfg: dict, min_free_gib: float) -> list[int]:
+    """Restrict this process to one GPU of `gpu_groups` that has no compute process and `min_free_gib` free.
+
+    For a second model (the judge) that must not share a GPU with a VLM copy. Checked once, at start.
+    """
+    gpus = sorted(set(all_gpus(cfg["gpu_groups"])))
+    if free_gpu_mib() is None:
+        print("no nvidia-smi: GPU selection skipped")
+        return []
+    idle = [gpu for gpu in gpus if not subprocess.run(
+        ["nvidia-smi", "-i", str(gpu), "--query-compute-apps=pid", "--format=csv,noheader"],
+        capture_output=True, text=True, check=True).stdout.strip()]
+    if not idle:
+        raise RuntimeError(f"every GPU of {gpus} runs a compute process: wait for it to finish")
+    return select_gpu_group({"gpu_groups": [[gpu] for gpu in idle], "min_free_gib": min_free_gib})
+
+
 def full_gpu_overrides(config: str | Path) -> dict:
     """Config keys of a run over `full_gpu_groups` (unhashed): those groups as `gpu_groups`, one copy per group."""
     groups = load_config(find_repo_root() / config)["full_gpu_groups"]

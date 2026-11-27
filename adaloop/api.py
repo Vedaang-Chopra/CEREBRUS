@@ -16,6 +16,7 @@ from adaloop.core.controller.objectives import (
     supervised_targets,
 )
 from adaloop.core.controller.policy import Policy
+from adaloop.core.controller.pool import EXTRA_DEV, check_graded, item_weights, pooled
 from adaloop.core.controller.rows import leaf_costs, policy_rows, select_on_dev
 from adaloop.core.controller.synthetic import SYNTHETIC_PARAMS, synthetic_grid, synthetic_upfront
 from adaloop.core.controller.tree import ACTIONS, action_mask, item_tree, path_name, walk
@@ -35,6 +36,7 @@ from adaloop.core.cost.flops import (
 )
 from adaloop.core.cost.meta import cost_params_from_config
 from adaloop.core.eval.bootstrap import holm_adjust, paired_bootstrap_ci, paired_bootstrap_p
+from adaloop.core.eval.extra_scorers import grade
 from adaloop.core.eval.extract import extract_answer
 from adaloop.core.eval.pareto import pareto_front
 from adaloop.core.eval.scorers import score, score_gqa, score_gqa_lmms, score_lmms, score_textvqa
@@ -42,6 +44,7 @@ from adaloop.core.eval.summary import summarize_rows
 from adaloop.core.model.budget import generate_answers
 from adaloop.core.model.hooks import record_attention_mass, record_first_logits, record_pass_states
 from adaloop.core.model.inference import generate, generate_batch, last_logits
+from adaloop.core.model.kv_measure import measure_kv_bytes
 from adaloop.core.model.load import load_model, load_models, unload_model
 from adaloop.core.model.loops import count_layer_calls, expected_layer_calls, set_loops
 from adaloop.core.model.stage_hooks import count_hooks, record_stages
@@ -79,6 +82,9 @@ from adaloop.core.train.schedule import pairing_table, teacher_depth, variant_co
 from adaloop.core.train.teacher import answer_log_probs, split_top
 from adaloop.core.train.teacher_store import load_records, read_index
 from adaloop.data.extra import build_extra_splits, load_extra
+from adaloop.data.extra_train import build_extra_train_splits, load_extra_train
+from adaloop.orchestration.cross_gpu import compare_gpu_runs, cross_gpu_items
+from adaloop.orchestration.extra_grid import extra_dir, extra_rerun_items, run_folder
 from adaloop.data.gqa import build_gqa_splits, load_gqa
 from adaloop.data.post.eval_hashes import all_eval_hashes
 from adaloop.data.post.images import dhash, near_eval, phash
@@ -161,7 +167,8 @@ from adaloop.orchestration.headline import (
 )
 from adaloop.orchestration.headroom_gate import headroom_by_lambda, headroom_gate
 from adaloop.orchestration.inputs import item_inputs, item_prompt
-from adaloop.orchestration.item_images import build_item_images, load_item_images
+from adaloop.orchestration.item_images import build_item_images, load_item_images, save_item_images
+from adaloop.orchestration.judge import judge_folder, load_judge, merge_judge, validate_judge
 from adaloop.orchestration.lora_checks import (
     lora_eval_probe,
     lora_grad_norms,
@@ -177,8 +184,12 @@ from adaloop.orchestration.pareto import (
     pareto_table,
     run_pareto,
 )
+from adaloop.data.multiturn import build_multiturn, load_multiturn
+from adaloop.orchestration.multiturn import multiturn_kv_check, run_multiturn
+from adaloop.orchestration.multiturn_report import load_turns, multiturn_report
 from adaloop.orchestration.pass_state import check_pass_state
-from adaloop.orchestration.policies import run_policies
+from adaloop.orchestration.policies import extra_dev_table, run_policies
+from adaloop.orchestration.pool import load_pool, pool_folders
 from adaloop.orchestration.post_data import build_post_data, post_data_dir, post_data_eval_hashes
 from adaloop.orchestration.probe import probe_items, probe_report, probe_rerun_items
 from adaloop.orchestration.profile import profile_cells, profile_item, profile_items, profile_table
@@ -493,9 +504,36 @@ __all__ = [
     "wrong_predictions",
     "all_eval_hashes",
     "build_extra_splits",
+    "build_extra_train_splits",
+    "load_extra_train",
+    "extra_dir",
+    "extra_rerun_items",
+    "run_folder",
+    "cross_gpu_items",
+    "compare_gpu_runs",
     "cell_subset",
     "load_extra",
     "probe_items",
     "probe_report",
     "probe_rerun_items",
+    "build_multiturn",
+    "load_multiturn",
+    "load_turns",
+    "multiturn_kv_check",
+    "multiturn_report",
+    "run_multiturn",
+    "measure_kv_bytes",
+    "grade",
+    "judge_folder",
+    "load_judge",
+    "merge_judge",
+    "validate_judge",
+    "EXTRA_DEV",
+    "check_graded",
+    "item_weights",
+    "pooled",
+    "load_pool",
+    "pool_folders",
+    "save_item_images",
+    "extra_dev_table",
 ]

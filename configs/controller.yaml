@@ -4,6 +4,15 @@ variant: base
 grid_name: grid           # grid_dir(mvp.yaml, root, grid_name) -> <out_dir>/grid_b8
 out_dir: controller       # outputs go to <out_dir of mvp.yaml>/controller/
 
+# Extra grids pooled into TRAINING only (controller, heuristic, early_exit_only, controller_no_h). folders: paths or
+# globs under mvp.yaml's out_dir, each holding a finished, fully graded grid.parquet, features/ and item_images.json,
+# e.g. ["extra_b8_padded/*"]. Empty: the main grid only. Their ctrl_train / ctrl_val join training; their dev is renamed
+# extra_dev and reported apart (tables/T7_extra_dev.csv). (k0, lambda), the architecture and the headline stay on the
+# main benchmarks. best_fixed's hull and the upfront baselines still train on the main grid only.
+# balance: none (every item the same) | benchmark (every benchmark the same total weight in the loss, the feature
+# standardization, early stopping and the heuristic search). out_dir replaces the one above while pooling.
+pool: {folders: [], balance: none, out_dir: controller_pooled}
+
 # trees (S11)
 k0: [0.25, 0.5]           # keep fraction of the first run; chosen per cost cap on dev
 look: {mode: restart, k: 1.0}  # at most one look: restart with this keep fraction

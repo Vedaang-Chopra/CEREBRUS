@@ -2,7 +2,9 @@
 
 `answers[0]` is the gold answer; for multiple choice it is the option letter and `answers[1]`, if present, that option's
 text. A missing prediction scores 0.0.
+`grade` is the verifier by grader name; open-ended rows ("judge") are graded later (`core/eval/judge.py`).
 """
+import math
 import re
 import string
 from collections.abc import Sequence
@@ -13,6 +15,11 @@ from adaloop.core.eval.vqa_normalize import process_vqa_answer
 LETTER = re.compile(r"^\(?\s*([A-Za-z])\s*(?:[).:,]|$)")
 CHARTQA_TOLERANCE = 0.05  # part of the metric's definition, not a setting
 NO_PUNCTUATION = str.maketrans("", "", string.punctuation)
+# "the answer is (B).", "Option: C": a capital letter that ends the clause, so "the answer is A dog" is not A
+NAMED_LETTER = re.compile(r"\b(?i:answer|option|choice)(?i:\s+is)?\s*:?\s*\(?([A-Z])\)?\s*(?=[.,;:]|$)")
+THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
+YES_NO = re.compile(r"\W*(yes|no)\b", re.IGNORECASE)
+ANLS_THRESHOLD = 0.5  # part of the metric's definition, not a setting
 
 
 def score_mc(prediction: str | None, answers: Sequence[str]) -> float:
@@ -63,3 +70,120 @@ def score_realworldqa(prediction: str | None, answers: Sequence[str]) -> float:
     if not prediction:
         return 0.0
     return float(prediction.strip().lower().translate(NO_PUNCTUATION) == gold.lower().translate(NO_PUNCTUATION))
+
+
+def _exact(prediction: str, answers: Sequence[str]) -> float:
+    """1.0 if the prediction equals any gold answer after VQA answer processing."""
+    pred = process_vqa_answer(prediction)
+    return float(any(pred == process_vqa_answer(answer) for answer in answers))
+
+
+def _value(text: str) -> float | None:
+    """The number a short answer states ("1,200", "3.50.", "three", "40%" as 0.4); None if it is not one."""
+    text = THOUSANDS.sub("", text.strip().rstrip("."))
+    value = _number(text)
+    return value if value is not None else _number(process_vqa_answer(text))
+
+
+def _exact_num(prediction: str, answers: Sequence[str]) -> float:
+    """Numeric equality; a gold answer that is not a number is compared as in `_exact`."""
+    pred = _value(prediction)
+    for answer in answers:
+        gold = _value(answer)
+        if gold is None:
+            if _exact(prediction, (answer,)):
+                return 1.0
+        elif pred is not None and math.isclose(pred, gold, rel_tol=1e-9, abs_tol=1e-9):
+            return 1.0
+    return 0.0
+
+
+def _edit_distance(a: str, b: str) -> int:
+    """Levenshtein distance."""
+    previous = list(range(len(b) + 1))
+    for i, char_a in enumerate(a, 1):
+        current = [i]
+        for j, char_b in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (char_a != char_b)))
+        previous = current
+    return previous[-1]
+
+
+def anls(prediction: str, answers: Sequence[str]) -> float:
+    """ANLS of one question (Biten et al. 2019, DocVQA): best over gold answers of 1 - NL if NL < 0.5, else 0, where NL
+    is the edit distance over the longer length; case and surrounding / repeated spaces are ignored."""
+    pred = " ".join(prediction.lower().split())
+    best = 0.0
+    for answer in answers:
+        gold = " ".join(answer.lower().split())
+        nl = _edit_distance(pred, gold) / max(len(pred), len(gold), 1)
+        if nl < ANLS_THRESHOLD:
+            best = max(best, 1.0 - nl)
+    return best
+
+
+def _option_text(text: str) -> str:
+    return " ".join(text.lower().split()).strip(" .\"'")
+
+
+def _letter_of(text: str, options: Sequence[str]) -> int | None:
+    """Index of the option whose text `text` is."""
+    wanted = _option_text(text)
+    return next((n for n, option in enumerate(options) if _option_text(option) == wanted), None)
+
+
+def _mc(prediction: str, answers: Sequence[str], choices: Sequence[str] | None) -> float:
+    """The predicted option against the gold one. The gold answer is a letter or an option's text; the prediction is
+    read as a letter first ("(B)", "B. cat", "the answer is B"), else as an option's text."""
+    options = list(choices or [])
+    letters = string.ascii_uppercase[: len(options)] if options else string.ascii_uppercase
+    gold = answers[0].strip()
+    if len(gold) == 1 and gold.upper() in letters:
+        gold_letter = gold.upper()
+    else:
+        index = _letter_of(gold, options)
+        if index is None:
+            return _exact(prediction, answers)
+        gold_letter = letters[index]
+    pred = prediction.strip()
+    found = LETTER.match(pred) or NAMED_LETTER.search(pred)
+    if found and found.group(1).upper() in letters:
+        return float(found.group(1).upper() == gold_letter)
+    index = _letter_of(pred, options)
+    if index is not None:
+        return float(letters[index] == gold_letter)
+    # without `choices`, the gold option's text may be the second answer
+    return float(not options and len(answers) > 1 and _option_text(pred) == _option_text(answers[1]))
+
+
+def _yesno(prediction: str, answers: Sequence[str]) -> float:
+    """The leading yes / no of the prediction against that of the gold answer."""
+    pred, gold = YES_NO.match(prediction), YES_NO.match(answers[0])
+    if gold is None:
+        raise ValueError(f"yesno grader: gold answer {answers[0]!r} is neither yes nor no")
+    return float(pred is not None and pred.group(1).lower() == gold.group(1).lower())
+
+
+GRADERS = {
+    "exact": _exact,
+    "exact_num": _exact_num,
+    "relaxed": lambda prediction, answers: max(score_chartqa(prediction, (answer,)) for answer in answers),
+    "anls": lambda prediction, answers: float(anls(prediction, answers) >= ANLS_THRESHOLD),
+    "yesno": _yesno,
+}
+
+
+def grade(grader: str, pred: str | None, answers: list[str], choices: list[str] | None = None) -> float | None:
+    """1.0 / 0.0 of one prediction under `grader` (exact, exact_num, relaxed, anls, mc, yesno); a missing or blank
+    prediction is 0.0. "judge" gives None: the LLM judge fills it later (`scripts/mvp.py judge`)."""
+    if grader == "judge":
+        return None
+    if grader != "mc" and grader not in GRADERS:
+        raise ValueError(f"unknown grader {grader!r}; known: {sorted([*GRADERS, 'mc', 'judge'])}")
+    if not answers:
+        raise ValueError(f"grader {grader!r}: no gold answers")
+    if not pred or not pred.strip():
+        return 0.0
+    if grader == "mc":
+        return _mc(pred, answers, choices)
+    return GRADERS[grader](pred, answers)

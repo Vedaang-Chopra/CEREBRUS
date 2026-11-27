@@ -1,0 +1,14 @@
+# Multi-turn GQA (`scripts/mvp.py multiturn`, `multiturn-report`): several questions on one dev image. `multiturn` is
+# not hashed: every other value is mvp.yaml's, so rows carry the grid's config hash. Rows go to
+# <out_dir>/multiturn_b<grid batch size>[_padded].
+extends: mvp.yaml
+multiturn:
+  # conversations. Images come from these split pools in order (the second only if the first has too few images with
+  # >= n_turns questions); test and dev are refused. The dev pool has only 39 such images, so it is not used.
+  # A LoRA trained on lora_train has seen these images: do not read this run as held-out for such an adapter.
+  n_images: 128
+  pools: [lora_train, ctrl_train]
+  n_turns: 6
+  ks: [0.25, 0.5, 1.0]  # a subset of k_grid
+  Rs: [1, 3, 5]         # a subset of R_grid
+  manifest: configs/splits/multiturn_gqa.json

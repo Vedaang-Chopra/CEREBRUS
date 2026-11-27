@@ -14,14 +14,14 @@ KS, RS, HIDDEN, HEADS = (0.25, 0.5, 1.0), (1, 2, 3, 4, 5), 24, 4
 
 
 def synthetic_grid(n_items: int = 6, splits: tuple[str, ...] = ("ctrl_train", "dev"), d: int = HIDDEN,
-                   seed: int = 0) -> tuple[pd.DataFrame, dict]:
+                   seed: int = 0, benchmarks: tuple[str, ...] = ("gqa", "textvqa")) -> tuple[pd.DataFrame, dict]:
     """(grid rows, features[benchmark, item_id][k, p]), FLOPs from SYNTHETIC_PARAMS. `n_items` per benchmark and split."""
     rng = np.random.default_rng(seed)
     params = SYNTHETIC_PARAMS
     top_rng = np.random.default_rng(seed + 100)  # its own stream: the other numbers do not depend on it
     rows, features = [], {}
     for split in splits:
-        for benchmark in ("gqa", "textvqa"):
+        for benchmark in benchmarks:
             for i in range(n_items):
                 item_id = f"{split}{i}"
                 n_vis_full, n_txt, hard = int(rng.integers(40, 120)), int(rng.integers(10, 30)), rng.random()

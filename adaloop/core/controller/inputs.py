@@ -59,12 +59,27 @@ def node_scalars(data: TreeData, features: list[str]) -> np.ndarray:
     return np.concatenate([np.stack(columns, axis=-1), onehot], axis=-1).astype(np.float32)
 
 
-def fit_normalizer(data: TreeData, features: list[str]) -> dict[str, np.ndarray]:
-    """Mean and std of the node scalars and of h_last, from the TRAINING trees only."""
-    scalars = node_scalars(data, features).reshape(-1, node_scalars(data, features).shape[-1])
+def fit_normalizer(data: TreeData, features: list[str], weights: np.ndarray | None = None) -> dict[str, np.ndarray]:
+    """Mean and std of the node scalars and of h_last, from the TRAINING trees only.
+
+    `weights` (N,): per-item weights (pooled benchmarks); None: every item the same.
+    """
+    scalars = node_scalars(data, features)
+    N, S = scalars.shape[0], scalars.shape[-1]
     states = data.h.reshape(-1, data.h.shape[-1])
-    norm = {"mean": np.nanmean(scalars, axis=0), "std": np.nanstd(scalars, axis=0),
-            "h_mean": states.mean(axis=0), "h_std": states.std(axis=0)}
+    if weights is None:
+        flat = scalars.reshape(-1, S)
+        norm = {"mean": np.nanmean(flat, axis=0), "std": np.nanstd(flat, axis=0),
+                "h_mean": states.mean(axis=0), "h_std": states.std(axis=0)}
+    else:
+        norm = {}
+        for mean, std, table in (("mean", "std", scalars.reshape(N, -1, S)), ("h_mean", "h_std", data.h)):
+            values = table.reshape(-1, table.shape[-1]).astype(np.float64)  # (N * rows per item, columns)
+            w = np.repeat(weights, table.shape[1])[:, None] * ~np.isnan(values)  # NaN entries carry no weight
+            values = np.nan_to_num(values)
+            total = np.where(w.sum(axis=0) > 0, w.sum(axis=0), 1.0)
+            norm[mean] = (w * values).sum(axis=0) / total
+            norm[std] = np.sqrt((w * (values - norm[mean]) ** 2).sum(axis=0) / total)
     for name in ("std", "h_std"):
         norm[name] = np.where(norm[name] > 1e-6, norm[name], 1.0)  # constant columns stay as they are
     return {name: value.astype(np.float32) for name, value in norm.items()}

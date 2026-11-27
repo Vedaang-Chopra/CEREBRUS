@@ -11,6 +11,7 @@ from adaloop.core.controller.features import TOP_N
 from adaloop.orchestration.evaluate import read_results
 from adaloop.orchestration.features import load_features
 from adaloop.orchestration.grid import COLUMNS
+from adaloop.orchestration.multiturn_check import multiturn_problems
 from adaloop.orchestration.run_meta import expected_rows, read_meta
 
 KEY = ("benchmark", "item_id", "rerun_id", "k", "R")
@@ -34,6 +35,8 @@ def _row_problems(row: dict) -> list[str]:
         allowed |= BATCHED_NULLABLE
     if row.get("selector") in NO_VIT_SELECTORS:
         allowed.add("t_vit_ms")
+    if row.get("grader") == "judge":  # scored later by the LLM judge
+        allowed |= {"correct", "correct_lmms"}
     return [name for name in COLUMNS if name not in row or (_empty(row[name]) and name not in allowed)]
 
 
@@ -73,6 +76,19 @@ def _write_manifest(run_dir: Path) -> int:
     return len(lines)
 
 
+def _verdict(run_dir: Path, problems: list[str], n_missing: int) -> bool:
+    """Print the problems, or write the checksums and pass."""
+    for text in problems[:30]:
+        print("FAIL", text)
+    if problems:
+        print(f"FAILED: {len(problems)} problems in {run_dir}")
+        return False
+    n_files = _write_manifest(run_dir)
+    state = "complete" if not n_missing else f"PARTIAL, {n_missing} rows still missing"
+    print(f"PASSED ({state}) | manifest.sha256: {n_files} files")
+    return True
+
+
 def check_run(run_dir: str | Path, partial: bool = False) -> bool:
     """Print what the folder holds and what is wrong; True if it passes (then manifest.sha256 is written).
 
@@ -80,6 +96,8 @@ def check_run(run_dir: str | Path, partial: bool = False) -> bool:
     """
     run_dir = Path(run_dir)
     meta = read_meta(run_dir)
+    if meta.get("kind") == "multiturn":  # other rows, no features files
+        return _verdict(run_dir, *multiturn_problems(run_dir, meta, partial))
     digest, variant = meta["config_hash"], meta["variant"]
     cells = [(k, R) for k, R in meta["cells"]]
     expected = expected_rows(meta)
@@ -92,6 +110,12 @@ def check_run(run_dir: str | Path, partial: bool = False) -> bool:
     problems += [f"row of another model_variant {row.get('model_variant')!r}" for row in rows
                  if row.get("model_variant") != variant]
     problems += [f"unexpected row {key}" for key in counts if key not in expected]
+    if meta.get("kind") == "extra":  # the grader needs these columns
+        problems += [f"row {tuple(row.get(name) for name in KEY)}: no question or grader" for row in rows
+                     if not row.get("question") or not row.get("grader")]
+        gpus = {row.get("gpu_type") for row in rows}
+        if len(gpus) > 1:
+            problems.append(f"one dataset must run on one GPU type, rows have {sorted(map(str, gpus))}")
     for row in rows:
         bad = _row_problems(row)
         if bad:
@@ -125,12 +149,4 @@ def check_run(run_dir: str | Path, partial: bool = False) -> bool:
             problems += [f"{path.relative_to(run_dir)}: {text}" for text in bad]
         print(f"{folder}: {found} of {len(meta[items_key])} files")
 
-    for text in problems[:30]:
-        print("FAIL", text)
-    if problems:
-        print(f"FAILED: {len(problems)} problems in {run_dir}")
-        return False
-    n_files = _write_manifest(run_dir)
-    state = "complete" if not missing else f"PARTIAL, {len(missing)} rows still missing"
-    print(f"PASSED ({state}) | manifest.sha256: {n_files} files")
-    return True
+    return _verdict(run_dir, problems, len(missing))

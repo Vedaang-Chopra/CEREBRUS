@@ -66,14 +66,18 @@ def supervised_targets(r_exit: torch.Tensor, mask: torch.Tensor) -> torch.Tensor
     return q.argmax(dim=-1)  # first maximum = lowest action index
 
 
-def supervised_loss(logits: torch.Tensor, r_exit: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+def supervised_loss(logits: torch.Tensor, r_exit: torch.Tensor, mask: torch.Tensor,
+                    item_weight: torch.Tensor | None = None) -> torch.Tensor:
     """(a) Cross-entropy to the argmax-Q action, summed over nodes, averaged over items.
 
     Nodes with only EXIT allowed contribute 0.
     """
     targets = supervised_targets(r_exit, mask)  # (N, B, R)
     log_probs = masked_log_probs(logits, mask)
-    return -log_probs.gather(-1, targets[..., None]).sum() / len(logits)
+    chosen = log_probs.gather(-1, targets[..., None])  # (N, B, R, 1)
+    if item_weight is not None:  # (N,), mean 1: pooled benchmarks
+        chosen = item_weight[:, None, None, None] * chosen
+    return -chosen.sum() / len(logits)
 
 
 def reach_probabilities(probs: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
@@ -90,7 +94,8 @@ def reach_probabilities(probs: torch.Tensor, mask: torch.Tensor) -> torch.Tensor
 
 
 def expected_reward_loss(logits: torch.Tensor, r_exit: torch.Tensor, mask: torch.Tensor,
-                         entropy_bonus: float, node_weight: str = "uniform") -> torch.Tensor:
+                         entropy_bonus: float, node_weight: str = "uniform",
+                         item_weight: torch.Tensor | None = None) -> torch.Tensor:
     """(b) loss = -J - alpha * H, with J = mean_items sum_nodes sum_a pi(a | f_node) Q(node, a) (build spec §5.3).
 
     Q is computed bottom-up under the CURRENT policy and held fixed (detached): each node is pushed toward the
@@ -111,6 +116,8 @@ def expected_reward_loss(logits: torch.Tensor, r_exit: torch.Tensor, mask: torch
     if node_weight not in NODE_WEIGHTS:
         raise ValueError(f"node_weight must be one of {NODE_WEIGHTS}, got {node_weight!r}")
     weight = reach_probabilities(probs.detach(), mask)[..., None] if node_weight == "reach" else 1.0
+    if item_weight is not None:  # (N,), mean 1: pooled benchmarks
+        weight = weight * item_weight[:, None, None, None]
     gain = (weight * probs * q).sum()
     entropy = -(weight * probs * log_probs.masked_fill(~mask, 0.0)).sum()
     return -(gain + entropy_bonus * entropy) / len(logits)

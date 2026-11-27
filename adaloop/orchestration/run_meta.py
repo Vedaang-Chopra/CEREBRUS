@@ -103,12 +103,14 @@ def _update(run_dir: Path, change: Callable[[dict | None], dict]) -> dict:
 @contextmanager
 def record_launch(run_dir: str | Path, cfg: dict, root: str | Path, items: Sequence[Item], again: Sequence[Item],
                   launch: dict, variant: str = "base", ks: Sequence[float] | None = None,
-                  Rs: Sequence[int] | None = None) -> Iterator[None]:
+                  Rs: Sequence[int] | None = None, card: str = CARD, extra: dict | None = None,
+                  written: Callable[[Path, dict], bool] | None = None) -> Iterator[None]:
     """Wrap one launch: write README.md and add a launch entry to meta.json; close it when the block ends.
 
     `items` and `again` are the main and re-run items the folder is meant to hold (added to what earlier launches
     named); `launch` holds the command's own settings (shard, limit, ...). `ks` / `Rs`: the cells the folder is meant to
-    hold, when `run_grid` runs a subset of the grid.
+    hold, when `run_grid` runs a subset of the grid. For folders with other rows than the grid's (multi-turn): `card` is
+    the README, `extra` is added to meta.json and `written(run_dir, meta)` decides `complete`.
     """
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -132,17 +134,17 @@ def record_launch(run_dir: str | Path, cfg: dict, root: str | Path, items: Seque
             known.update({(item.benchmark, item.item_id): item.split for item in new})
             meta[key] = [[b, i, split] for (b, i), split in sorted(known.items())]
         meta.update(n_items=len(meta["items"]), n_rerun_items=len(meta["rerun_items"]), split_manifests=manifests,
-                    complete=False)
+                    complete=False, **(extra or {}))
         meta["launches"].append(entry)
         return meta
 
     index = len(_update(run_dir, begin)["launches"]) - 1
-    (run_dir / "README.md").write_text(CARD)
+    (run_dir / "README.md").write_text(card)
 
     def finish(ok: bool) -> None:
         def end(meta: dict) -> dict:
             meta["launches"][index].update(end=_now(), ok=ok)
-            meta["complete"] = _all_rows_written(run_dir, meta)
+            meta["complete"] = (written or _all_rows_written)(run_dir, meta)
             return meta
 
         _update(run_dir, end)

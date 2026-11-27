@@ -6,11 +6,13 @@ from pathlib import Path
 import pandas as pd
 
 from adaloop.core.controller.fit_split import carve_val
+from adaloop.core.controller.pool import check_graded, pooled
 from adaloop.core.controller.tree import charged, item_tree
 from adaloop.core.cost.meta import cost_params_from_config
 from adaloop.orchestration.features import load_features
 from adaloop.orchestration.grid import grid_dir
 from adaloop.orchestration.item_images import load_item_images
+from adaloop.orchestration.pool import load_pool
 from adaloop.schemas.cost import CostParams
 from adaloop.schemas.runs import TreeLeaf
 from utils.paths import find_repo_root
@@ -26,8 +28,8 @@ def check_test_allowed(splits: Sequence[str]) -> None:
 
 
 def controller_dir(cfg: dict, ctrl: dict, root: str | Path) -> Path:
-    """<out_dir of mvp.yaml>/<out_dir of controller.yaml>."""
-    return Path(root) / cfg["out_dir"] / ctrl["out_dir"]
+    """<out_dir of mvp.yaml>/<out_dir of controller.yaml>; `pool.out_dir` instead while extra folders are pooled."""
+    return Path(root) / cfg["out_dir"] / (ctrl["pool"]["out_dir"] if pooled(ctrl) else ctrl["out_dir"])
 
 
 def load_controller_inputs(cfg: dict, ctrl: dict, root: str | Path) -> tuple[pd.DataFrame, dict]:
@@ -43,6 +45,7 @@ def load_controller_inputs(cfg: dict, ctrl: dict, root: str | Path) -> tuple[pd.
     if grid.empty:
         raise ValueError(f"no main-run rows of variant {ctrl['variant']!r} in {folder / file}")
     check_test_allowed(grid["split"])
+    check_graded(grid, str(folder / file))
     splits, held = ctrl["splits"], ctrl.get("ctrl_val")
     if "val" in splits:
         grid = grid.assign(fit_split=carve_val(grid, load_item_images(cfg, ctrl, root), splits["train"],
@@ -64,6 +67,7 @@ def build_tree(grid: pd.DataFrame, features: dict, params: CostParams, ctrl: dic
     that `ctrl["features"]` need (none if `charge_features` is false). A row's split is `fit_split` where the grid has it.
     """
     check_test_allowed(grid["split"])
+    check_graded(grid, "the grid rows")
     if ctrl["look"]["mode"] != "restart":
         raise ValueError(f"only look.mode 'restart' is built, got {ctrl['look']['mode']!r}")
     if grid["model_variant"].nunique() != 1 or grid.duplicated(ITEM + ["k", "R"]).any():
@@ -89,10 +93,17 @@ def build_tree(grid: pd.DataFrame, features: dict, params: CostParams, ctrl: dic
 
 
 def run_tree(cfg: dict, ctrl: dict, root: str | Path, params: CostParams | None = None) -> tuple[pd.DataFrame, dict]:
-    """Load, build and write <controller_dir>/tree.parquet; returns (tree, features)."""
+    """Load, build and write <controller_dir>/tree.parquet; returns (tree, features).
+
+    With `pool.folders`, the extra items' trees and features are added (splits ctrl_train, ctrl_val, extra_dev).
+    """
     grid, features = load_controller_inputs(cfg, ctrl, root)
     params = params or cost_params_from_config(cfg["model_id"])
     tree = build_tree(grid, features, params, ctrl)
+    extra, extra_features = load_pool(cfg, ctrl, root, grid)
+    if extra is not None:
+        features = {**features, **extra_features}
+        tree = pd.concat([tree, build_tree(extra, extra_features, params, ctrl)], ignore_index=True)
     out = controller_dir(cfg, ctrl, root)
     out.mkdir(parents=True, exist_ok=True)
     tree.to_parquet(out / "tree.parquet", index=False)

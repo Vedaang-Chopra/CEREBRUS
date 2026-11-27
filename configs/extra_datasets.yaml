@@ -1,0 +1,55 @@
+# Extra controller-TRAINING data (`scripts/mvp.py extra-splits`, `extra-grid`, `cross-gpu-check`). Only unhashed keys
+# here: rows carry the grid's config hash. All 15 grid cells run on every item; each dataset is its own folder
+# <out_dir>/extra_b8_padded[_<tag>]/<dataset>/ and runs on one GPU type. GQA / TextVQA stay the evaluation benchmarks.
+extends: mvp.yaml
+batch_grouping: null  # batch 8, left-padded (as the pace overlay)
+extra_benchmarks:
+  sizes: {ctrl_train: 256, dev: 64}  # questions per dataset; a set may override with its own `sizes` (null: all left)
+  image_fracs: {ctrl_train: 0.8, dev: 0.2}  # share of images each split draws from (image-disjoint)
+  n_rerun: 64  # items per dataset run a second time at every cell (noise)
+  dedupe_config: configs/post_training_data.yaml  # its `dedupe` distances
+  hash_cache: eval_image_hashes.json  # all GQA + TextVQA image hashes, under out_dir (shared with the probe)
+  cross_gpu: {n_per_benchmark: 64}  # GQA + TextVQA dev items run on both GPU types
+  sets:
+    visionthink:  # one arrow shard of 21 (about 1700 rows, mixed sources); open-ended answers, graded by the LLM judge
+      repo: Senqiao/VisionThink-Smart-Train
+      files: [data-00006-of-00021.arrow]
+      source_split: train
+      manifest: configs/splits/extra_visionthink.json
+    docvqa:  # all val shards: most scans are taller than max_height and are dropped
+      repo: lmms-lab-encoder/DocVQA
+      files:
+        - DocVQA/validation-00000-of-00006.parquet
+        - DocVQA/validation-00001-of-00006.parquet
+        - DocVQA/validation-00002-of-00006.parquet
+        - DocVQA/validation-00003-of-00006.parquet
+        - DocVQA/validation-00004-of-00006.parquet
+        - DocVQA/validation-00005-of-00006.parquet
+      source_split: validation
+      max_height: 1536
+      manifest: configs/splits/extra_docvqa.json
+    chartqa:
+      repo: lmms-lab-encoder/ChartQA
+      files: [data/test-00000-of-00001.parquet]
+      source_split: test
+      manifest: configs/splits/extra_chartqa.json
+    mathvista:
+      repo: AI4Math/MathVista
+      files: [data/testmini-00000-of-00001-725687bf7a18d64b.parquet]
+      source_split: testmini
+      manifest: configs/splits/extra_mathvista.json
+    mmstar:
+      repo: Lin-Chen/MMStar
+      files: [mmstar.parquet]
+      source_split: val
+      manifest: configs/splits/extra_mmstar.json
+    clevr:  # CLEVR v1.0 val; community copy, one shard of 15
+      repo: kevinnejad/clevr_val
+      files: [shard_00000.parquet]
+      source_split: val
+      manifest: configs/splits/extra_clevr.json
+    realworldqa:
+      repo: lmms-lab-encoder/RealWorldQA
+      files: [data/test-00000-of-00002.parquet, data/test-00001-of-00002.parquet]
+      source_split: test
+      manifest: configs/splits/extra_realworldqa.json
