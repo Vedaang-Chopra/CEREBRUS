@@ -75,7 +75,7 @@ grid_batch:
 n_rerun: 128
 # The re-run computes only those items, reshuffled with this seed into new batches (new neighbours and padding): the same
 # batches give bit-identical outputs. Not hashed.
-rerun_batches: {seed: 1}
+rerun_batches: {seed: 1, per_benchmark: 128}  # unhashed; the grid's noise set (n_rerun is hashed and no longer used by it)
 
 # Headroom analysis of the finished grid (nb08, DEC3 S14 grid part). Reads grid.parquet only, so not hashed.
 # A cap is cap_frac x cost_ref (mean FLOPs of k = 1, R = 3 on the items); a cap no cell fits is reported as nan.

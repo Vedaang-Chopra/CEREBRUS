@@ -90,6 +90,15 @@ def rerun_items(items: Sequence[Item], n: int, seed: int) -> list[Item]:
     return [item for item in items if (item.benchmark, item.item_id) in picked]
 
 
+def noise_items(items: Sequence[Item], cfg: dict) -> list[Item]:
+    """The grid's noise re-run set: `rerun_batches.per_benchmark` items of each benchmark, seeded, in item order."""
+    n, seed = cfg["rerun_batches"]["per_benchmark"], cfg["splits"]["seed"]
+    picked = {(item.benchmark, item.item_id)
+              for name in sorted({item.benchmark for item in items})
+              for item in rerun_items([i for i in items if i.benchmark == name], n, seed)}
+    return [item for item in items if (item.benchmark, item.item_id) in picked]
+
+
 def _grid_rows(rows: list[dict], cfg: dict, params, rerun_id: int, meta: dict) -> list[dict]:
     """Result rows of one item in the columns of grid.parquet."""
     def ms(seconds: float | None) -> float | None:

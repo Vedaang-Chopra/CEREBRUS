@@ -103,10 +103,13 @@ def _update(run_dir: Path, change: Callable[[dict | None], dict]) -> dict:
     return meta
 
 
+def _has_rerun_rows(run_dir: Path, digest: str) -> bool:
+    return any(row["rerun_id"] for path in run_dir.glob(f"grid_*_{digest}.jsonl") for row in read_results(path))
+
+
 def _name_rerun(run_dir: Path, meta: dict, cfg: dict) -> None:
     """Record how the folder's noise re-run is batched; refuse to mix two seeds."""
-    written = any(row["rerun_id"] for path in run_dir.glob(f"grid_*_{meta['config_hash']}.jsonl")
-                  for row in read_results(path))
+    written = _has_rerun_rows(run_dir, meta["config_hash"])
     seed = cfg["rerun_batches"]["seed"]
     if not written:
         meta.update(rerun="reshuffled batches", rerun_seed=seed)
@@ -145,6 +148,8 @@ def record_launch(run_dir: str | Path, cfg: dict, root: str | Path, items: Seque
         meta = meta or {"config_hash": digest, "config": cfg, "variant": variant,
                         "cells": [[k, R] for k in run_cfg["k_grid"] for R in run_cfg["R_grid"]],
                         "items": [], "rerun_items": [], "launches": []}
+        if "rerun" not in meta and not _has_rerun_rows(run_dir, digest):
+            meta["rerun_items"] = []  # an older noise set that was never run: do not keep expecting it
         for key, new in (("items", items), ("rerun_items", again)):
             known = {(b, i): split for b, i, split in meta[key]}
             known.update({(item.benchmark, item.item_id): item.split for item in new})

@@ -155,6 +155,7 @@ from adaloop.orchestration.grid import (
     grid_remaining,
     merge_grid,
     rerun_items,
+    noise_items,
     run_grid,
 )
 from adaloop.orchestration.headline import (
@@ -456,6 +457,7 @@ __all__ = [
     "record_first_logits",
     "record_pass_states",
     "rerun_items",
+    "noise_items",
     "resize_long_side",
     "resolution_cells",
     "resolution_gain",

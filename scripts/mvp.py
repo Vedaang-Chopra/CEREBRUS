@@ -142,7 +142,7 @@ def cmd_grid(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
         raise SystemExit("use --limit or --per-split, not both")
     cfg = api.grid_config(cfg)
     items = api.grid_items(cfg, ROOT)
-    full_again = api.rerun_items(items, cfg["n_rerun"], cfg["splits"]["seed"])
+    full_again = api.noise_items(items, cfg)
     full_dir = api.grid_dir(cfg, ROOT)  # grid batch size in the name, the same folder as nb08
     vlm = api.load_model(cfg)
     only, again, out_dir = items, full_again, full_dir
