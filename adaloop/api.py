@@ -95,6 +95,7 @@ from adaloop.orchestration.analysis import batch_regime_table, cell_table, headr
 from adaloop.orchestration.audit import wrong_predictions
 from adaloop.orchestration.baselines import (
     early_exit_rows,
+    main_only_rows,
     no_h_rows,
     random_rows,
     save_baseline_rows,
@@ -167,7 +168,7 @@ from adaloop.orchestration.headline import (
 )
 from adaloop.orchestration.headroom_gate import headroom_by_lambda, headroom_gate
 from adaloop.orchestration.inputs import item_inputs, item_prompt
-from adaloop.orchestration.item_images import build_item_images, load_item_images, save_item_images
+from adaloop.orchestration.item_images import build_item_images, load_item_images
 from adaloop.orchestration.judge import judge_folder, load_judge, merge_judge, validate_judge
 from adaloop.orchestration.lora_checks import (
     lora_eval_probe,
@@ -189,7 +190,7 @@ from adaloop.orchestration.multiturn import multiturn_kv_check, run_multiturn
 from adaloop.orchestration.multiturn_report import load_turns, multiturn_report
 from adaloop.orchestration.pass_state import check_pass_state
 from adaloop.orchestration.policies import extra_dev_table, run_policies
-from adaloop.orchestration.pool import load_pool, pool_folders
+from adaloop.orchestration.pool import load_pool, load_pool_upfront, pool_folders
 from adaloop.orchestration.post_data import build_post_data, post_data_dir, post_data_eval_hashes
 from adaloop.orchestration.probe import probe_items, probe_report, probe_rerun_items
 from adaloop.orchestration.profile import profile_cells, profile_item, profile_items, profile_table
@@ -534,6 +535,7 @@ __all__ = [
     "pooled",
     "load_pool",
     "pool_folders",
-    "save_item_images",
+    "load_pool_upfront",
+    "main_only_rows",
     "extra_dev_table",
 ]

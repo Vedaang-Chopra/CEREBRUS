@@ -9,8 +9,8 @@ from pathlib import Path
 
 import torch
 
+from adaloop.data.splits import load_manifest
 from adaloop.orchestration.grid import grid_dir, rerun_items, run_grid
-from adaloop.orchestration.item_images import save_item_images
 from adaloop.orchestration.run_meta import CARD, record_launch
 from adaloop.schemas.items import Item
 from adaloop.schemas.vlm import LoadedVLM
@@ -22,6 +22,13 @@ shared suffix), grader (exact, exact_num, relaxed, anls, mc, yesno, judge), choi
 and `correct_lmms` are the grader's score; empty for grader "judge" until the LLM judge has run (pred, raw_output,
 answers, question and grader are what it needs). One folder = one GPU type (meta.json `gpu_type`).
 """
+
+
+def image_note(manifest: dict) -> str:
+    """The card line with the questions and images of each split of a dataset."""
+    counts = "; ".join(f"{split} = {len(ids)} questions on {len(manifest['images'][split])} images"
+                       for split, ids in manifest["splits"].items())
+    return f"\nThis folder: {counts}. Questions on the same image are correlated items.\n"
 
 
 def extra_dir(cfg: dict, root: str | Path, base: str = "extra", tag: str | None = None) -> Path:
@@ -59,9 +66,7 @@ def run_folder(vlm: LoadedVLM, items: Sequence[Item], only: Sequence[Item], agai
     sets = {dataset: extra["sets"][dataset]} if dataset else {}
     run_cfg = {**cfg, "extra_benchmarks": {**extra, "sets": sets}}
     notes = {"gpu_type": gpu, **({"kind": "extra", "dataset": dataset} if dataset else {})}
-    card = {"card": EXTRA_CARD} if dataset else {}
-    if dataset:
-        save_item_images(items, folder)  # image ids: controller training holds ctrl_val out by image
+    card = {"card": EXTRA_CARD + image_note(load_manifest(Path(root) / sets[dataset]["manifest"]))} if dataset else {}
     with record_launch(folder, run_cfg, root, only, again, launch, extra=notes, **card):
         generated, seconds = run_grid([vlm], items, cfg, folder, only=only)
         if again:

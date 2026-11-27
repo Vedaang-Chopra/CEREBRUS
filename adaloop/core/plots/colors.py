@@ -17,6 +17,7 @@ OKABE_ITO = {
 METHOD_COLORS: dict[str, str] = {
     "controller": OKABE_ITO["vermillion"],
     "controller_no_h": OKABE_ITO["vermillion"],  # ablation of the controller: same colour, dashed
+    "controller_main_only": "#999999",  # pooled-training ablation: grey, dashed
     "random": "#BBBBBB",
     "heuristic": OKABE_ITO["orange"],
     "best_fixed": OKABE_ITO["blue"],

@@ -16,6 +16,7 @@
   python scripts/mvp.py probe-report            # the report again, from probe_b8/grid.parquet (CPU)
   python scripts/mvp.py extra-splits [--datasets a,b]   # controller-training data (configs/extra_datasets.yaml); no GPU
   python scripts/mvp.py extra-grid [--datasets a,b] [--limit N] [--tag NAME]   # 15 cells per dataset, resumable
+  python scripts/mvp.py upfront --extra [--datasets a,b] [--limit N] [--tag NAME]   # their upfront features
   python scripts/mvp.py cross-gpu-check --tag h200      # the same items on one GPU type, into xgpu_b8_padded_h200
   python scripts/mvp.py cross-gpu-check --compare h200 a100   # agreement per cell (CPU)
   python scripts/mvp.py multiturn --limit 2     # multi-turn GQA (configs/multiturn.yaml): 2 conversations, sample folder
@@ -489,8 +490,20 @@ def cmd_pareto(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
 
 
 def cmd_upfront(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
-    """Save the upfront features of the grid items (--limit: only the first ones) next to the grid, resumable."""
+    """Save the upfront features of the grid items (--limit: only the first ones) next to the grid, resumable.
+
+    --extra: of the controller-training datasets instead (--datasets, --tag as extra-grid), each into the `upfront`
+    folder of its extra grid folder.
+    """
     cfg = api.grid_config(cfg)  # the features carry the grid's config hash
+    if args.extra:
+        names, base = extra_names(cfg, args), api.extra_dir(cfg, ROOT, "extra", args.tag)
+        vlm = api.load_model(cfg)
+        for name in names:
+            items = api.load_extra_train(cfg, name, root=ROOT)[: args.limit]
+            written = api.run_upfront(vlm, items, cfg, base / name / "upfront")
+            print(f"{name}: {written} new of {len(items)} items | {base / name / 'upfront'}")
+        return
     items = api.grid_items(cfg, ROOT)[: args.limit]
     folder = api.upfront_dir(cfg, ROOT)
     written = api.run_upfront(api.load_model(cfg), items, cfg, folder)
@@ -595,7 +608,8 @@ def main() -> None:
     parser.add_argument("--dir", help="judge: a folder of result files, relative to the repo root")
     parser.add_argument("--variant", help="train: a key of lora_variants (A, B)")
     parser.add_argument("--smoke", action="store_true", help="train: the cfg['smoke'] items, steps and eff_batch")
-    parser.add_argument("--datasets", help="extra-splits, extra-grid: comma-separated (default: all)")
+    parser.add_argument("--extra", action="store_true", help="upfront: the extra controller-training datasets")
+    parser.add_argument("--datasets", help="extra-splits, extra-grid, upfront --extra: comma-separated (default: all)")
     parser.add_argument("--tag", help="extra-grid, cross-gpu-check: suffix of the run folder")
     parser.add_argument("--compare", nargs=2, metavar=("TAG_A", "TAG_B"), help="cross-gpu-check: compare two runs")
     args = parser.parse_args()
@@ -606,6 +620,8 @@ def main() -> None:
                     "multiturn": "configs/multiturn.yaml", "multiturn-report": "configs/multiturn.yaml",
                     "judge": "configs/judge.yaml", "judge-validate": "configs/judge.yaml",
                     **dict.fromkeys(("extra-splits", "extra-grid", "cross-gpu-check"), "configs/extra_datasets.yaml")}
+        if args.command == "upfront" and args.extra:
+            defaults["upfront"] = "configs/extra_datasets.yaml"
         args.config = defaults.get(args.command, "configs/mvp.yaml")
     cfg = load_config(ROOT / args.config)
     select_gpus(cfg, args)

@@ -1,9 +1,8 @@
-"""Controller training on several benchmarks: the grade check, per-benchmark item weights and the extra dev name."""
+"""Controller training on several benchmarks: the grade check, the main / extra item weights and the extra dev name."""
 import numpy as np
 import pandas as pd
 
 EXTRA_DEV = "extra_dev"  # fit_split of the extra datasets' dev items: reported apart, chooses nothing
-BALANCES = ("none", "benchmark")
 
 
 def pooled(ctrl: dict) -> bool:
@@ -20,17 +19,21 @@ def check_graded(rows: pd.DataFrame, where: str) -> None:
                          "judge on that folder, then merge its labels (`merge_judge`) into grid.parquet")
 
 
-def item_weights(keys: pd.DataFrame, ctrl: dict) -> np.ndarray | None:
-    """(N,) training weights with mean 1, or None for "every item counts the same".
+def item_weights(keys: pd.DataFrame, ctrl: dict, main: set) -> np.ndarray | None:
+    """(N,) training weights with mean 1, or None for "every item counts the same" (no extra item in `keys`).
 
-    `pool.balance` "benchmark": the weights of each benchmark of `keys` add up to the same total. Only when pooling.
+    The items of the `main` benchmarks together get `pool_weights.main` of the total, each the same; the extra
+    benchmarks share `pool_weights.extra` equally, whatever their item counts.
     """
     if not pooled(ctrl):
         return None
-    balance = ctrl["pool"].get("balance", "none")
-    if balance not in BALANCES:
-        raise ValueError(f"pool.balance must be one of {BALANCES}, got {balance!r}")
-    if balance == "none":
+    is_main = keys["benchmark"].isin(main).to_numpy()
+    if is_main.all():
         return None
-    counts = keys["benchmark"].map(keys["benchmark"].value_counts()).to_numpy(dtype=float)
-    return (len(keys) / (keys["benchmark"].nunique() * counts)).astype(np.float32)
+    shares = ctrl["pool_weights"]
+    if not is_main.any() or shares["main"] <= 0 or shares["extra"] < 0:
+        raise ValueError(f"pool weights need main items and shares main > 0, extra >= 0, got {shares}")
+    extra = keys.loc[~is_main, "benchmark"]
+    weights = np.full(len(keys), shares["main"] / is_main.sum())
+    weights[~is_main] = shares["extra"] / (extra.nunique() * extra.map(extra.value_counts()).to_numpy())
+    return (weights * len(keys) / weights.sum()).astype(np.float32)

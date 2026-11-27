@@ -60,7 +60,8 @@ def train_policy(train: TreeData, val: TreeData, lam: float, seed: int, ctrl: di
         raise ValueError(f"objective must be one of {OBJECTIVES}, got {ctrl['objective']!r}")
     torch.manual_seed(seed)  # weights and dropout
     order = torch.Generator().manual_seed(seed)  # batches
-    weight, val_weight = item_weights(train.keys, ctrl), item_weights(val.keys, ctrl)  # None unless balancing
+    # `val` holds main benchmarks only; with pooled extra items in `train` the two groups get their shares
+    weight = item_weights(train.keys, ctrl, set(val.keys["benchmark"]))
     norm = fit_normalizer(train, ctrl["features"], weight)
     weight = None if weight is None else torch.from_numpy(weight)
     h, scalars, h_index = _tensors(train, norm, ctrl)
@@ -83,7 +84,7 @@ def train_policy(train: TreeData, val: TreeData, lam: float, seed: int, ctrl: di
             loss.backward()
             optimizer.step()
         b, q = greedy_exits(policy, val, norm, ctrl)
-        reward = float(np.average(val_rewards[np.arange(len(b)), b, q], weights=val_weight))
+        reward = float(val_rewards[np.arange(len(b)), b, q].mean())
         if reward > best["reward"] + 1e-9:
             best = {"reward": reward, "epoch": epoch,
                     "state": {name: value.clone() for name, value in policy.state_dict().items()}}
@@ -103,21 +104,14 @@ def _splits(tree: pd.DataFrame, features: dict, ctrl: dict, k0: float) -> dict[s
     return {name: tree_data(tree, features, k0, ctrl["look"]["k"], name) for name in dict.fromkeys(names)}
 
 
-def main_val_reward(policy: Policy, val: TreeData, norm: dict, ctrl: dict, lam: float, benchmarks: set) -> float:
-    """Mean greedy reward on the ctrl_val items of `benchmarks` only (what chooses the architecture when pooling)."""
-    b, q = greedy_exits(policy, val, norm, ctrl)
-    reward = tree_rewards(val, lam, charged_costs(ctrl)).numpy()[np.arange(len(b)), b, q]
-    return float(reward[val.keys["benchmark"].isin(benchmarks).to_numpy()].mean())
-
-
 def run_controller(tree: pd.DataFrame, features: dict, ctrl: dict, weights_dir: str | Path | None = None,
                    method: str = "controller", log: list[dict] | None = None,
                    extra: list[pd.DataFrame] | None = None) -> pd.DataFrame:
     """policy_eval rows of the learned controller: every k0 x lambda x seed on the `eval` splits.
 
     `log` gets one record per run: k0, lam, seed, val_reward and best_epoch.
-    Pooled training (`pool.folders`): the epoch comes from the pooled ctrl_val, `val_reward` in `log` is that of the
-    main benchmarks (those of the dev split) and `extra` gets the policy rows of `extra_dev`, never mixed into the result.
+    Pooled training (`pool.folders`): extra items are in `train` only (epoch and `val_reward` come from the main
+    ctrl_val) and `extra` gets the policy rows of `extra_dev`, never mixed into the result.
     """
     # the gradient of h[:, h_index] accumulates in parallel on CPU unless deterministic algorithms are on
     previous = torch.are_deterministic_algorithms_enabled()
@@ -132,10 +126,6 @@ def run_controller(tree: pd.DataFrame, features: dict, ctrl: dict, weights_dir: 
                 policy, norm, info = train_policy(train, val, lam, seed, ctrl)
                 print(f"{method} k0={k0} lam={lam} seed={seed}: epoch {info['best_epoch']}/{info['epochs_run']} | "
                       f"val reward {info['val_reward']:.4f} | {time.perf_counter() - start:.1f}s")
-                if pooled(ctrl):  # the architecture is chosen on the main benchmarks, not on the pooled mean
-                    main = set(data[ctrl["splits"]["dev"]].keys["benchmark"])
-                    info = {**info, "val_reward_pooled": info["val_reward"],
-                            "val_reward": main_val_reward(policy, val, norm, ctrl, lam, main)}
                 if log is not None:
                     log.append({"k0": k0, "lam": lam, "seed": seed, **info})
                 if weights_dir is not None:
@@ -156,7 +146,10 @@ def run_heuristic(tree: pd.DataFrame, features: dict, ctrl: dict,
                   extra: list[pd.DataFrame] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(policy_eval rows, chosen thresholds) of the heuristic: per k0 and lambda, the thresholds with the best mean
     reward on the train and val items together (the search is its training; it has no epochs). It reads readout
-    features and attention mass, so it pays for both. `extra`: as in `run_controller`."""
+    features and attention mass, so it pays for both.
+
+    Pooled training: the thresholds to try come from the quantiles of the pooled ctrl_train (and main ctrl_val), the
+    set is picked on the main ctrl_val only. `extra`: as in `run_controller`."""
     readout, state = charged(HEURISTIC_FEATURES)
     pays = (readout and ctrl["charge_features"], state and ctrl["charge_features"])
     splits = ctrl["splits"]
@@ -166,12 +159,12 @@ def run_heuristic(tree: pd.DataFrame, features: dict, ctrl: dict,
         data = _splits(tree, features, ctrl, k0)
         fit = tree_data(tree, features, k0, ctrl["look"]["k"], [splits["train"], splits["val"]])
         grid = threshold_grid(fit, ctrl["heuristic"])
-        item = np.arange(len(fit.keys))
-        weight = item_weights(fit.keys, ctrl)
-        exits = [walk(heuristic_actions(fit, **thresholds)) for thresholds in grid]
+        pick = data[splits["val"]] if pooled(ctrl) else fit  # the items the set is picked on
+        item = np.arange(len(pick.keys))
+        exits = [walk(heuristic_actions(pick, **thresholds)) for thresholds in grid]
         for lam in ctrl["lambdas"]:
-            reward = tree_rewards(fit, lam, pays).numpy()
-            means = [np.average(reward[item, b, q], weights=weight) for b, q in exits]
+            reward = tree_rewards(pick, lam, pays).numpy()
+            means = [reward[item, b, q].mean() for b, q in exits]
             best = grid[int(np.argmax(means))]
             chosen.append({"k0": k0, "lam": lam, **best, "train_reward": float(max(means))})
             for split in splits["eval"]:
@@ -180,5 +173,5 @@ def run_heuristic(tree: pd.DataFrame, features: dict, ctrl: dict,
             if extra is not None and EXTRA_DEV in data:
                 picks = walk(heuristic_actions(data[EXTRA_DEV], **best))
                 extra.append(policy_rows(data[EXTRA_DEV], picks, "heuristic", lam, 0, *pays))
-        print(f"heuristic k0={k0}: {len(grid)} threshold sets tried on {len(fit.keys)} train items")
+        print(f"heuristic k0={k0}: {len(grid)} threshold sets tried on {len(pick.keys)} items")
     return pd.concat(rows, ignore_index=True), pd.DataFrame(chosen)

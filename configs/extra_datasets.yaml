@@ -16,6 +16,8 @@ extra_benchmarks:
       files: [data-00006-of-00021.arrow]
       source_split: train
       manifest: configs/splits/extra_visionthink.json
+    # docvqa: many questions per page, so ctrl_train = 256 questions on only 99 images (dev: 64 on 27): correlated items.
+    # The other sets have 219-256 images per 256 ctrl_train questions (configs/splits/extra_*.json).
     docvqa:  # all val shards: most scans are taller than max_height and are dropped
       repo: lmms-lab-encoder/DocVQA
       files:

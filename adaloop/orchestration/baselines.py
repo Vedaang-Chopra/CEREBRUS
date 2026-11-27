@@ -13,7 +13,7 @@ from adaloop.orchestration.tree import build_tree
 from adaloop.schemas.cost import CostParams
 
 BASELINES = ("best_fixed", "best_fixed_cell", "early_exit_only", "tokens_only", "upfront_15way", "oracle", "random",
-             "controller_no_h")
+             "controller_no_h", "controller_main_only")
 ITEM = ["benchmark", "item_id"]
 
 
@@ -36,16 +36,27 @@ def no_h_rows(tree: pd.DataFrame, features: dict, ctrl: dict, weights_dir: str |
                           method="controller_no_h")
 
 
-def tokens_only_rows(grid: pd.DataFrame, upfront: dict, ctrl: dict) -> pd.DataFrame:
-    """Choose k per item at a fixed R from the upfront features."""
+def main_only_rows(tree: pd.DataFrame, features: dict, ctrl: dict,
+                   weights_dir: str | Path | None = None) -> pd.DataFrame:
+    """Ablation of pooled training: the controller with the same settings on the main benchmarks' items only, so
+    controller - this is the effect of the data, and this - a baseline that of the method."""
+    main = set(tree.loc[tree["split"] == ctrl["splits"]["dev"], "benchmark"])
+    return run_controller(tree[tree["benchmark"].isin(main)], features, ctrl, weights_dir=weights_dir,
+                          method="controller_main_only")
+
+
+def tokens_only_rows(grid: pd.DataFrame, upfront: dict, ctrl: dict,
+                     extra: tuple[pd.DataFrame, dict] | None = None) -> pd.DataFrame:
+    """Choose k per item at a fixed R from the upfront features. `extra`: as in `chooser_rows`."""
     settings = ctrl["baselines"]["tokens_only"]
     cells = [(float(k), settings["R"]) for k in settings["ks"]]
-    return chooser_rows(grid, upfront, cells, ctrl, "tokens_only")
+    return chooser_rows(grid, upfront, cells, ctrl, "tokens_only", extra)
 
 
-def upfront_15way_rows(grid: pd.DataFrame, upfront: dict, ctrl: dict) -> pd.DataFrame:
-    """Choose one of all (k, R) cells per item from the upfront features."""
-    return chooser_rows(grid, upfront, grid_cells(grid), ctrl, "upfront_15way")
+def upfront_15way_rows(grid: pd.DataFrame, upfront: dict, ctrl: dict,
+                       extra: tuple[pd.DataFrame, dict] | None = None) -> pd.DataFrame:
+    """Choose one of all (k, R) cells per item from the upfront features. `extra`: as in `chooser_rows`."""
+    return chooser_rows(grid, upfront, grid_cells(grid), ctrl, "upfront_15way", extra)
 
 
 def random_rows(tree: pd.DataFrame, controller: pd.DataFrame, seed: int) -> pd.DataFrame:

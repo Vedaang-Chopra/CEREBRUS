@@ -1,17 +1,15 @@
 """Extra grid folders pooled into controller training (`ctrl["pool"]`, configs/controller.yaml). No GPU, no weights.
 
-Their ctrl_train items join ctrl_train (ctrl_val is carved from them like from the main grid, by image); their dev items
-are renamed `extra_dev` and only ever reported apart.
+All their ctrl_train items join ctrl_train; nothing of theirs is in ctrl_val (every choice is made on the main
+benchmarks). Their dev items are renamed `extra_dev` and only ever reported apart.
 """
 from pathlib import Path
 
 import pandas as pd
 
-from adaloop.core.controller.fit_split import carve_val
 from adaloop.core.controller.pool import EXTRA_DEV, check_graded, pooled
 from adaloop.orchestration.features import load_features
-from adaloop.orchestration.item_images import FILE as IMAGES_FILE
-from adaloop.orchestration.item_images import read_item_images
+from adaloop.orchestration.upfront import load_upfront
 
 ITEM = ["benchmark", "item_id"]
 
@@ -52,14 +50,8 @@ def _folder_rows(folder: Path, ctrl: dict, main: pd.DataFrame, seen: set) -> tup
     if set(zip(rows["k"], rows["R"])) != set(zip(main["k"], main["R"])):
         raise ValueError(f"{path}: its (k, R) cells differ from the main grid's")
 
-    ### Step-1:- ctrl_val by image, as for the main grid; dev gets its own name
-    images_path = folder / IMAGES_FILE
-    if not images_path.is_file():
-        raise ValueError(f"no {images_path}: write it with `api.save_item_images(api.load_extra_train(...), folder)`")
-    held = ctrl["ctrl_val"]
-    fit = carve_val(rows, read_item_images(images_path), splits["train"], splits["val"], held["image_frac"],
-                    held["seed"])
-    rows = rows.assign(fit_split=fit.where(rows["split"] != splits["dev"], EXTRA_DEV))
+    # extra dev gets its own name, so no selection on dev or ctrl_val can see it
+    rows = rows.assign(fit_split=rows["split"].where(rows["split"] != splits["dev"], EXTRA_DEV), folder=str(folder))
 
     features = {}
     first = rows.drop_duplicates(ITEM)
@@ -89,3 +81,19 @@ def load_pool(cfg: dict, ctrl: dict, root: str | Path, main: pd.DataFrame) -> tu
     sizes = table.drop_duplicates(ITEM).groupby(["benchmark", "fit_split"]).size().unstack(fill_value=0)
     print(f"pooled {len(parts)} extra folders, items per split:\n{sizes.to_string()}")
     return table, features
+
+
+def load_pool_upfront(rows: pd.DataFrame) -> tuple[pd.DataFrame, dict] | None:
+    """(`rows`, their upfront features) for the upfront baselines; None while any folder lacks some.
+
+    `rows`: those of `load_pool`. All or nothing, so the upfront baselines train either on the whole pool or on the
+    main grid only.
+    """
+    features = {}
+    for folder, part in rows.groupby("folder"):
+        found = load_upfront(part, Path(folder) / "upfront")
+        if found is None:
+            print("upfront baselines train on the MAIN grid only until `python scripts/mvp.py upfront --extra` has run")
+            return None
+        features.update(found)
+    return rows, features

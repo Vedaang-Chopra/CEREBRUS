@@ -27,8 +27,8 @@ def run_capacity(tree: pd.DataFrame, features: dict, ctrl: dict, out_dir: str | 
     """(controller rows of the chosen variant, one report row per variant, the chosen variant's settings).
 
     `ctrl["capacity"]` lists variants: a name plus the settings it overrides. Each is trained at every k0 x lambda x
-    seed; the one with the best mean ctrl_val reward over all of them wins (ties: first listed; when pooling, the
-    ctrl_val items of the main benchmarks only). `extra` gets the winner's `extra_dev` rows. The winner is then
+    seed; the one with the best mean ctrl_val reward over all of them wins (ties: first listed).
+    `extra` gets the winner's `extra_dev` rows. The winner is then
     also trained with the other `node_weight_options` (expected_reward only), as "<name>_<option>", and the best mean
     ctrl_val reward of all rows is the controller. With
     `out_dir`: weights/<variant>/, capacity_eval.parquet (rows of every variant), tables/T4_capacity.csv, arch.json.

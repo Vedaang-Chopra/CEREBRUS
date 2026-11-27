@@ -10,13 +10,19 @@ import numpy as np
 import pandas as pd
 
 from adaloop.core.controller.curves import interpolation_weights
+from adaloop.core.controller.pool import pooled
 from adaloop.core.eval.bootstrap import holm_adjust, paired_bootstrap_ci, paired_bootstrap_p
 from adaloop.orchestration.tree import check_test_allowed
 
 ITEM = ["benchmark", "item_id"]
 CAP_METHODS = ("best_fixed", "best_fixed_cell", "oracle")  # defined per cost cap: no curve to interpolate
-METHOD_ORDER = ("controller", "controller_no_h", "heuristic", "best_fixed", "best_fixed_cell", "early_exit_only",
+METHOD_ORDER = ("controller", "controller_main_only", "controller_no_h", "heuristic", "best_fixed", "best_fixed_cell", "early_exit_only",
                 "tokens_only", "upfront_15way", "random", "oracle")
+OPTIONAL = ("controller_main_only",)  # only run while pooling: no row at all without it
+# what each method was trained or chosen on while pooling; the upfront baselines carry it in their rows
+TRAIN_DATA = {"controller": "pooled", "controller_main_only": "main-only", "controller_no_h": "pooled",
+              "heuristic": "pooled threshold grid, picked on main ctrl_val", "early_exit_only": "pooled",
+              "random": "pooled", "best_fixed": "main-only", "best_fixed_cell": "main-only", "oracle": "none"}
 
 
 def report_split(ctrl: dict) -> str:
@@ -127,6 +133,8 @@ def headline_table(rows: pd.DataFrame, ctrl: dict) -> tuple[pd.DataFrame, pd.Dat
     _checked(rows)
     table, items = [], {}
     for method in METHOD_ORDER:
+        if method in OPTIONAL and method not in set(rows["method"]):
+            continue
         row, per_item = method_at(rows, method, ctrl["headline_frac"], ctrl)
         table.append({**row, "split": split_label(ctrl, report_split(ctrl))})
         if per_item is not None:
@@ -142,7 +150,7 @@ def comparison_vs_controller(items: pd.DataFrame, ctrl: dict) -> pd.DataFrame:
     The Holm family is `claims` (config). A claim without a number is listed as not tested and still counts in the
     family size. Every other row is exploratory and has no adjusted p.
     """
-    others = [m for m in METHOD_ORDER if m != "controller"]
+    others = [m for m in METHOD_ORDER if m != "controller" and (m not in OPTIONAL or m in items)]
     n_boot, seed = ctrl["bootstrap"]["n_boot"], ctrl["bootstrap"]["seed"]
     out = []
     for method in others:
@@ -191,12 +199,25 @@ def iso_cost_points(rows: pd.DataFrame, headline: pd.DataFrame, ctrl: dict) -> p
     return table[keys + ["cost_frac", "accuracy", "chosen"]]
 
 
+def label_train_data(table: pd.DataFrame, rows: pd.DataFrame, column: str = "method") -> pd.DataFrame:
+    """`table` with a `train_data` column for the method named in `column` (pooled training only)."""
+    labels = dict(TRAIN_DATA)
+    if "train_data" in rows:
+        marked = rows.dropna(subset=["train_data"])
+        labels.update(zip(marked["method"], marked["train_data"]))
+    return table.assign(train_data=table[column].map(labels).fillna("not run"))
+
+
 def run_headline(rows: pd.DataFrame, ctrl: dict, out_dir: str | Path) -> dict[str, pd.DataFrame]:
     """Build every S14 policy table, write them under <out_dir>/tables and <out_dir>/figures_data, return them."""
     headline, items = headline_table(rows, ctrl)
     tables = {"T1_headline": headline, "T3_comparisons": comparison_vs_controller(items, ctrl),
               "T3_by_cap": by_cap_table(rows, ctrl)}
     data = {"F10_iso_cost": iso_cost_points(rows, headline, ctrl), "headline_item_scores": items.reset_index()}
+    if pooled(ctrl):  # every table says what each method trained on
+        tables = {name: label_train_data(table, rows, "baseline" if name == "T3_comparisons" else "method")
+                  for name, table in tables.items()}
+        data["F10_iso_cost"] = label_train_data(data["F10_iso_cost"], rows)
     for folder, parts in (("tables", tables), ("figures_data", data)):
         (Path(out_dir) / folder).mkdir(parents=True, exist_ok=True)
         for name, table in parts.items():

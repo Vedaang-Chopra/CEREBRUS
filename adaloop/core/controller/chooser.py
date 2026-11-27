@@ -26,9 +26,11 @@ class Chooser(nn.Module):
         return self.mlp(torch.cat([self.visual(visual), self.question(question)], dim=-1))
 
 
-def chooser_loss(logits: torch.Tensor, rewards: torch.Tensor, entropy_bonus: float) -> torch.Tensor:
+def chooser_loss(logits: torch.Tensor, rewards: torch.Tensor, entropy_bonus: float,
+                 item_weight: torch.Tensor | None = None) -> torch.Tensor:
     """The controller's expected-reward objective for a one-step choice: -(sum_a pi(a) r(a) + alpha H), item mean."""
     log_probs = F.log_softmax(logits, dim=-1)  # (N, C)
     probs = log_probs.exp()
     entropy = -(probs * log_probs).sum(dim=-1)
-    return -((probs * rewards).sum(dim=-1) + entropy_bonus * entropy).mean()
+    gain = (probs * rewards).sum(dim=-1) + entropy_bonus * entropy  # (N,)
+    return -(gain if item_weight is None else item_weight * gain).mean()  # item_weight: mean 1, pooled benchmarks
