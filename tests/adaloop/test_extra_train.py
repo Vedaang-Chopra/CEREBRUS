@@ -133,13 +133,15 @@ def _stub_cells(shift: float):
     """`run_items_cells` without a model: answers "yes"; `shift` moves h_last, as another GPU would."""
     def run(vlm, items, cfg):
         out = []
+        alone = len(items) == 1  # a batch of one takes the batch-1 path, which times the item (as `generate_cell`)
         for item in items:
             rows, features = [], {}
             for k in cfg["k_grid"]:
                 for R in cfg["R_grid"]:
                     gen = GenerationResult(token_ids=torch.tensor([5, 6]), text="yes", raw_text="yes<|end_message|>",
-                                           n_input_tokens=20, n_visual_tokens=8, hit_limit=False, ttft_s=None,
-                                           generate_s=0.1, peak_mem_gb=None, n_think_tokens=0, n_answer_tokens=2)
+                                           n_input_tokens=20, n_visual_tokens=8, hit_limit=False,
+                                           ttft_s=0.05 if alone else None, generate_s=0.1,
+                                           peak_mem_gb=1.0 if alone else None, n_think_tokens=0, n_answer_tokens=2)
                     info = {"method": "divprune", "k": k, "res_px": 768, "n_vis_full": 8, "vit_s": 0.0,
                             "compression_s": 0.0, "compression_flops": 10, "fallback": None, "grid_hw": (2, 4)}
                     row = result_row(item, cfg, R, gen, batch_size=len(items), info=info)
