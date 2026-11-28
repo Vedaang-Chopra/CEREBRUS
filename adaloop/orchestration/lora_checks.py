@@ -1,4 +1,4 @@
-"""The S9 checks and the eval probe (notebook 10): small functions that return rows to assert on."""
+"""The S9 checks and the eval probe (notebook `04_post_training_encoder/03_post_training`): small functions that return rows to assert on."""
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 

@@ -62,7 +62,7 @@ Kept current by the agent after every step (see `docs/IMPLEMENTATION.md` §0). L
 | `utils/hashing.py` | L5 | `config_hash` (drops `HASH_EXCLUDE`: placement, batching and check-only blocks such as `profile`), `git_hash` | A | placement is not hashed |
 | `adaloop/orchestration/post_data.py` (with `post_read.py`, `adaloop/data/post/`: `text`, `images`, `eval_hashes`, `sources`, `store`, `run`; `schemas/post_data.py`) | L3 | `build_post_data`, `post_data_dir`, `post_data_eval_hashes`, `load_post_data`, `near_eval`, `phash`, `dhash`; CLI `scripts/build_post_data.py` | A | post-training candidate store (data only, config `post_training_data.yaml`); checked on local parquet fixtures and a few Hub rows, full build not yet run |
 
-Notebooks (they are the tests, see `AGENTS.md`): `01_huggingfaceload` (load, loops), `02_pruning` (visual tokens, selectors), `03_data_and_scoring` (S1 splits, items, scoring, evaluation runner), `04_thinking_off` (S2 answer prefill, `res_px`), `05_positions_and_loops` (S3 positions, S3b loop control and pass state), `06_full_baseline` (batch check, full run shards, summary, S6 cost model), `07_compression` (S4 methods, S4b features, S5 comparison), `08_grid` (S7 grid), `09_teacher_cache` (S8), `11_controller` (S11-S14, CPU only), `12_post_training_data` (candidate store checks).
+Notebooks (they are the tests, see `AGENTS.md`): `01_basic_load/01_load_model` (load, loops), `02_pruning_effects/01_pruning_methods` (visual tokens, selectors), `01_basic_load/02_data_and_scoring` (S1 splits, items, scoring, evaluation runner), `01_basic_load/03_thinking_off` (S2 answer prefill, `res_px`), `01_basic_load/04_positions_and_loops` (S3 positions, S3b loop control and pass state), `01_basic_load/05_full_baseline` (batch check, full run shards, summary, S6 cost model), `02_pruning_effects/02_compression_pareto` (S4 methods, S4b features, S5 comparison), `03_training_adaptor/01_kr_grid` (S7 grid), `04_post_training_encoder/02_teacher_cache` (S8), `03_training_adaptor/04_controller` (S11-S14, CPU only), `04_post_training_encoder/01_post_training_data` (candidate store checks).
 Modeling-code findings: `docs/notes/modeling_code.md` (pruning stays packed).
 Split manifests: `configs/splits/mvp_<benchmark>.json` (frozen, hashed). Run outputs: `execution_results/mvp/`.
 
@@ -70,7 +70,7 @@ Runs happen on Inara in the `learning_env` kernel (repo at `/coc/scratch/vchopra
 
 ```mermaid
 graph LR
-  NB[notebooks/*.ipynb] --> API[adaloop/api.py]
+  NB[notebooks/NN_stage/*.ipynb] --> API[adaloop/api.py]
   CLI[scripts/mvp.py, build_post_data.py] --> API
   API --> ORCH[orchestration: inputs, compress, evaluate, full_run, pass_state, cost_timing, audit]
   ORCH --> CORE[core: model + hooks, tokens, eval, cost]

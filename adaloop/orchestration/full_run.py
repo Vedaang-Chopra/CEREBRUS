@@ -1,6 +1,6 @@
 """Full baseline run: shard the items of each benchmark x split, one resumable JSONL per shard and R.
 
-Shared by `scripts/mvp.py full` and `notebooks/06_full_baseline`, so file names match.
+Shared by `scripts/mvp.py full` and `notebooks/01_basic_load/05_full_baseline`, so file names match.
 """
 import time
 from collections.abc import Sequence

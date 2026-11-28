@@ -5,7 +5,7 @@ Read first: `AGENTS.md`, `docs/DEC3_MVP.md` (S8 row), `docs/decisions.md` (last 
 
 ## Start from the parked draft
 Branch `wip/post-training` @ `6e2ddf8` has `core/train/teacher.py`, `orchestration/teacher_cache.py`, `schemas/train.py`,
-`configs/train_lora.yaml`, `notebooks/10_post_training.ipynb` (unreviewed). Bring over only what S8 needs, onto main, and adapt:
+`configs/train_lora.yaml`, `notebooks/04_post_training_encoder/03_post_training.ipynb` (unreviewed). Bring over only what S8 needs, onto main, and adapt:
 - Teacher at **R = 1..5** (`teacher.R_list: [1, 2, 3, 4, 5]`), not R = 3 only.
 - Prefill = `no_think_prefill` from `mvp.yaml` (the draft's prefill lacks "ANSWER:"; extraction is strict).
 - Leave LoRA / training code on the branch.
@@ -27,7 +27,7 @@ JSONL index, under `execution_results/teacher/<config_hash>/`.
 - Resumable: existing (benchmark, item_id, R) records are skipped; a cut file is recovered.
 - Logged: teacher accuracy per R, cross-R answer agreement, items/s, bytes per record.
 
-## Notebook `09_teacher_cache.ipynb` (Vedaang runs it)
+## Notebook `04_post_training_encoder/02_teacher_cache.ipynb` (Vedaang runs it)
 1. One item: teacher answer at R = 1..5, top-5 tokens with probabilities, tail mass (pasted before anything else).
 2. Cache = live: for 20 items, a fresh teacher-forced forward on prompt + cached answer ids reproduces `top_logp`
    within BF16 tolerance (state the tolerance), at every R.

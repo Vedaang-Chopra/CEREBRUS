@@ -3,8 +3,8 @@
 Approved by Vedaang, 2026-11-25. Part of stage S0 in `docs/DEC3_MVP.md`.
 
 ## Intent
-Move loading, inference, loop control and pruning out of `notebooks/01_huggingfaceload.ipynb`
-and `02_pruning.ipynb` into importable code, so notebooks and grid runs share one path.
+Move loading, inference, loop control and pruning out of `notebooks/01_basic_load/01_load_model.ipynb`
+and `02_pruning_effects/01_pruning_methods.ipynb` into importable code, so notebooks and grid runs share one path.
 
 ## Goals / non-goals
 - Goals: reusable typed functions; no hidden globals; same behaviour as the notebooks.

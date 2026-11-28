@@ -227,7 +227,7 @@ loss = −J(θ) − α · H(π_θ)
   configs/  base.yaml prereg.yaml prompts.yaml splits/ runs/*.yaml
   scripts/  smoke_test.py run_grid.py run_tree.py train_controller.py train_lora.py eval_policy.py
   tests/    test_loop_control.py test_budget_identity.py test_runner_equivalence.py test_actions.py test_cost.py test_schemas.py
-  notebooks/ 01_load.ipynb 02_pruning.ipynb 03_feasibility.ipynb   # inspection only
+  notebooks/ NN_<stage>/NN_<feature>.ipynb   # inspection only; index in notebooks/README.md
 ```
 
 ### 6.2 Core interfaces (signatures; bodies are yours)

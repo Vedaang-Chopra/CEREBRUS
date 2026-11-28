@@ -1,6 +1,6 @@
 """Loop-count control and verification.
 
-Ported from notebooks/01_huggingfaceload.ipynb.
+Ported from notebooks/01_basic_load/01_load_model.ipynb.
 """
 from collections import Counter
 from collections.abc import Mapping

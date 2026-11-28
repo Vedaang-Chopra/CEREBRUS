@@ -13,7 +13,7 @@ profile `cerberus`); the main agent still reviews every diff before committing.
 
 ## Start from the parked draft
 `wip/post-training` @ `6e2ddf8`: `core/train/lora_budget.py` (PEFT attach, `kl_topk`, `compute_loss`, sample schedule),
-`orchestration/train_lora.py`, `schemas/train.py`, `configs/train_lora.yaml`, `notebooks/10_post_training.ipynb`.
+`orchestration/train_lora.py`, `schemas/train.py`, `configs/train_lora.yaml`, `notebooks/04_post_training_encoder/03_post_training.ipynb`.
 Bring over what S9 needs onto main and adapt:
 
 1. **Two variants** `lora_depth_matched` (A) and `lora_cross_depth` (B), from config `lora_variants` (A: `same`, B: `fixed:5`); the teacher rule is `lora.teacher_R` (`same` | `fixed:N` | `plus:N`).
@@ -33,7 +33,7 @@ Bring over what S9 needs onto main and adapt:
    (48 modules, checked), lr 1e-4, eff. batch 16, steps, seeds, `lora_train` split; smoke settings
    (50 items, 100 steps per variant).
 
-## Checks (notebook `10_post_training.ipynb`, Vedaang runs it; CPU tiny model first)
+## Checks (notebook `04_post_training_encoder/03_post_training.ipynb`, Vedaang runs it; CPU tiny model first)
 - PEFT targets = 48 modules; only LoRA params require grad; base params unchanged after a step.
 - Gradient reaches every LoRA module at R = 1, 3, 5 (non-zero grad norm per core layer).
 - Loop count during the student forward = sampled R (layer-call count 6 + 12R + 6).

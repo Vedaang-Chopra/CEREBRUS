@@ -61,7 +61,7 @@ flowchart LR
 
 ---
 
-## 2. Facts already established (from notebooks 01 and 02)
+## 2. Facts already established (from notebooks `01_basic_load/01_load_model` and `02_pruning_effects/01_pruning_methods`)
 
 | Fact | Evidence | Consequence |
 |---|---|---|
@@ -148,7 +148,7 @@ class Schedule:
   configs/  base.yaml  prereg.yaml  prompts.yaml  splits/  runs/*.yaml  train/*.yaml  qafe/...
   scripts/  thin CLIs calling adaloop.api / qafe.api only
   tests/    adaloop/  qafe/
-  notebooks/  01_load  02_pruning  03_feasibility  04_grid_results  05_controller  06_pt1  07_qafe  08_rl  09_safety  10_final  (inspection only)
+  notebooks/  01_basic_load/  02_pruning_effects/  03_training_adaptor/  04_post_training_encoder/  (NN_<stage>/NN_<feature>.ipynb, inspection only; index in notebooks/README.md)
   execution_results/  (git-ignored) runs/, trees/, features/, ckpt/, teacher/, figures/
   paper/      main.tex, figures/, tables/
 ```
