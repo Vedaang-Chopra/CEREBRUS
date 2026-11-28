@@ -19,6 +19,7 @@ The agent builds everything, CORE items included; Vedaang reviews.
 - **Keep the set small and fixed.** One notebook per build stage group (list in `docs/DEC3_MVP.md` / the plan), not one per change. A new feature goes into the matching notebook as a section; a changed feature updates that section in the same commit. Replace outdated cells; do not stack new checks on old ones.
 - Checks cover only the stage's Done-when, a few asserts each.
 - A feature is done only when its notebook ran on the GPU host and the output was pasted back.
+- **GPU work = script, viewing = notebook** (from Nov 27, 2026, for new and heavy work): a python script under `scripts/` only runs the model and saves data to `execution_results/`; a notebook reads the saved data (no GPU) and runs on the Mac after the data is pulled. One-sample viewing and batch analysis are separate notebooks.
 - **Vedaang runs the notebooks himself**, step by step, on Inara. Agents write the code, say which notebook is ready, and wait for the output. Agents do not execute notebooks unless asked.
 - **Sync + results:** main-discussion reviews each commit and syncs it to Inara (`scripts/sync_inara.sh`; it backs up executed notebooks to `execution_results/notebook_runs/`). Vedaang runs notebooks on Inara and saves them; results are read over ssh with `scripts/nb_report.py`.
 - **Keep it simple.** Notebooks are for understanding the project: short cells, one call per step, plain prints. Code reused in two places moves to a small function in the package and is exposed through `api.py`. No clever abstractions.

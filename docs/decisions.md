@@ -146,3 +146,10 @@ One entry per gate or design decision. Newest at the bottom. Format:
 - Decision: the noise re-run puts the noise items into new, seeded batches (different neighbours and padding), so it measures the batch-shape noise the batch-8 grid really has (about 10-12% of answers flip between batch 8 and 1). 256 noise items (128 per benchmark; per-benchmark gate needs per-benchmark noise), set by the unhashed key `rerun_batches.per_benchmark: 128`; `n_rerun` stays 128 only to keep the grid hash (9a2efe447ebd) and is no longer used by the grid. 08b: 64 per dataset, same rule. Label in meta.json: "rerun = reshuffled batches".
 - Order: grid main pass first, controller v1 trained on it with noise "pending"; the re-run runs on the next H200 job before the headroom gate is called final.
 
+
+## Nov 27, 2026 · GPU work in scripts, viewing in notebooks
+- Decision (Vedaang): new and heavy GPU work (loop capture, the k = 10/75% grid, gate training, agentic probes) runs as a
+  python script that only saves data to `execution_results/`. Notebooks only read saved data, run on the Mac after the
+  data is pulled, and split into a one-sample viewer and a batch-analysis notebook.
+- Why: GPU time on PACE is short and interactive jobs die with the session; plots should not need a GPU.
+- Old notebooks (01/02 stage folders) stay as they are until after Dec 3.
