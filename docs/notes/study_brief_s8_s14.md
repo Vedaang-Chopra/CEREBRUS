@@ -1,5 +1,7 @@
 # Study brief: post-training (S8–S10) and the controller (S11–S14) of AdaLoop-VLM
 
+> **Snapshot Nov 27, 2026.** The controller (S11-S14) is now redesigned step by step in `controller_roadmap.md`; v1 failed (decisions.md, Nov 27). Read the controller parts below as background.
+
 Paste this into a chat assistant. I want help **learning the background** to drive these stages: what to read, the
 core ideas, and small practice experiments on a ~1B model. Please teach step by step, correct anything below that
 looks wrong, and connect every concept back to this project.

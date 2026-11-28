@@ -1,5 +1,7 @@
 # Visual-token compression baselines (S4 / S5)
 
+> **Nov 27, 2026: DivPrune is frozen** as the pruning method (S5 result; nb07 on PACE). The rest of this note is the research record.
+
 **Final set for the Dec 3 POC (Vedaang, Nov 25 evening):** controls `random`, `uniform`, `text_mean`, `lowres`; methods
 `crisp_lite` (reimplemented, no official code), `rediprune`, `divprune`, `visionzip` (official code). Optional
 `cdpruner_style`. ToMe and TRIM later. They form a 2×2: question relevance only (crisp_lite), relevance + diversity

@@ -1,5 +1,7 @@
 # Figures and tables plan (Dec 3 paper)
 
+Updated Nov 27, 2026: F15-F20 and T7-T8 added for the controller redesign (`docs/notes/controller_roadmap.md`). Notebook paths are in the stage folders (`notebooks/01_basic_load` ... `04_post_training_encoder`). Plot functions that exist today: `plot_accuracy_vs_r`, `plot_kr_accuracy`, `plot_cell_pareto`, `plot_headroom`, `plot_iso_cost`, `plot_attention`, `plot_patch_change`, `plot_task_signals`, `plot_inspect_summary`; F16, F17, F19, F20 need new ones.
+
 Every paper figure is made by a notebook, from saved results, through one plotting function in the package.
 Notebooks show the figure inline and save it. Small-sample runs save drafts; full runs save the paper version.
 
@@ -28,6 +30,12 @@ Notebooks show the figure inline and save it. Small-sample runs save drafts; ful
 | F11 | Base vs LoRA: surface difference (LoRA − base) and controller curve on each | Post-training | S10/S14 notebooks | base + lora grids | main |
 | F12 | Policy behaviour: exit-pass and look-rate histograms per benchmark and GQA question type | Analysis | S12/S14 notebook | `policy_eval.parquet` | main |
 | F13 | Ablations A1–A6 (bars with CIs) | Ablations | S15 notebook | ablations | main |
+| F15 | Accuracy vs R (R = 1..5) per task at k = 100%, one line per task (which tasks gain from loops; gains stop at R = 3) | Measurement (loop effect) | task-variety notebook in `03_training_adaptor/` (to build) | `execution_results/mvp/probe_extra_b8_padded.csv` and the 128-item runs | main |
+| F16 | k x R accuracy heatmap per task (k = 10 / 25 / 50 / 75 / 100% x R); k = 10 / 75% cells not built yet | Measurement | `03_training_adaptor/` (to build, after Phase 3) | extra grids | main |
+| F17 | AndroidControl step accuracy vs R (per step; R = 1 copies the earlier action 75% of the time) | Measurement (agentic) | `03_training_adaptor/` (to build) | `agentic` run folder | main |
+| F18 | Loop-inspection overlays: attention on the image per pass, patch-change map, readout KL, one needs-loop item per task | Analysis | `03_training_adaptor/02_loop_inspection`, `03_loop_signals` (steps 8-10) | `execution_results/mvp/loop_inspect/` | appendix (one task in main) |
+| F19 | Grounding per pass: AIR and lift vs pass for needs-loop vs always / never-right items; AUROC of AIR / lift / align for "correct now" | Analysis (Phase 4b) | `03_training_adaptor/` (to build) | `loop_grounding/` (capture script ready, not run) | main if the hypothesis holds |
+| F20 | Key-patch cut test: accuracy keeping the top 25% of patches by the attention map vs DivPrune at the same k vs random (Phase 4c; proposed, not approved to run) | Analysis | `03_training_adaptor/` or `04_post_training_encoder/` (to build) | key-patch maps | appendix |
 | F14 | Qualitative examples: image, question, path taken, answers (exit-early correct, look rescued, look wasted, loop helped) | Analysis | S15 notebook | tree + items | appendix |
 
 ## Tables
@@ -39,6 +47,8 @@ Notebooks show the figure inline and save it. Small-sample runs save drafts; ful
 | T3 | Baselines at matched cost | S14 |
 | T4 | Ablations A1–A6 | S15 |
 | T5 | Per-question-type accuracy (GQA) | S15 |
+| T7 | Per-task loop gain: accuracy at R = 1 / 3 / 5, k = 100%, by task, with n and CI (frozen task list pending) | `03_training_adaptor/` (to build) |
+| T8 | Headline with the new baseline: controller vs best fixed vs best fixed R per task vs oracle | S14 |
 | T6 | Setup and reproducibility (model, precision BF16, GPUs, hours, seeds, hyperparameters) | S16 |
 
 ## Rules

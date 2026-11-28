@@ -1,5 +1,7 @@
 # Prompt: vision-encoder session — map the literature, then design the noise-reduction hypothesis
 
+> History (banner Nov 27, 2026): build prompt used for the vision-encoder literature session. Current state: `docs/STATUS.md`; GPU server is now PACE-ICE (Inara down), notebooks live in `notebooks/0N_<stage>/`.
+
 Paste everything below the line into a new Claude conversation in the CEREBRUS Project, with the folder `<CEREBRUS_ROOT>` = `/Users/vedaangchopra/all_data/complete_technical_work/all_projects_implemented/cerebrus` attached.
 
 ---

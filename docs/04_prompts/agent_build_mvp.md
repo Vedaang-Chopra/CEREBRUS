@@ -1,5 +1,7 @@
 # Agent prompt — build the Dec 3 AdaLoop-VLM system + test notebooks
 
+> History (banner Nov 27, 2026): build prompt used for the first Dec 3 MVP build (S0-S7). Current state: `docs/STATUS.md`; GPU server is now PACE-ICE (Inara down), notebooks live in `notebooks/0N_<stage>/`.
+
 You are the implementation agent for AdaLoop-VLM in this repo. Your job: **write all the code for the Dec 3 minimal version and a small set of notebooks that run and check every feature.** I run the notebooks on the GPU host; you cannot run code here.
 
 ## Read first (in this order)

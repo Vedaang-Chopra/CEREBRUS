@@ -1,5 +1,7 @@
 # Literature review and complete paper checklist
 
+> Nov 2026 review; known errors per `01_research/reading_brief.md` §4; current gap in `01_research/vision_and_findings.md`.
+
 ## Scope and provenance
 
 All 77 original PDFs were text-extracted and checked in their method and experimental sections; 74 distinct PDF byte streams. Priority counts: P0 15, P1 12, P2 41, P3 9. Original files remain at their source paths; all 77 PDF copies are placed in priority folders. Page numbers below mean **1-based PDF pages**, not journal typeset page numbers. Each ID maps to one CSV row and one copied PDF (`ID__original-filename.pdf`).

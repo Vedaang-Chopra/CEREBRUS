@@ -77,6 +77,17 @@
 
 ---
 
+### Added Nov 27, 2026: the two papers behind the controller halves
+
+| Paper | What it does | How we use it |
+|---|---|---|
+| Ouro | Looped language model, text only, with a learned exit / stop gate; more depth helps reasoning (unverified beyond this line) | Ouro half: a gate after each pass decides stop / loop (controller_roadmap Phase 5) |
+| AdaptVision (arXiv 2512.03794) | Starts at low resolution, requests crops via a tool; RL with DTPO and an LLM judge; trains on Senqiao/VisionThink-Smart-Train; about 33% of tokens at 97.9% of accuracy | AdaptVision half: decide when to ask for more image instead of looping (Phase 6) |
+
+- Related, to verify: attention-based visual-token selection papers look related to Phase 4c (key-patch maps from the model's own attention). Not read; do not cite yet.
+
+---
+
 ## 2. Novelty verdict (§9.1 contributions)
 
 | Contribution | Verdict | Evidence |

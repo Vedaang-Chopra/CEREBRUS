@@ -1,5 +1,7 @@
 # Build brief: S9 two budget-tolerance LoRAs (code only, no training run)
 
+> History (banner Nov 27, 2026): build prompt used for S9 (LoRA code; paused, after Dec 3). Current state: `docs/STATUS.md`; GPU server is now PACE-ICE (Inara down), notebooks live in `notebooks/0N_<stage>/`.
+
 From main-discussion, Nov 25, 2026. Vedaang approved writing the code. **Training starts only after S8 is validated and
 Vedaang approves.** Spec: `docs/DEC3_MVP.md` S9 row and `docs/decisions.md` (S8/S9 entries). Read `AGENTS.md`,
 `docs/04_prompts/s8_build.md`, `adaloop/orchestration/teacher_cache.py` (the cache this reads).

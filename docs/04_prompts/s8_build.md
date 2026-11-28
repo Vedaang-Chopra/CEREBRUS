@@ -1,5 +1,7 @@
 # Build brief: S8 multi-depth teacher cache
 
+> History (banner Nov 27, 2026): build prompt used for S8 (teacher cache; paused, post-training is after Dec 3). Current state: `docs/STATUS.md`; GPU server is now PACE-ICE (Inara down), notebooks live in `notebooks/0N_<stage>/`.
+
 From main-discussion, Nov 25, 2026. Approved by Vedaang. Only S8: no S9 training code changes beyond what S8 needs.
 Read first: `AGENTS.md`, `docs/DEC3_MVP.md` (S8 row), `docs/decisions.md` (last entries), `docs/notes/modeling_code.md`.
 

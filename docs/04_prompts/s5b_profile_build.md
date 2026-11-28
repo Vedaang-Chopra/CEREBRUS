@@ -1,5 +1,7 @@
 # Build brief: S5 winner freeze, S5b Pareto sweep, KV cache bytes, inference profiling
 
+> History (banner Nov 27, 2026): build prompt used for S5b (Pareto sweep, KV cache, profiling; Nov 25). Current state: `docs/STATUS.md`; GPU server is now PACE-ICE (Inara down), notebooks live in `notebooks/0N_<stage>/`.
+
 From main-discussion, Nov 25, 2026. Approved by Vedaang. Working style: you supervise; subagents write the code
 (Sonnet for timing/profiling/model code, Haiku for mechanical edits; Hermes delegate for independent pieces); you
 review diffs, run CPU checks, commit, report hashes. Never run on Inara, never push, ask before `rm -rf`.

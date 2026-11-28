@@ -1,5 +1,7 @@
 # Methodology comparison — 15 essential papers
 
+> Nov 2026 review; known errors per `01_research/reading_brief.md` §4; current gap in `01_research/vision_and_findings.md`.
+
 **Scope update:** the November 22 proposal now governs the project (verbatim copy: `Project_Proposal_Reference.txt`). The 15 rows below remain the **full-arc** essential set, not a claim that each method is implemented for the December 3 Version B grid. For Version B, use a pre-existing frozen selector (especially P1 *SparseVLM* or *CRISP*) and train only the 15-action `(k,R)` controller from observed grid outcomes. Instruction-aware connector and learned vision-encoder papers chiefly inform later Version C. Do not confuse full-information controller learning with GRPO or decoder LoRA.
 
 **Reading convention:** page references are 1-based pages of the copied/source PDF, not conference page labels. “Frozen” describes the **reported training stage**, not the mere existence of a frozen reference model. “Adaptive K” means the total number of visual tokens *actually changes between examples*, not merely that the token identities change at a fixed K. Not all papers report comparable answer accuracy, FLOPs, and end-to-end latency; do not rank raw numbers across backbones/datasets.

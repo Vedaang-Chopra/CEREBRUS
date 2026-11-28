@@ -1,5 +1,9 @@
 # AdaLoop-VLM — Sprint Plan to Nov 30
 
+> **History (banner Nov 27, 2026).** Written before the Dec 3 reset (Nov 24-26). The current plan is `docs/IMPLEMENTATION.md` (current-state block), `docs/STATUS.md` and `docs/notes/controller_roadmap.md`.
+> Dec 3 scope is S0-S7 + S11-S14 on the frozen model; this file's schedule and owners are not current.
+
+
 Tue Nov 24 → Mon Nov 30, 2026 · two parallel tracks · companion to `docs/02_loop/adaloop_execution_plan.md` (step IDs A1–C4 refer to it)
 
 > **Calendar check:** Nov 26 is Thanksgiving. Nov 30 is a **Monday**, used for analysis and write-up. Code freeze is **Fri Nov 27, 12:00**. Weekend jobs launch **Fri evening**.

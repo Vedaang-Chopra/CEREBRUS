@@ -1,5 +1,7 @@
 # QAFE — Question-Adaptive Foveated Encoder · High-Level Spec
 
+> **Nov 27, 2026: this work starts after Dec 3.** Dec 3 scope is S0-S7 + S11-S14 on the frozen model (`docs/STATUS.md`). Body below is unchanged (Nov 24).
+
 v2 · Nov 24, 2026 · owner: Vedaang · working name, rename freely
 **Read this first.** It covers the idea, the evidence, what is already done in the literature and what is not, the decisions still open, and the phases. Build details are in `docs/03_encoder/qafe_build_spec.md`.
 Related: `docs/02_loop/adaloop_execution_plan.md` (AdaLoop phases A–C), `docs/02_loop/adaloop_build_spec.md` (AdaLoop build), `docs/01_research/reading_brief.md` (paper cards).
@@ -247,3 +249,9 @@ flowchart TD
 - **Qwen3-VL:** "no window attention" inferred from the report, not the code.
 - **Adaptive-patch-size ViT literature:** not read this session.
 - **LoopLook / AdaLoop:** existing notes, not PDFs.
+
+
+## Training signal from Phase 4c (added Nov 27, 2026)
+- Key-patch maps: the model's own attention over image patches (layer 17, also 10 and 14, sinks removed) on items it answers correctly, a self-teacher.
+- The cut test confirms them: keep only the top 25% of patches by the map and re-ask; right answer kept = key patches confirmed. Compare with DivPrune at the same k.
+- Use: target for question-aware token selection (which tokens go to the decoder). Source and risks: `docs/notes/controller_roadmap.md`, Phase 4c (proposed, not run).

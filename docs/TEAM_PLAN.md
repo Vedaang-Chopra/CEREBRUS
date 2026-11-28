@@ -2,6 +2,19 @@
 
 v1 · Nov 24, 2026 · owner: Vedaang (lead) · companion to `docs/IMPLEMENTATION.md` (step IDs refer to its §6)
 
+> **Status banner (Nov 27, 2026).** Roles below are unchanged. Current state: `docs/STATUS.md`; plan: `docs/IMPLEMENTATION.md` (current-state block), `docs/notes/controller_roadmap.md`.
+> - **Dec 3 scope:** S0-S7 + S11-S14 on the frozen model. Post-training (Phases 6-8, V) comes after Dec 3.
+> - **Compute:** PACE-ICE (Inara down). GPU work = scripts that save data; notebooks read saved data.
+> - **Notebooks:** `notebooks/01_basic_load`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder` (index `notebooks/README.md`).
+>
+> | Step group | State (Nov 27) |
+> |---|---|
+> | Phases 0-1 (env, positions, loop control, thinking off, cost ledger) | done (S0-S3b, S6) |
+> | 3-4.3 (data, selectors, grid) | done: DivPrune frozen; main grid 1,280 items x 15 cells; noise re-run in job 7392663 |
+> | 4.4 headroom (G2) | pending the noise re-run |
+> | Phase 5 controller | v1 failed (57.3 vs best_fixed 58.5 at 0.5 x cost); redesign per roadmap phases 1-6 |
+> | Phases 6-8 (PT-1/2/3), 9-11 | after Dec 3 / not started |
+
 ---
 
 ## 1. Roles
@@ -66,10 +79,10 @@ V needs a few answers **early** to start training. V gets them with **quick POCs
 | 4.6 | Noise test (D3) | B | V |
 | 4.7 | Thinking study | A | V |
 | **Phase 5** | | | |
-| 5.1 | Action trees + outcome-variance statistic | B | V |
+| 5.1 | Action trees + outcome-variance statistic (v1 done; redone per roadmap) | B | V |
 | 5.2 | Heuristic controller | B | — |
 | 5.3 | Learned controller | **V** (objectives); B runs sweeps | — |
-| 5.4 | Baselines | B | A |
+| 5.4 | Baselines (+ best fixed R per task, Nov 27) | B | A |
 | 5.5 | Dev curves | A | V |
 | **Phase 6 (PT-1)** | | | |
 | 6.1–6.5 | Teacher cache, schedules, LoRA, train, P1 | **V** | — |

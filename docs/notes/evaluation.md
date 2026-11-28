@@ -22,3 +22,12 @@ TextVQA VQA accuracy (EvalAI); format failures scored 0 and reported separately.
 - Batch nondeterminism: Thinking Machines, "Defeating Nondeterminism in LLM Inference" (2025): kernels are run-to-run deterministic but not batch-invariant; batch-invariant kernels remove it (vLLM `VLLM_BATCH_INVARIANT=1`, at a throughput cost). Our measurement: 13/128 batched short answers differ from batch 1 (nb07, Nov 26).
 - Paper statement: headline numbers are greedy, batch 1, BF16 (as LLaVA / InternVL / VLMEvalKit); batching changed 13/128 outputs (cite Thinking Machines for the cause); batch-1 latency is per-sample latency, not throughput; the 2-GPU split is a hardware caveat.
 - Not verified: pruning papers' latency protocol (FastV, SparseVLM, DivPrune, CDPruner, VisionZip READMEs give no batch size); check their appendices before comparing latency numbers.
+
+## Grader policy (Nov 27, 2026)
+Source: `decisions.md` (Nov 27), `task_catalog.md`, `grader_spotcheck.md`.
+- Rule verifiers per dataset (exact, VQA accuracy, relaxed, ANLS, mc letter, yes/no, OCR contains, point-in-box). No LLM judge for headline numbers.
+- ChartQA: use `correct_clean` (cleans %, units, digit spaces); rows also keep `correct`.
+- Judge-graded items (visionthink, BabyVision) stay out of training. The LLM judge failed validation (94.9% < 95%).
+- Grids and probes run at batch 8, left-padded to the batch max. The noise re-run reshuffles batches (seeded) so it measures batch-shape noise.
+- One model copy per GPU (two copies on one H200 ran at about 1/3 of single-copy throughput).
+- Note: "Inference protocol" above says batch 1 for headline numbers; the grids use batch 8 (decisions.md, Nov 26 and Nov 27).

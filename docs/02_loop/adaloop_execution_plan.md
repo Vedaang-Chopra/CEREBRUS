@@ -1,5 +1,9 @@
 # AdaLoop-VLM — Execution Plan
 
+> **History (banner Nov 27, 2026).** Written before the Dec 3 reset (Nov 24-26). The current plan is `docs/IMPLEMENTATION.md` (current-state block), `docs/STATUS.md` and `docs/notes/controller_roadmap.md`.
+> Dec 3 scope is S0-S7 + S11-S14 on the frozen model; this file's schedule and owners are not current.
+
+
 Nov 24, 2026 · supersedes the 9-step breakdown · companion to `docs/01_research/reading_brief.md`
 
 ---

@@ -1,5 +1,7 @@
 # Post-training data: research and proposal (Nov 26, 2026; DRAFT, not approved)
 
+> **Nov 27, 2026: post-training (S8-S10) comes after Dec 3.** Cauldron/FineVision overlap re-filter (S8 hash check) is pending. Phase 4c key-patch maps are a possible distillation target (`controller_roadmap.md`).
+
 Purpose: the training set for the budget-tolerance LoRA (S8/S9 redesign). GQA and TextVQA stay evaluation only.
 Sources: two read-only research passes by main-discussion subagents (Nov 26). "Verified" = checked in the paper or the
 dataset card; "inferred" = from memory or reasoning.

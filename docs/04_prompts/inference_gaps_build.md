@@ -1,5 +1,7 @@
 # Build brief: inference gaps before S9 (resolution check, grid figures, headroom analysis)
 
+> History (banner Nov 27, 2026): build prompt used for the inference gaps before S9 (Nov 25-26). Current state: `docs/STATUS.md`; GPU server is now PACE-ICE (Inara down), notebooks live in `notebooks/0N_<stage>/`.
+
 From main-discussion, Nov 25–26, 2026. Approved by Vedaang: finish all inference baselines through S8 today; S9 tomorrow.
 Queue after `s5b_profile_build.md` parts 2–4. Same working style: subagents write code (Sonnet for model/eval code,
 Haiku for mechanical edits, Hermes for independent pieces); you review, run CPU checks, commit per part, report hashes.

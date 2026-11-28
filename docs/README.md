@@ -1,9 +1,10 @@
 # docs/ — index
 
-**Start here:** `IMPLEMENTATION.md` is the master reference: steps, gates, architecture, agent prompt. It wins on any conflict.
+**Start here in simple words: `simple.md`.** Then `IMPLEMENTATION.md` is the master reference: steps, gates, architecture, agent prompt. It wins on any conflict.
 
 | Path | What it is | Read when |
 |---|---|---|
+| `simple.md` | **Start here in simple words:** the idea, stages S0-S17, controller phases, what we know | First |
 | `STATUS.md` | **Progress tracker:** stage table, your next action, open decisions | Every day
 | `FIGURES.md` | Paper figures and tables: which notebook makes each, plotting rules | Before writing any results notebook
 | `DEC3_MVP.md` | **Course deadline build (Dec 3):** minimal version, stages S0–S17, one results notebook, agent prompt. Wins over other docs until Dec 3 | Now
@@ -15,22 +16,25 @@
 | `notes/task_catalog.md` | Every dataset with its verifier, licence, size, status and wiring order | Before adding or running a task |
 | `notes/controller_roadmap.md` | Controller plan step by step (phases 1–6, grounding hypothesis, key-patch maps), status, open items | Before any controller work |
 | `notes/grader_spotcheck.md` | 10 wrong answers per dataset vs gold: which graders are safe for training | Before using a dataset's labels |
-| `notes/study_brief_s8_s14.md` | Self-contained study brief (post-training + controller) for a chat assistant | Learning background |
+| `notes/study_brief_s8_s14.md` | Study brief for a chat assistant (snapshot Nov 27; controller since redesigned) | Learning background |
+| `notes/evaluation.md` | Answer extraction, scoring, grader policy, inference protocol | Before quoting a number |
+| `notes/compression_baselines.md` | Token-pruning methods, licences, S4/S5 record (DivPrune frozen) | History / reference |
+| `notes/s8_design.md`, `notes/post_training_data.md`, `notes/post_training_open_questions.md` | Post-training design, data, open questions (after Dec 3; history of the Nov 26 review) | Before S8-S10 |
 | **01_research/** | | |
-| `01_research/vision_and_findings.md` | Vision, hypotheses, decision history, gap, prior-work map | Any new design session |
-| `01_research/reading_brief.md` | Paper cards with page anchors, novelty verdict, objections | Writing related work; checking a claim |
+| `01_research/vision_and_findings.md` | Vision, hypotheses (current list in §2b), decision history, findings Nov 27 (§4.4), gap, prior-work map | Any new design session |
+| `01_research/reading_brief.md` | Paper cards with page anchors, novelty verdict, objections; Ouro and AdaptVision cards | Writing related work; checking a claim |
 | **02_loop/** (AdaLoop: loop + controller) | | |
 | `02_loop/adaloop_build_spec.md` | Detailed build spec: models, eval, safety tests, recipes, reward, controller, gates | Phases 1–6, 8, 9 |
 | `02_loop/adaloop_execution_plan.md` | Original phase plan A1–C4 (history; superseded by IMPLEMENTATION) | Background |
 | `02_loop/sprint_plan_nov30.md` | Nov 30 sprint split and compute budget (history) | Background |
 | **03_encoder/** (QAFE) | | |
-| `03_encoder/qafe_spec.md` | Encoder idea, evidence, hypotheses, D1–D6 decisions | Phase 7 |
-| `03_encoder/qafe_build_spec.md` | Encoder build spec: modules, interfaces, trainers, tests | Phase 7 |
+| `03_encoder/qafe_spec.md` | Encoder idea, evidence, hypotheses, D1–D6 decisions; after Dec 3; Phase 4c training signal | Phase 7 |
+| `03_encoder/qafe_build_spec.md` | Encoder build spec: modules, interfaces, trainers, tests; after Dec 3 | Phase 7 |
 | **04_prompts/** | | |
 | `04_prompts/session_starters.md` | Copy-paste prompts for design sessions (execution, encoder, loop, safety) | Starting a chat session |
 | `04_prompts/vision_encoder_session.md` | Full prompt for the encoder literature session | Encoder design session |
 | **Other** | | |
-| `literature/` | Earlier literature review + paper index (known errors; see reading brief §4) | Reference |
+| `literature/` | Earlier literature review + paper index (Nov 2026 review, history; known errors in reading brief §4) | Reference |
 | `literature/model_cards/` | varloop and Inkling-2 cards | Backbone facts |
 | `proposal/` | Proposal_v2 (superseded) + GRA research questions | History |
 | `cerebrus/`, `OLD_CODE_REFERENCE.md` | Pre-reset CEREBRUS project | Only when porting old utilities |

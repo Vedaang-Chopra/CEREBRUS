@@ -1,5 +1,7 @@
 # AdaLoop-VLM docs — index and session starters
 
+> Updated Nov 27, 2026. Start with `docs/STATUS.md`, `docs/simple.md`, `docs/IMPLEMENTATION.md` (current-state block), `docs/notes/controller_roadmap.md`. The rows below for `02_loop/*` are history (Nov 24); starters A-D were written before the Dec 3 reset and the controller redesign.
+
 Local root: `<CEREBRUS_ROOT>` = `/Users/vedaangchopra/all_data/complete_technical_work/all_projects_implemented/cerebrus`
 Copies of the core docs are also in the claude.ai Project (CEREBRUS) under `claude/adaloop/`.
 
@@ -7,10 +9,11 @@ Copies of the core docs are also in the claude.ai Project (CEREBRUS) under `clau
 
 | # | File | What it is | Use it for |
 |---|---|---|---|
+| 0 | `docs/STATUS.md`, `docs/simple.md`, `docs/notes/controller_roadmap.md` | Current state, project in simple words, controller plan | Any new session: read first |
 | 1 | `docs/01_research/vision_and_findings.md` | Vision, hypotheses, decision log, what we found / didn't find, prior-work map | Any new session — read first |
-| 2 | `docs/02_loop/adaloop_build_spec.md` | Models, evaluation, agentic/safety tests, training recipes, reward, controller, gates, code interfaces | Building and running |
-| 3 | `docs/02_loop/adaloop_execution_plan.md` | Phases A (measure) → B (build) → C (post-train), step IDs A1–C4, gates G1–G3 | Step-by-step plan |
-| 4 | `docs/02_loop/sprint_plan_nov30.md` | Day-by-day to Nov 30, team split, data schemas, hardware, compute budget | Who does what, when |
+| 2 | `docs/02_loop/adaloop_build_spec.md` | Models, evaluation, agentic/safety tests, training recipes, reward, controller, gates, code interfaces | Building and running (controller section: see §5.0, Nov 27 redesign) |
+| 3 | `docs/02_loop/adaloop_execution_plan.md` | Phases A (measure) → B (build) → C (post-train), step IDs A1–C4, gates G1–G3 | History (Nov 24); current plan: `docs/DEC3_MVP.md`, `docs/IMPLEMENTATION.md` |
+| 4 | `docs/02_loop/sprint_plan_nov30.md` | Day-by-day to Nov 30, team split, data schemas, hardware, compute budget | History; not current |
 | 5 | `docs/01_research/reading_brief.md` | Paper cards with page anchors, novelty verdict, objections, corrections | Literature evidence |
 | 6 | `docs/04_prompts/vision_encoder_session.md` | Full prompt for the vision-encoder / noise-reduction session | Vision-encoder session |
 | — | `docs/proposal/Proposal_v2.docx` | Original Nov 22 proposal (partly superseded — see vision doc §3) | History |

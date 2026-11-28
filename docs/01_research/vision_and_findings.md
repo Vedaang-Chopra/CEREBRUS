@@ -36,6 +36,17 @@ flowchart LR
 | H4 | Attack success changes with tokens, loops and early exit, conditional on clean capability | GUI injection + typographic jailbreak on the grid and policy | to test (B7) |
 | H-noise | Question-relevant pruning *raises* accuracy over full tokens on clutter/hallucination-prone items, and lowers it on detail-heavy items | dedicated vision-encoder session (`docs/04_prompts/vision_encoder_session.md`) | to design |
 
+Update Nov 27, 2026: H1 and H3 as written above are superseded by the redesign below (§2b). H3 "per-pass exit / loop / look" stays the long-term goal; v1 of the controller failed (decisions.md, Nov 27). History above is kept.
+
+### 2b. Hypotheses, Nov 27, 2026 (current)
+
+| ID | Hypothesis | How tested | Status |
+|---|---|---|---|
+| H-task | Loop benefit is task-dependent (pointing, reasoning, counting, multi-image, agents gain; yes/no, charts, documents do not) | per-task accuracy at R = 1..5, 100% tokens (controller_roadmap Phase 2) | supported on 32-item probes (±9 pts); scale to 128 items |
+| H-hidden | The hidden state knows when to stop | linear probe on layer-17 last-token state, predicts "correct now" | supported on GQA/TextVQA: AUROC 0.76-0.82 vs 0.64-0.67 for scalars; not yet a trained gate (Phase 5) |
+| H-ground | Grounding is the stop signal: if the shared block attends to the answer region at pass p, the answer is right | AIR / lift / align per pass vs gold boxes (Phase 4b) | capture script ready, not run |
+| H-keypatch | Key patches (self-teacher attention maps, confirmed by a cut test vs DivPrune) give question-aware pruning and a training target | Phase 4c | proposed, not approved to run |
+
 ---
 
 ## 3. How the idea evolved (decision log)
@@ -77,6 +88,33 @@ flowchart LR
 ### 4.3 Corrections to our own earlier documents
 - Proposal_v2 marks SmartVL as text-conditioned (its token mask is not) and misreads its Fig. 6; it omits StepPrune, LoopZip, TPRL, GRIP-VLM, AdaptMerge, LoopLook, AdaLoop, LoopVL.
 - The earlier literature review treats LoopVL as a candidate backbone (it is not depth-elastic), misses SenseNova-Loop, and has page anchors off by 1–2 in places.
+
+---
+
+## 4.4 Findings and hypotheses, Nov 27, 2026
+
+Source: `docs/notes/controller_roadmap.md`, `docs/decisions.md` (Nov 27), `docs/simple.md`. Probes: n = 32 per task, +-9 pts, thinking off.
+
+**Setup now**
+- Inara is down; PACE-ICE runs everything. Dec 3 scope = S0-S7 + S11-S14 on the frozen model. Post-training (S8-S10) comes after Dec 3.
+- DivPrune is frozen as the pruning method. Main grid is done (1,280 items x 15 cells).
+- Two papers inspire the two halves of the controller: Ouro (stop looping early) and AdaptVision (ask for more image).
+
+**What we found**
+- Controller v1 failed: 57.3 vs best_fixed 58.5 at 0.5 x cost, equal to random. It saw mostly easy items and could not start at full image.
+- On GQA/TextVQA at 100% tokens: 57% of items always right, 29% never, 6% need looping, 3% hurt by looping.
+- Loops help pointing (ScreenSpot 19 to 53 from R1 to R3), reasoning (MMStar +19, CLEVR +15, MathVista +12), multi-image (MuirBench +9), agents (AndroidControl +12; at R = 1 the model copies earlier actions 75% of the time). They do not help yes/no, charts, documents. Gains stop at R = 3.
+- Image fraction matters most for documents, charts and pointing (ScreenSpot 3% at k = 25%).
+- Layer-17 hidden state predicts "correct now" (AUROC 0.76-0.82) better than confidence scalars (0.64-0.67).
+- "Stop when the answer repeats" matches R = 3 accuracy with 22% fewer passes (64.8% at 2.33 passes vs 65.0% at 3).
+- First-token readout saturates at pass 1 while image-patch states keep changing (loop capture, 32 dev items,
+  layer 17, medians: readout entropy and KL(p‖p−1) ~0.000x from pass 2; relative patch-state change 0.46 / 0.49 /
+  0.22 / 0.18 at passes 2–5; `execution_results/tables/loop_inspect_summary.csv`).
+- LLM judge failed validation (94.9% < 95%). Rule verifiers per dataset; ChartQA uses `correct_clean`. Cauldron items carry `s8_check: pending`.
+
+**Next**
+- Phase 4b: is attention on the answer region a stop signal? Phase 4c: key-patch maps + cut test vs DivPrune (feeds post-training and the QAFE encoder later).
+- Then the loop gate (Phase 5, Ouro half) and vision tokens vs loops (Phase 6, AdaptVision half).
 
 ---
 

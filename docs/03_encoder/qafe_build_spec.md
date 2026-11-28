@@ -1,5 +1,7 @@
 # QAFE — Low-Level Build Spec (agent-ready)
 
+> **Nov 27, 2026: this work starts after Dec 3.** Dec 3 scope is S0-S7 + S11-S14 on the frozen model (`docs/STATUS.md`). Body below is unchanged (Nov 24).
+
 v1 · Nov 24, 2026 · companion to `docs/03_encoder/qafe_spec.md` (the why and the phases)
 Follow the steps **in order**. Each step lists: **Goal · Depends on · Do · Interface · Tests · Output · Feeds decision**. Do not start a step until its dependencies' tests pass.
 
@@ -528,3 +530,9 @@ Every sample is converted to **short-answer form**. Drop items whose image hash 
 - **P3a:** bake-off table; decision entries for conditioning and the training signal.
 - **P3b:** main table vs all baselines; ablation tables; Gate Q3 entry.
 - **P4:** upgrade / zoom tests pass; loop-coupled results; Gate Q4 entry.
+
+
+## Training signal from Phase 4c (added Nov 27, 2026)
+- Key-patch maps: the model's own attention over image patches (layer 17, also 10 and 14, sinks removed) on items it answers correctly, a self-teacher.
+- The cut test confirms them: keep only the top 25% of patches by the map and re-ask; right answer kept = key patches confirmed. Compare with DivPrune at the same k.
+- Use: target for question-aware token selection (which tokens go to the decoder). Source and risks: `docs/notes/controller_roadmap.md`, Phase 4c (proposed, not run).

@@ -1,7 +1,26 @@
 # AdaLoop-VLM — Implementation Guide (master reference)
 
-v1 · Nov 24, 2026 · owner: Vedaang · **this file wins on any conflict with other docs**
+v1 · Nov 24, 2026 (current-state block added Nov 27) · owner: Vedaang · **this file wins on any conflict with other docs**
 Path: `docs/IMPLEMENTATION.md`. Background and detail: `docs/README.md` (index of all docs).
+
+---
+
+## Current state (Nov 27, 2026)
+
+Read first: `docs/simple.md` (project in simple words), `docs/STATUS.md` (state, compute, open decisions), `docs/notes/controller_roadmap.md` (controller plan). Decisions: `docs/decisions.md`.
+
+- **Dec 3 scope:** S0–S7 + S11–S14 on the frozen model. Post-training (PT-1/2/3 = S8–S10) comes after Dec 3 (this file's Phases 6–8).
+- **Done:** S0–S6; S7 main grid (1,280 items × 15 cells); DivPrune frozen as the selector.
+- **Compute:** Inara is down; **PACE-ICE** (Slurm, H200/H100) runs everything. GPU work is a script that saves data to `execution_results/`; notebooks only read saved data.
+- **Controller v1 failed:** 57.3 vs best_fixed 58.5 at 0.5 x cost. Redesign (follows the roadmap, one problem at a time):
+  1. Tasks + verifiers (32 tasks, rule graders first).
+  2. Loops at full image (k = 100%), then the (k, R) grid.
+  3. Inspect inside the loop (hidden state, attention, grounding).
+  4. Loop gate at full tokens first (stop / loop); then the "ask for more image" action.
+- **New controller design:** actions stop / loop / look, with a root action that keeps k = 100% (no discarded low-k pass). Input = layer-17 last-token hidden state (`h_last`, AUROC 0.76–0.82 for "correct now") plus attention / grounding features. Training is weighted to loop-sensitive tasks. A wide task mix, not only GQA/TextVQA.
+- **New baseline:** best fixed R per task (added to the list in §8).
+- **Graders:** rule verifier per dataset; LLM judge failed validation (94.9% < 95%), so judge-graded data stays out of training.
+- **Notebooks:** `notebooks/01_basic_load`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder` (index: `notebooks/README.md`).
 
 ---
 
@@ -62,6 +81,8 @@ flowchart LR
 ---
 
 ## 2. Facts already established (from notebooks `01_basic_load/01_load_model` and `02_pruning_effects/01_pruning_methods`)
+
+(Historical, Nov 24. Thinking is now off, positions are fixed and the pins are done: S0–S3b. See the current-state block above.)
 
 | Fact | Evidence | Consequence |
 |---|---|---|
@@ -267,7 +288,7 @@ flowchart TD
 
 ### Phase 2 — Feasibility, no training (G1, G1b)
 
-50 GQA + 50 TextVQA dev items, R_max = 5. Notebook `03_feasibility` calls `orchestration/feasibility.py`.
+50 GQA + 50 TextVQA dev items, R_max = 5. Notebook in `notebooks/03_training_adaptor/` calls `orchestration/feasibility.py`.
 
 - [ ] **2.1 Readout equivalence (A).** pass-r readout in R=5 vs fresh R=r: KL and answer agreement → **G1b**.
 - [ ] **2.2 Drop mid-loop (A).** 100% → 50% after pass 2 (selector scores) vs 50% from the start.
@@ -309,9 +330,10 @@ flowchart TD
 
 ### Phase 5 — Frozen-model controller and baselines
 
+- (Superseded Nov 27 for Phase 5: v1 of 5.1–5.4 ran on GQA/TextVQA and did not beat best_fixed. The controller is redone per `docs/notes/controller_roadmap.md`; the text below is the original plan.)
 - [ ] **5.1 Action tree (A).** `core/controller/tree.py` enumerates leaves (≤ 1 look; look types from G1 + 2.4). Each leaf = one `Schedule` → `run_scheduled`. With G1b passing, one run per branch gives all exit leaves. Output `trajectories.parquet` + features.
   - **Outcome-variance statistic** (decides PT-3): per benchmark, the fraction of items whose leaves are neither all-correct nor all-wrong, and the mean reward variance across leaves at λ ∈ `<LAMBDAS>`. Low fraction → most GRPO groups have zero advantage → PT-3 uses the full-information objective, with GRPO as an ablation.
-- [ ] **5.2 Heuristic (A).** Exit if `kl_prev < ε`; look if entropy > η and visual attention > ζ; tune on dev.
+- [ ] **5.2 Heuristic (A).** (Nov 27: "stop when the answer repeats" matches R = 3 accuracy with 22% fewer passes.) Exit if `kl_prev < ε`; look if entropy > η and visual attention > ζ; tune on dev.
 - [ ] **5.3 Learned controller (A+V).**
   - Supervised: cheapest-correct action.
   - **Full-information expected reward** (exact, no sampling): **CORE (Vedaang)** — the loss in `docs/02_loop/adaloop_build_spec.md` §5.3.
@@ -416,6 +438,7 @@ Follow `docs/03_encoder/qafe_build_spec.md` steps; listed here as checkpoints.
 | Baseline | Where | Backbones run on |
 |---|---|---|
 | Fixed (k, R), best per cost | 5.4 | base, pt1 |
+| **Best fixed R per task** (added Nov 27) | roadmap Phase 5 | base |
 | Upfront 15-way chooser | 5.4 | base, pt1 |
 | Tokens-only (learned k at R=3) | 5.4 | base, pt1 |
 | Early-exit-only (full tokens) | 5.4 | base, pt1 |

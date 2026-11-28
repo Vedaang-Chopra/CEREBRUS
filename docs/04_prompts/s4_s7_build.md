@@ -1,5 +1,7 @@
 # Build brief: S4–S7 (compression baselines, comparison, cost, grid)
 
+> History (banner Nov 27, 2026): build prompt used for S4-S7 (Nov 25). Current state: `docs/STATUS.md`; GPU server is now PACE-ICE (Inara down), notebooks live in `notebooks/0N_<stage>/`.
+
 From main-discussion, Nov 25, 2026. Approved by Vedaang. Read first: `AGENTS.md`, `docs/STATUS.md`, `docs/DEC3_MVP.md`
 (S4–S7 rows, §9 rules), `docs/notes/compression_baselines.md` (vision tower facts, upstream commits, glue notes),
 `docs/notes/modeling_code.md`, `docs/ai_context/CODEBASE_MAP.md`.

@@ -150,7 +150,21 @@ r(x, path) = 1[correct(x, path)]                      # benchmark scorer
 
 ## 5. Controller and gates
 
-### 5.1 Controller
+(Nov 27: v1 below failed vs best_fixed; the redesign is §5.0. §5.1–5.3 stay as the original spec.)
+
+### 5.0 Controller redesign (Nov 27, 2026; supersedes §5.1–5.3 for the frozen-model controller)
+
+v1 (this section's original design, trained on GQA + TextVQA) did not beat best_fixed: 57.3 vs 58.5 at 0.5 x cost. The redesign follows `docs/notes/controller_roadmap.md`; read that file for the phases and status.
+
+- **Order (one problem at a time):** tasks + verifiers (Phase 1) -> loops at full tokens (2) -> DivPrune k x R grid (3) -> inspection inside the loop (4, 4b grounding, 4c key patches) -> **loop gate at k = 100% first** (5, the Ouro half) -> ask for more image vs loop (6, the AdaptVision half).
+- **Root action keeps k = 100%.** The v1 tree had no "start at full tokens": it cost a discarded low-k pass plus LOOK (0.86 vs 0.58). The new tree lets the first action be "stay at k = 100%".
+- **Features:** layer-17 last-token hidden state `h_last` (linear probe AUROC 0.76-0.82 for "correct now"; scalar signals 0.64-0.67; pass-to-pass differences add nothing). Attention / grounding features are tested in Phase 4b (AIR, lift, align per pass; gold box is privileged, so the gate predicts it from `h_p` as an auxiliary target). Readout features (`kl_prev`, `entropy`) add a coda call per pass: counted in FLOPs, ablated.
+- **Training data:** many task kinds, not only GQA/TextVQA (32 tasks with rule verifiers; ~13 frozen for the paper, list pending Vedaang). Loss is **weighted toward loop-sensitive tasks** (pointing, reasoning, counting, multi-image, agentic: gains up to R = 3). Plain QA items mostly need no decision (86% always right or always wrong), which made v1 learn "always exit".
+- **Baselines added:** best fixed R per task (to add), stop-when-the-answer-repeats (R = 3 accuracy with 22% fewer passes); the §7 list stays.
+- **Graders:** rule verifier first; judge-graded rows stay out of training (judge failed validation).
+- **Scope:** Dec 3 = frozen model, short answers, thinking off. Post-training after.
+
+### 5.1 Controller (original design, v1)
 
 - **When it acts:** after every core pass r ∈ {1..R_max}, during prefill. The decode stage uses the final state and its R (Nov 30). Per-token decode-time depth is January.
 - **Actions:** `EXIT`, `LOOP`, `LOOK`.
@@ -336,6 +350,7 @@ out: <RESULTS_DIR>/runs/gqa_test.parquet
 | Baseline | Implementation |
 |---|---|
 | Fixed (k, R) | best cell per cost cap from the grid |
+| Best fixed R per task (Nov 27) | per task, the R with the best accuracy at k = 100%; the baseline for the loop gate |
 | Upfront 15-way controller | MLP on question + 224 px thumbnail features, chooses (k, R) before decoding (old Version B) |
 | Tokens only | learned per-input k at R=3 (StepPrune-style STOP not reimplemented; 3-way k classifier on same features) |
 | Early exit only | full tokens, exit when `kl_prev < ε` |
