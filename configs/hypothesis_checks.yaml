@@ -1,0 +1,23 @@
+# Small hypothesis checks (H2, H5, H6) on saved dev / ctrl_train rows and features. scripts/hypothesis_checks.py
+# Probe strength and iterations come from loop_signals.yaml.
+root: execution_results/mvp
+grid: grid_b8_padded            # GQA + TextVQA, with features
+extra: extra_b8_padded          # one folder per set, with features
+rows_only:                      # no saved h_last: stop rule and H5 only
+  muirbench: multiimage_b1
+  vstar: agentic_vstar          # mode `direct` only
+  androidcontrol: agentic_androidcontrol  # steps; resampled by episode
+out: execution_results/tables/hypotheses
+judge_graded: [visionthink, babyvision]  # babyvision: part of the rows
+passes: [1, 2]                  # probe the state after this pass
+probe_k: 1.0
+n_splits: 50                    # extra seeded half splits, to show how much one split matters
+n_boot: 2000
+seed: 0
+min_class: 3                    # fewer eval items than this in a class: cannot tell
+min_eval: 16                    # fewer eval items than this: cannot tell
+# H5: (name, small cell, big cell) as [k, R]
+h5_pairs:
+  - [k.5_R4_vs_k1_R3, [0.5, 4], [1.0, 3]]
+  - [k.5_R5_vs_k1_R3, [0.5, 5], [1.0, 3]]
+  - [k.25_R5_vs_k.5_R3, [0.25, 5], [0.5, 3]]
