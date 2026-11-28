@@ -1,0 +1,10 @@
+# Grounding capture (`scripts/loop_capture.py --grounding`): attention on items with a gold box, per pass R = 1..5.
+# Read on its own, never merged into mvp.yaml, so no config hash moves. Each task keeps its own run's config and prompts.
+out: loop_grounding   # folder under out_dir
+k: 1.0                # no pruning
+layers: [10, 14, 17]  # shared layers: 17 is full attention, 10 and 14 are sliding-window layers
+n_items: 64           # per task, at most (ScreenSpot has 32 dev items)
+tasks:
+  screenspot: {config: configs/extra_datasets.yaml, split: dev}   # box = the gold answer
+  vstar: {config: configs/agentic_vstar.yaml}                      # box files; the direct single-turn question
+  androidcontrol: {config: configs/agentic_androidcontrol.yaml}    # click steps with a gold box, gold history

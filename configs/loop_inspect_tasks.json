@@ -185,6 +185,376 @@
     "5": "C"
    },
    "label": "needs_loop"
+  },
+  {
+   "task": "gqa",
+   "source": "grid",
+   "benchmark": "gqa",
+   "split": "dev",
+   "item_id": "20781808",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "yes",
+    "2": "yes",
+    "3": "yes",
+    "4": "yes",
+    "5": "yes"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "gqa",
+   "source": "grid",
+   "benchmark": "gqa",
+   "split": "dev",
+   "item_id": "202081996",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "round",
+    "2": "round",
+    "3": "round",
+    "4": "round",
+    "5": "round"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "textvqa",
+   "source": "grid",
+   "benchmark": "textvqa",
+   "split": "dev",
+   "item_id": "38116",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "Germany",
+    "2": "Liechtenstein",
+    "3": "Liechtenstein",
+    "4": "Liechtenstein",
+    "5": "Liechtenstein"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "textvqa",
+   "source": "grid",
+   "benchmark": "textvqa",
+   "split": "dev",
+   "item_id": "39559",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "adidas",
+    "2": "adidas",
+    "3": "adidas",
+    "4": "adidas",
+    "5": "adidas"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "screenspot",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "screenspot",
+   "split": "dev",
+   "item_id": "169",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "(0.438, 0.681)",
+    "2": "(0.438, 0.700)",
+    "3": "(0.512, 0.681)",
+    "4": "(512, 665)",
+    "5": "(512, 588)"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "screenspot",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "screenspot",
+   "split": "dev",
+   "item_id": "30",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "(45, 912)",
+    "2": "(58, 912)",
+    "3": "(66, 912)",
+    "4": "(66, 912)",
+    "5": "(58, 912)"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "mmstar",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "mmstar",
+   "split": "dev",
+   "item_id": "665",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "A",
+    "2": "A",
+    "3": "A",
+    "4": "A",
+    "5": "A"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "mmstar",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "mmstar",
+   "split": "dev",
+   "item_id": "597",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "C",
+    "2": "C",
+    "3": "C",
+    "4": "C",
+    "5": "C"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "clevr",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "clevr",
+   "split": "dev",
+   "item_id": "CLEVR_val_012248_5812",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "no",
+    "2": "no",
+    "3": "no",
+    "4": "no",
+    "5": "no"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "clevr",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "clevr",
+   "split": "dev",
+   "item_id": "CLEVR_val_005711_210",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "yes",
+    "2": "yes",
+    "3": "yes",
+    "4": "yes",
+    "5": "yes"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "mathvista",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "mathvista",
+   "split": "dev",
+   "item_id": "673",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "A",
+    "2": "A",
+    "3": "A",
+    "4": "A",
+    "5": "A"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "mathvista",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "mathvista",
+   "split": "dev",
+   "item_id": "850",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "A",
+    "2": "A",
+    "3": "A",
+    "4": "A",
+    "5": "A"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "realworldqa",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "realworldqa",
+   "split": "dev",
+   "item_id": "95",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "B",
+    "2": "B",
+    "3": "Left",
+    "4": "Left",
+    "5": "Left"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "realworldqa",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "realworldqa",
+   "split": "dev",
+   "item_id": "360",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "B",
+    "2": "B",
+    "3": "B",
+    "4": "B",
+    "5": "B"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "docvqa",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "docvqa",
+   "split": "dev",
+   "item_id": "56467",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "Paul G. Hammond",
+    "2": "Alan Munro (613) 992-6304",
+    "3": "Shan Munro (613)992-8304",
+    "4": "Jan Munro (613)992-6304",
+    "5": "Paul G. Hammond"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "docvqa",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "docvqa",
+   "split": "dev",
+   "item_id": "62932",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "American Physiological Society",
+    "2": "American Physiological Society",
+    "3": "American Physiological Society",
+    "4": "American Physiological Society",
+    "5": "American Physiological Society"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "chartqa",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "chartqa",
+   "split": "dev",
+   "item_id": "1398",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "3.6 billion times",
+    "2": "3.6 billion times",
+    "3": "3.6 billion",
+    "4": "3.6 billion",
+    "5": "3.6 billion times"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "chartqa",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "chartqa",
+   "split": "dev",
+   "item_id": "1884",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "19.3",
+    "2": "19.3",
+    "3": "19.3",
+    "4": "19.3",
+    "5": "19.3"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "pope",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "pope",
+   "split": "dev",
+   "item_id": "533",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "yes",
+    "2": "yes",
+    "3": "yes",
+    "4": "yes",
+    "5": "yes"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "pope",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "pope",
+   "split": "dev",
+   "item_id": "911",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "no",
+    "2": "no",
+    "3": "no",
+    "4": "no",
+    "5": "no"
+   },
+   "label": "always_right"
+  },
+  {
+   "task": "muirbench",
+   "source": "multiimage",
+   "config": "configs/multiimage.yaml",
+   "benchmark": "muirbench",
+   "split": "probe",
+   "item_id": "1115",
+   "pattern": "00000",
+   "grid_pred": {
+    "1": "A",
+    "2": "A",
+    "3": "A",
+    "4": "A",
+    "5": "A"
+   },
+   "label": "never_right"
+  },
+  {
+   "task": "muirbench",
+   "source": "multiimage",
+   "config": "configs/multiimage.yaml",
+   "benchmark": "muirbench",
+   "split": "probe",
+   "item_id": "1549",
+   "pattern": "11111",
+   "grid_pred": {
+    "1": "A",
+    "2": "A",
+    "3": "A",
+    "4": "A",
+    "5": "A"
+   },
+   "label": "always_right"
   }
  ]
 }

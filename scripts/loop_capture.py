@@ -1,9 +1,12 @@
 """Run the model and save the per-pass tensors of the loop inspection. No plots.
 
-  python scripts/loop_capture.py --tasks configs/loop_inspect_tasks.json --per-task 1 --n-summary 32
+  python scripts/loop_capture.py --tasks configs/loop_inspect_tasks.json --per-task 3 --n-summary 32
+  python scripts/loop_capture.py --grounding [--limit 1]   # items with a gold box (configs/loop_grounding.yaml)
 
 Writes into <out_dir>/loop_inspect (the nb13 folder): per-task items next to the existing ones (an existing item file
 is never rewritten; a failing task is skipped) and the summary items summary.pt does not hold yet. Rerun to resume.
+
+--grounding runs only the grounding set, into <out_dir>/loop_grounding (attention at the prompt and answer tokens).
 """
 import argparse
 import json
@@ -17,19 +20,37 @@ from utils.gpus import select_gpu_group  # noqa: E402
 from utils.io import load_config  # noqa: E402
 
 
+def capture_boxes(api, cfg: dict, limit: int | None) -> None:
+    """The grounding set: load its items, then capture each at R = 1..5."""
+    settings = load_config(ROOT / "configs" / "loop_grounding.yaml")
+    out_dir = ROOT / cfg["out_dir"] / (settings["out"] + ("" if limit is None else "_sample"))
+    cases = api.load_grounding_cases(settings, cfg, ROOT, limit)
+    print(f"{len(cases)} items, {5 * len(cases)} answers | {out_dir}")
+    vlm = api.load_model(cfg)
+    failed = api.run_loop_grounding(vlm, cases, settings, out_dir)
+    print(f"saved {out_dir} | {len(cases) - len(failed)} of {len(cases)} items | failed: {failed or 'none'}")
+
+
 def main() -> None:
     """Parse the arguments, pick the GPU, capture the task items, then the summary items."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--tasks", default="configs/loop_inspect_tasks.json", help="task item list")
-    parser.add_argument("--per-task", type=int, default=1, help="first N items of each task in the list")
+    parser.add_argument("--per-task", type=int, default=3, help="first N items of each task in the list")
     parser.add_argument("--n-summary", type=int, default=32, help="first N summary items of the committed list")
+    parser.add_argument("--grounding", action="store_true", help="capture the items with a gold box instead")
+    parser.add_argument("--limit", type=int, help="--grounding: at most N items per task (sample run)")
     args = parser.parse_args()
+    if args.limit is not None and (args.limit < 1 or not args.grounding):
+        parser.error("--limit takes a positive number and goes with --grounding")
     cfg = load_config(ROOT / "configs" / "mvp.yaml")
     select_gpu_group(cfg)
 
     from adaloop import api  # only now: this import initializes CUDA
 
     cfg = api.grid_config(cfg)  # the grid's answer cap, so also its config hash
+    if args.grounding:
+        capture_boxes(api, cfg, args.limit)
+        return
     settings = load_config(ROOT / "configs" / "loop_inspect.yaml")
     records, count = [], {}
     for record in json.loads((ROOT / args.tasks).read_text())["tasks"]:

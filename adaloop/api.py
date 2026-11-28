@@ -231,6 +231,8 @@ from adaloop.orchestration.loop_inspect import (
     sample_images,
 )
 from adaloop.orchestration.loop_tasks import run_loop_summary, run_loop_tasks
+from adaloop.orchestration.grounding_cases import load_grounding_cases
+from adaloop.orchestration.loop_grounding import capture_grounding, run_loop_grounding
 from adaloop.orchestration.pass_state import check_pass_state
 from adaloop.orchestration.policies import extra_dev_table, run_policies
 from adaloop.orchestration.pool import load_pool, load_pool_upfront, pool_folders
@@ -312,6 +314,9 @@ __all__ = [
     "run_loop_inspect",
     "run_loop_summary",
     "run_loop_tasks",
+    "capture_grounding",
+    "load_grounding_cases",
+    "run_loop_grounding",
     "shared_layers",
     "ACTIONS",
     "Chooser",

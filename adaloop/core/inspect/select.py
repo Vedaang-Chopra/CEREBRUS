@@ -81,3 +81,15 @@ def pick_task(grid: pd.DataFrame, settings: dict) -> dict:
             key = random.Random(settings["seed"]).choice(keys)
             return {**_record(key, cells, settings["correct_min"]), "label": label}
     raise ValueError("no item with all of R = 1..5 in the table")
+
+
+def pick_extreme(grid: pd.DataFrame, settings: dict, label: str) -> dict | None:
+    """One record of a one-benchmark table that is "never_right" (00000) or "always_right" (11111), seeded choice;
+    None when the table has no such item."""
+    wanted = {"never_right": "00000", "always_right": "11111"}[label]
+    cells = grid_cells_by_item(grid, settings["k"], [settings["summary_split"]])
+    keys = sorted(key for key, (_, correct) in cells.items() if pattern_of(correct, settings["correct_min"]) == wanted)
+    if not keys:
+        return None
+    key = random.Random(settings["seed"]).choice(keys)
+    return {**_record(key, cells, settings["correct_min"]), "label": label}

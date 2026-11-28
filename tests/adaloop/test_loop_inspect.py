@@ -225,7 +225,11 @@ def test_task_capture_multiimage_skip_and_resume(tmp_path, monkeypatch, capsys):
 
 def test_committed_task_list():
     records = json.loads((ROOT / "configs" / "loop_inspect_tasks.json").read_text())["tasks"]
-    assert len(records) == 11 and {r["split"] for r in records} == {"dev", "probe"}
+    assert len(records) == 33 and {r["split"] for r in records} == {"dev", "probe"}
+    for task in {r["task"] for r in records}:  # needs_loop first (`--per-task 1` is the old list), then the extremes
+        own = [(r["label"], r["pattern"]) for r in records if r["task"] == task]
+        assert [label for label, _ in own] == ["needs_loop", "never_right", "always_right"], task
+        assert (own[1][1], own[2][1]) == ("00000", "11111")
     cfg = api.grid_config(api.load_config(ROOT / "configs" / "mvp.yaml"))
     for name in {r["config"] for r in records if "config" in r}:
         assert api.config_hash(api.grid_config(api.load_config(ROOT / name))) == api.config_hash(cfg)
