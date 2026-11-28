@@ -1,0 +1,13 @@
+# Offline agentic task (`scripts/mvp.py agentic --task androidcontrol`): recorded Android episodes, one answer per step,
+# gold previous actions teacher-forced, current screenshot only. k_grid x R_grid are mvp.yaml's (15 cells), largest k
+# first, batch 1. Own prompts and answer cap, so rows carry their own hash; the hash leaves out k_grid, R_grid and
+# agentic.n_items, so adding cells or episodes resumes. Rows go to <out_dir>/agentic_androidcontrol (--limit: _sample).
+extends: mvp.yaml
+prompts: prompts_agentic_androidcontrol.yaml
+max_new_tokens: 48
+agentic:
+  task: androidcontrol
+  repo: UI-MOPD/AndroidControl-Star  # only steps.jsonl and the sampled episodes' screenshots are downloaded
+  n_items: 32  # episodes, seeded order; one with a screenshot near a GQA / TextVQA image is skipped
+  dedupe_config: configs/post_training_data.yaml  # its `dedupe` distances
+  hash_cache: eval_image_hashes.json  # under out_dir, shared with multiimage / extra-splits

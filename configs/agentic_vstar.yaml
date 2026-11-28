@@ -1,0 +1,16 @@
+# V* zoom loop (`scripts/mvp.py agentic --task vstar`), three answers per question and cell: `direct` (control, no zoom
+# offered), `zoom` step 1 (answer or zoom(...)), `zoom` step 2 (the gold padded crop around the target box is supplied
+# after a teacher-forced gold zoom call). k_grid x R_grid are mvp.yaml's, largest k first, batch 1. Own hash, which
+# leaves out k_grid, R_grid and agentic.n_items. Rows go to <out_dir>/agentic_vstar (--limit: _sample).
+extends: mvp.yaml
+prompts: prompts_agentic_vstar.yaml
+max_new_tokens: 32
+agentic:
+  task: vstar
+  repo: craigwu/vstar_bench  # test_questions.jsonl (191: 2 or 4 options) and the sampled images with their box files
+  n_items: 32  # seeded sample; images near a GQA / TextVQA image are skipped
+  crop_pad: 2.0  # gold crop: each side of the box around all targets times this ...
+  crop_min_side: 448  # ... and at least this many pixels of the original image, kept inside the image
+  area_cap: 0.25  # a turn-1 zoom counts as a hit if it contains every target box and covers at most this share
+  dedupe_config: configs/post_training_data.yaml
+  hash_cache: eval_image_hashes.json

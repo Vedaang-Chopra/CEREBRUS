@@ -25,6 +25,7 @@
   python scripts/mvp.py multiturn-report        # accuracy / FLOPs / KV per turn from the saved rows (CPU)
   python scripts/mvp.py multiimage [--limit N]  # multi-image probe (configs/multiimage.yaml), batch 1, resumable
   python scripts/mvp.py multiimage --config configs/multiimage_cauldron.yaml [--datasets a,b]   # Cauldron sets
+  python scripts/mvp.py agentic --task androidcontrol|vstar [--limit N] [--ks 1.0]   # offline agentic tasks, resumable
   python scripts/mvp.py loop-inspect [--grid PATH] [--limit N] [--all-layers]   # nb13: per-pass states of a few items
   python scripts/mvp.py judge --dir execution_results/mvp/<folder>   # label ungraded (open-ended) rows, fill grid*.parquet
   python scripts/mvp.py judge-validate          # judge against exact-match grades on 256 saved GQA / TextVQA rows
@@ -529,6 +530,32 @@ def cmd_multiimage(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
         print(api.multiimage_table(out_dir, run_cfg).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
 
 
+def cmd_agentic(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
+    """Offline agentic task (--task) at k_grid (or --ks) x R_grid, batch 1, resumable. --limit: first N, sample folder."""
+    if args.limit is not None and args.limit < 1:
+        raise SystemExit("--limit must be at least 1")
+    if args.ks:
+        cfg = {**cfg, "k_grid": args.ks}  # not part of the agentic hash: more cells later resume the same file
+    settings = cfg["agentic"]
+    dedupe = api.load_config(ROOT / settings["dedupe_config"])["dedupe"]
+    hashes = api.all_eval_hashes(cfg, ROOT / cfg["out_dir"] / settings["hash_cache"])
+    if args.task == "androidcontrol":
+        units = [api.android_calls(e, cfg) for e in api.load_androidcontrol(cfg, hashes, dedupe, args.limit)]
+    else:
+        units = [api.vstar_calls(item, cfg) for item in api.load_vstar(cfg, hashes, dedupe, args.limit)]
+    out_dir = ROOT / cfg["out_dir"] / f"agentic_{args.task}{'' if args.limit is None else '_sample'}"
+    total = api.n_answers(units, cfg)
+    print(f"config {api.agentic_hash(cfg)} | {len(units)} units, {total} answers (about {total * 0.6 / 60:.0f} min "
+          f"at 0.6 s each) | {out_dir}")
+    vlm = api.load_model(cfg)
+    start = time.perf_counter()
+    generated = api.run_agentic(vlm, units, cfg, out_dir)
+    wall = time.perf_counter() - start
+    print(f"this launch: {generated} answers generated | wall {wall:.1f} s"
+          + (f" | {wall / generated:.3f} s per answer" if generated else ""))
+    print(api.agentic_table(out_dir, cfg).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+
+
 def cmd_loop_inspect(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
     """Capture the per-pass states, attention and readout of a few items (nb13). --limit: first N of each list."""
     if args.limit is not None and args.limit < 1:
@@ -698,7 +725,7 @@ def select_gpus(cfg: dict, args: argparse.Namespace) -> None:
         i, n = args.shard
         print(f"shard {i}/{n} | GPU group {i}")
         select_gpu_group({**cfg, "gpu_groups": groups}, group=i)
-    elif args.command in ("smoke", "eval", "upfront", "grid-check", "pareto", "multiturn", "multiimage", "extra-grid", "loop-inspect") or (
+    elif args.command in ("smoke", "eval", "upfront", "grid-check", "pareto", "multiturn", "multiimage", "extra-grid", "loop-inspect", "agentic") or (
             args.command == "cross-gpu-check" and not args.compare):
         select_gpu_group(cfg)
     elif args.command in ("judge", "judge-validate"):
@@ -719,7 +746,7 @@ def main() -> None:
                                             "teacher", "train", "probe-splits", "probe", "probe-report",
                                             "multiturn", "multiturn-report", "multiimage", "judge", "judge-validate",
                                             "extra-splits", "extra-grid", "cross-gpu-check", "grid-merge", "loop-inspect",
-                                            "regrade"])
+                                            "regrade", "agentic"])
     parser.add_argument("--config", default=None, help="default: per command (full, teacher, train have their own)")
     parser.add_argument("--benchmark", default="gqa", choices=BENCHMARKS)
     parser.add_argument("--split", default="dev")
@@ -740,7 +767,13 @@ def main() -> None:
     parser.add_argument("--compare", nargs=2, metavar=("TAG_A", "TAG_B"), help="cross-gpu-check: compare two runs")
     parser.add_argument("--grid", help="loop-inspect: grid.parquet or an item list (.json); default: the committed list")
     parser.add_argument("--all-layers", action="store_true", help="loop-inspect: every shared layer, not only the last")
+    parser.add_argument("--task", choices=["androidcontrol", "vstar"], help="agentic: which task")
+    parser.add_argument("--ks", type=float, nargs="+", help="agentic: keep fractions instead of the config's k_grid")
     args = parser.parse_args()
+    if args.command == "agentic":
+        if args.task is None:
+            raise SystemExit("agentic needs --task androidcontrol or vstar")
+        args.config = args.config or f"configs/agentic_{args.task}.yaml"
     if args.config is None:
         defaults = {"full": "configs/full_baseline.yaml", "teacher": "configs/train_lora.yaml",
                     "train": "configs/train_lora.yaml", "probe-splits": "configs/probe.yaml",
@@ -764,7 +797,7 @@ def main() -> None:
      "judge": cmd_judge, "judge-validate": cmd_judge_validate,
      "extra-splits": cmd_extra_splits, "extra-grid": cmd_extra_grid,
      "cross-gpu-check": cmd_cross_gpu_check, "grid-merge": cmd_grid_merge,
-     "loop-inspect": cmd_loop_inspect, "regrade": cmd_regrade}[args.command](api, cfg, args)
+     "loop-inspect": cmd_loop_inspect, "regrade": cmd_regrade, "agentic": cmd_agentic}[args.command](api, cfg, args)
 
 
 if __name__ == "__main__":

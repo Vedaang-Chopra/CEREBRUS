@@ -198,8 +198,11 @@ from adaloop.orchestration.pareto import (
     pareto_table,
     run_pareto,
 )
+from adaloop.data.agentic import load_androidcontrol, load_vstar
 from adaloop.data.multiimage import load_multiimage
 from adaloop.data.multiturn import build_multiturn, load_multiturn
+from adaloop.orchestration.agentic import agentic_hash, agentic_table, n_answers, run_agentic
+from adaloop.orchestration.agentic_calls import android_calls, vstar_calls
 from adaloop.orchestration.multiimage import multiimage_table, run_multiimage
 from adaloop.orchestration.multiturn import multiturn_kv_check, run_multiturn
 from adaloop.orchestration.multiturn_report import load_turns, multiturn_report
@@ -564,6 +567,14 @@ __all__ = [
     "probe_rerun_items",
     "build_multiturn",
     "load_multiimage",
+    "load_androidcontrol",
+    "load_vstar",
+    "android_calls",
+    "vstar_calls",
+    "agentic_hash",
+    "n_answers",
+    "run_agentic",
+    "agentic_table",
     "multiimage_table",
     "run_multiimage",
     "load_multiturn",

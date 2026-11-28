@@ -1,0 +1,9 @@
+# Prompts of the V* zoom loop; replaces mvp.yaml's `system` (part of this task's config hash).
+system: |
+  You answer multiple-choice questions about an image.
+  Your reply must be exactly one line in this format and nothing else:
+  ANSWER: <reply>
+# lmms-eval's / V*'s own suffix, used for the control without zoom
+direct_suffix: "\nAnswer with the option's letter from the given choices directly."
+zoom_suffix: "\nIf you can see the answer, reply with the option's letter. If what is asked about is too small to see, reply zoom(x1,y1,x2,y2) to get that region enlarged: integers from 0 to 1000 for left, top, right, bottom, relative to the image width and height."
+crop_turn: "This is the enlarged region. Answer the question with the option's letter from the given choices directly."

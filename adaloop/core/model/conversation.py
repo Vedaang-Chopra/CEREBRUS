@@ -97,3 +97,19 @@ def with_kept_vision(inputs: Mapping, packed: Mapping, image_token_id: int) -> d
     keep = ~image_mask | (torch.cumsum(image_mask, 0) <= n_vis)
     return {"input_ids": input_ids[:, keep], "attention_mask": inputs["attention_mask"][:, keep],
             "mm_encoder_outputs": vision}
+
+
+def prepare_turns(vlm: LoadedVLM, turns: Sequence[tuple[str, str, Sequence[Image.Image]]], prefill: str | None,
+                  system: str | None, reasoning_effort: float | str) -> BatchFeature | dict:
+    """`prepare_inputs` for a given conversation: (role, text, images) turns, a turn's images before its text."""
+    messages = [] if system is None else [{"role": "system", "content": [{"type": "text", "text": system}]}]
+    messages += [{"role": role, "content": [*({"type": "image", "image": image} for image in images),
+                                            {"type": "text", "text": text}]} for role, text, images in turns]
+    inputs = vlm.processor.apply_chat_template(
+        messages, reasoning_effort=reasoning_effort, add_generation_prompt=True, tokenize=True, return_dict=True,
+        return_tensors="pt",
+    ).to(vlm.model.device)
+    if prefill is not None:
+        ids = vlm.processor.tokenizer(prefill, add_special_tokens=False)["input_ids"]
+        inputs.update(append_ids(inputs, ids))
+    return inputs
