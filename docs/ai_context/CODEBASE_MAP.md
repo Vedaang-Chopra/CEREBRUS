@@ -6,7 +6,7 @@ execution-folder split (uncommitted when written).
 
 **Two files:**
 - this file: layout, how to build a notebook, package areas, every notebook, scripts, configs, outputs.
-- `docs/ai_context/API_REFERENCE.md`: **all 391 names `adaloop.api` exports**, with signature, one-line description,
+- `docs/ai_context/API_REFERENCE.md`: **all 403 names `adaloop.api` exports**, with signature, one-line description,
   source file and the notebooks that use each. Generated from the code; look a function up there before writing one.
 
 Contents: 1 how to build a notebook · 2 layout and layers · 3 package areas · 4 notebooks · 5 scripts and CLI ·
@@ -144,7 +144,7 @@ Each area is a section of `API_REFERENCE.md` (same numbers). "Start with" = the 
 | 6 | Visual tokens, compression, key patches | `core/tokens/` (`prune`, selectors, `methods/`, `keypatch`); `orchestration/compress.py`, `compare.py`, `pareto.py`, `resolution.py`, `keypatch.py` | `extract_visual_tokens`, `compress`, `METHODS`, `n_keep_for`, `run_keypatch`, `keypatch_report` |
 | 7 | Evaluation runs, grids, extra tasks | `orchestration/evaluate.py`, `full_run.py`, `grid.py`, `cells.py`, `features.py`, `extra_grid.py`, `multiimage.py`, `multiturn.py`, `agentic.py`, `noise_check.py`, `analysis.py`, `pool.py` | `run_evaluation`, `run_grid`, `load_grid`, `cell_table`, `noise_rate`, `load_features`, `load_pool`, `noise_report` |
 | 8 | Cost and timing | `core/cost/flops.py`, `meta.py`; `orchestration/cost_timing.py`, `profile.py` | `cost_params`, `row_flops`, `flops_total`, `cost_ref`, `flops_readout`, `time_prefill`, `profile_item` |
-| 9 | Loop inspection, signals, grounding | `core/inspect/`, `core/signals/`; `orchestration/loop_inspect.py`, `loop_tasks.py`, `loop_signals.py`, `loop_grounding.py`, `grounding_*.py` | `load_loop_inspect`, `pass_cosines`, `readout_table`, `load_loop_signals`, `probe_table`, `stop_rule_table`, `load_grounding_tables` |
+| 9 | Loop inspection, signals, grounding | `core/inspect/`, `core/signals/`; `orchestration/loop_inspect.py`, `loop_tasks.py`, `loop_signals.py`, `loop_grounding.py`, `grounding_*.py`, `stage_b.py`; `core/model/gold_nll.py` | `load_loop_inspect`, `pass_cosines`, `readout_table`, `load_loop_signals`, `probe_table`, `stop_rule_table`, `load_grounding_tables` |
 | 10 | Controller, stop gate, baselines | `core/controller/` (tree, policy, objectives, baselines, stop_gate, probe_gate, look_labels); `orchestration/controller.py`, `baselines.py`, `upfront.py`, `headline.py`, `stop_gate.py`, `gate_train.py` | `pass_features`, `load_controller_inputs`, `run_controller`, `best_fixed_rows`, `oracle_rows`, `load_upfront`, `load_stop_gate`, `run_gate_train` |
 | 11 | Post-training (S8-S10) | `core/train/` (teacher, lora, distill, schedule); `orchestration/teacher_cache.py`, `lora_data.py`, `train_lora.py`, `lora_checks.py`, `post_data.py`; `data/post/` | `build_teacher_cache`, `teacher_records`, `attach_lora`, `train_lora`, `one_step_check`, `load_post_data` |
 | 12 | Plots, figures, tables | `core/plots/` | `set_paper_style`, `save_figure`, `save_table`, `METHOD_COLORS`, and one `plot_*` per figure (list in `docs/FIGURES.md`) |
@@ -302,6 +302,7 @@ Run from the repo root on the GPU host unless marked CPU. Each script's header h
 | `scripts/loop_capture.py` | save per-pass tensors for loop inspection; `--grounding` for gold-box items | GPU |
 | `scripts/validation1.py` | validation track: H1 noise re-run, H4 key patches (`configs/validation1.yaml`) | GPU |
 | `scripts/gate_train.py` | t1 gate training data (`configs/gate_train.yaml`) | GPU |
+| `scripts/stage_b_capture.py` | Stage B capture: labels, features, internals, gold NLL of R = 1..5 → `execution_results/stage_b/` (`configs/stage_b.yaml`, `docs/notes/stage_b.md`) | GPU |
 | `scripts/check_padding.py` | one left-padded batch of 8 vs batch 1 through the grid path | GPU |
 | `scripts/stop_gate.py` | stop/loop gate on saved grids → `execution_results/mvp/stop_gate/` | CPU |
 | `scripts/hypothesis_checks.py` | H2, H5, H6 on saved rows | CPU |
@@ -335,6 +336,7 @@ Run from the repo root on the GPU host unless marked CPU. Each script's header h
 | `loop_inspect.yaml`, `loop_grounding.yaml`, `loop_signals.yaml` | loop inspection, grounding capture, signals |
 | `controller.yaml` | S11 tree, S12 controller |
 | `stop_gate.yaml`, `gate_train.yaml` | stop gate analysis, t1 gate data |
+| `stage_b.yaml` | Stage B capture |
 | `hypothesis_checks.yaml`, `grounding_analysis.yaml`, `validation1.yaml` | H2/H5/H6, H3, validation track |
 | `judge.yaml` | LLM judge |
 | `train_lora.yaml`, `post_training_data.yaml` | post-training |
@@ -353,6 +355,7 @@ Run from the repo root on the GPU host unless marked CPU. Each script's header h
 | `mvp/loop_inspect/` | loop-inspection captures (`summary.pt`, `items/`) | `api.load_loop_inspect` |
 | `mvp/controller/` | controller and capacity results | `api.load_controller_inputs` and notebook 04 |
 | `mvp/stop_gate/` | stop-gate tables | `api.load_stop_gate` |
+| `stage_b/<task>/` (`stage_b_sample/`) | Stage B capture, one `.pt` per item | `api.load_stage_b_item` |
 | `mvp/validation1_analysis/` | H3 grounding CSVs | `api.load_grounding_tables` |
 | `mvp/nb07/`, `mvp/eval/`, `mvp/judge_validate/` | Pareto sweep; sanity evals; judge validation | notebooks 02_compression_pareto, 02_data_and_scoring |
 | `mvp/probe_*.csv` | headroom probe summaries | pandas |
@@ -373,6 +376,7 @@ Test rows are sealed: `api.load_grid` refuses a table that holds test rows.
 | controller plan, phases, status | `docs/notes/controller_roadmap.md` |
 | H2/H5/H6 | `docs/notes/hypothesis_checks.md` |
 | stop gate | `docs/notes/stop_gate.md` |
+| Stage B capture | `docs/notes/stage_b.md` |
 | grounding (H3) | `docs/notes/grounding.md` |
 | datasets and graders | `docs/notes/task_catalog.md`, `grader_spotcheck.md`, `evaluation.md` |
 | model internals (Inkling2Loop) | `docs/notes/modeling_code.md` |

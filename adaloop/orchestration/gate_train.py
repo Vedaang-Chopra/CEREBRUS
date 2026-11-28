@@ -45,8 +45,12 @@ def gate_train_sets(settings: dict) -> list[str]:
     return [*settings["new_sets"], *settings["manifest_sets"], *CALL_SETS]
 
 
-def capture_cells(vlm: LoadedVLM, inputs: dict, cfg: dict, Rs: Sequence[int]) -> dict:
-    """{R: (generation, pass features)} of one prompt at batch 1; the features are those of `run_items_cells`."""
+def capture_cells(vlm: LoadedVLM, inputs: dict, cfg: dict, Rs: Sequence[int],
+                  first_logits: dict | None = None) -> dict:
+    """{R: (generation, pass features)} of one prompt at batch 1; the features are those of `run_items_cells`.
+
+    `first_logits`, if given, is filled with {R: logits (V,) of the first answer token}.
+    """
     params, text = cost_params(vlm.model), vlm.model.config.text_config
     mask = inputs["input_ids"][0] == vlm.model.config.image_token_id  # (T,)
     cost = flops_features(params, len(mask), int(mask.sum()), text.num_attention_heads, text.hidden_size)
@@ -62,6 +66,8 @@ def capture_cells(vlm: LoadedVLM, inputs: dict, cfg: dict, Rs: Sequence[int]) ->
                     **cost, "n_tokens": len(mask), "n_vis": int(mask.sum())}
         out[R] = (gen, features)
         previous = (R, logits[0][0])
+        if first_logits is not None:
+            first_logits[R] = logits[0][0]
     return out
 
 
@@ -155,25 +161,37 @@ def _plan(folder: Path, chosen: list[str], reused: set[str], info: dict) -> list
     return run
 
 
-def _single_image(vlm: LoadedVLM, name: str, cfg: dict, settings: dict, root: Path, folder: Path) -> int:
-    """A single-image source through `run_grid`, batches cut from the items run here."""
-    own = grid_config(load_config(root / settings["extra_config"]))
+def single_image_config(cfg: dict, settings: dict, root: str | Path) -> dict:
+    """The config the single-image sources run under; refused if its hash is not the grid's."""
+    own = grid_config(load_config(Path(root) / settings["extra_config"]))
     if config_hash(own) != config_hash(cfg):
         raise ValueError(f"{settings['extra_config']}: config hash {config_hash(own)}, the grid's is {config_hash(cfg)}")
-    k, Rs, n, split = settings["k"], settings["Rs"], settings["n_items"], settings["split"]
-    reused: set[str] = set()
+    return own
+
+
+def single_image_items(own: dict, name: str, settings: dict, root: str | Path) -> tuple[list[Item], str]:
+    """(the gate's training items of one single-image source, how they were chosen). `own`: `single_image_config`."""
+    root, n, split = Path(root), settings["n_items"], settings["split"]
     if name in settings["manifest_sets"]:
         found = [item for item in load_extra_train(own, name, root=root)
                  if item.split == split and item.meta["grader"] not in settings["skip_graders"]]
         items = found[:n]
+        return items, f"first {len(items)} of the {len(found)} rule-graded ctrl_train questions of the committed manifest"
+    extra = own["extra_benchmarks"]
+    dedupe = load_config(root / extra["dedupe_config"])["dedupe"]
+    hashes = all_eval_hashes(own, root / own["out_dir"] / extra["hash_cache"])
+    items = new_extra_items(own, name, split, n, hashes, dedupe, root)
+    return items, "further questions of the dev files, on other images"
+
+
+def _single_image(vlm: LoadedVLM, name: str, cfg: dict, settings: dict, root: Path, folder: Path) -> int:
+    """A single-image source through `run_grid`, batches cut from the items run here."""
+    own = single_image_config(cfg, settings, root)
+    k, Rs = settings["k"], settings["Rs"]
+    items, source = single_image_items(own, name, settings, root)
+    reused: set[str] = set()
+    if name in settings["manifest_sets"]:
         reused = _have_cells(root / own["out_dir"] / settings["existing"] / name, config_hash(own), k, Rs)
-        source = f"first {len(items)} of the {len(found)} rule-graded ctrl_train questions of the committed manifest"
-    else:
-        extra = own["extra_benchmarks"]
-        dedupe = load_config(root / extra["dedupe_config"])["dedupe"]
-        hashes = all_eval_hashes(own, root / own["out_dir"] / extra["hash_cache"])
-        items = new_extra_items(own, name, split, n, hashes, dedupe, root)
-        source = "further questions of the dev files, on other images"
     run = set(_plan(folder, [item.item_id for item in items], reused, {"set": name, "source": source}))
     items = [item for item in items if item.item_id in run]
     print(f"{name}: {len(items)} items to run here ({source}); the rest are already in {settings['existing']}")

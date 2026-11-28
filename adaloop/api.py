@@ -42,6 +42,7 @@ from adaloop.core.eval.pareto import pareto_front
 from adaloop.core.eval.regrade import add_correct_clean
 from adaloop.core.eval.scorers import score, score_gqa, score_gqa_lmms, score_lmms, score_textvqa
 from adaloop.core.eval.summary import summarize_rows
+from adaloop.core.inspect.head_hooks import head_attention_stats, record_pass_internals
 from adaloop.core.inspect.hooks import record_loop_layers, shared_layers
 from adaloop.core.inspect.samples import (
     image_grids,
@@ -253,7 +254,21 @@ from adaloop.orchestration.resolution import (
 from adaloop.orchestration.run_check import check_run
 from adaloop.orchestration.run_meta import record_launch
 from adaloop.orchestration.noise_check import first_run_rows, noise_report, noise_sets, run_noise_check
-from adaloop.orchestration.gate_train import capture_cells, gate_train_sets, run_gate_train
+from adaloop.orchestration.gate_train import (
+    capture_cells,
+    gate_train_sets,
+    run_gate_train,
+    single_image_config,
+    single_image_items,
+)
+from adaloop.core.model.gold_nll import gold_targets, target_ids, teacher_forced_logp
+from adaloop.orchestration.stage_b import (
+    capture_stage_b_item,
+    check_stage_b_items,
+    load_stage_b_item,
+    run_stage_b,
+    stage_b_items,
+)
 from adaloop.orchestration.keypatch import (
     keypatch_item,
     keypatch_item_list,
@@ -707,4 +722,19 @@ __all__ += [
     "stop_rule_table",
     "trajectory_items",
     "umap_points",
+]
+
+__all__ += [
+    "capture_stage_b_item",
+    "check_stage_b_items",
+    "gold_targets",
+    "head_attention_stats",
+    "load_stage_b_item",
+    "record_pass_internals",
+    "run_stage_b",
+    "single_image_config",
+    "single_image_items",
+    "stage_b_items",
+    "target_ids",
+    "teacher_forced_logp",
 ]

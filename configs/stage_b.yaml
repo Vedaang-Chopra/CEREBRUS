@@ -1,0 +1,17 @@
+# Stage B capture (`scripts/stage_b_capture.py`, docs/notes/stage_b.md): does the state tell when another loop helps?
+# Read on its own, never merged into mvp.yaml, so no config hash moves. The model runs under the grid config
+# (gate_config's `extra_config`), so answers use the same prompts and generation settings as the grid and t1.
+out: execution_results/stage_b      # one sub-folder per task; --limit writes to <out>_sample instead
+gpu_lock_dir: execution_results/gpu_locks  # two runs started side by side cannot claim the same gpu_group
+gate_config: configs/gate_train.yaml  # ctrl_train items: its n_items, split, rules and k
+tasks: [screenspot, mmstar, clevr, pope]  # pope is the control
+n_dev: 32          # first N dev items of the task's manifest (the Phase 2 items)
+Rs: [1, 2, 3, 4, 5]
+state_layers: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]  # last-token state of each, per pass
+head_layer: 17     # per-head o_proj input and per-head image attention (a full-attention layer)
+full_nll: true     # teacher-forced forward over the gold answer after each pass (one extra forward per R)
+# gold target string = answer_lead + gold answer, then <|end_message|>. Real answers start with a space (" A", " no").
+answer_lead: " "
+# graders whose gold answer is a string the model can be asked to produce. "point" (ScreenSpot) is not one: its gold is
+# a box, so no target string is scored there.
+scored_graders: [mc, exact, yesno]

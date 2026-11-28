@@ -1,6 +1,6 @@
 # API reference: everything `adaloop.api` exports
 
-Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **391 names.** Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
+Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **403 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
 
 Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kinds: `def` function, `class`, `const` constant. "Used in" lists the notebooks that call it (none = used by scripts or other package code only).
 
@@ -8,14 +8,14 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 
 - 1. Setup, config, GPUs, files (11)
 - 2. Data contracts (4)
-- 3. Model: load, prompt, generate, loops, hooks (22)
+- 3. Model: load, prompt, generate, loops, hooks (25)
 - 4. Datasets and splits (15)
 - 5. Answers, scoring, statistics, judge (18)
 - 6. Visual tokens, compression, key patches (33)
 - 7. Evaluation runs, grids, extra tasks (64)
 - 8. Cost (FLOPs) and timing (23)
-- 9. Loop inspection, signals, grounding (41)
-- 10. Controller, stop gate, baselines (84)
+- 9. Loop inspection, signals, grounding (48)
+- 10. Controller, stop gate, baselines (86)
 - 11. Post-training (S8-S10) (44)
 - 12. Plots, figures, tables (32)
 
@@ -51,6 +51,9 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `generate_answers` | `(vlm, inputs_list, cfg, batched) -> list[GenerationResult]` | Generate one result per `prepare_inputs` output under the config's token limits and thinking budget. | `core/model/budget.py` | 05_full_baseline, 02_compression_pareto |
 | `record_attention_mass` | `(vlm, visual_mask) -> Iterator[list[float]]` | Yield a list that gets, per core pass, the attention of the last prompt position on the visual tokens. | `core/model/hooks.py` | — |
 | `record_first_logits` | `(vlm, batch) -> Iterator[list[torch.Tensor]]` | Yield a list that gets the logits of the first generated token (float32 on CPU), once: (V,), or (B, V). | `core/model/hooks.py` | — |
+| `gold_targets` | `(grader, answers, scored_graders) -> list[str]` | The gold answer strings to score; [] when the grader has no single string the model should write. | `core/model/gold_nll.py` | — |
+| `target_ids` | `(vlm, answer, lead) -> list[int]` | Token ids of `lead + answer`, then <\|end_message\|>. | `core/model/gold_nll.py` | — |
+| `teacher_forced_logp` | `(vlm, inputs, ids) -> torch.Tensor` | Log-prob (n,) of each target id given the prompt and the ids before it, at the current R. | `core/model/gold_nll.py` | — |
 | `record_pass_states` | `(vlm, batch) -> Iterator[list[torch.Tensor]]` | Yield a list that gets the last core layer's output at the last prompt position, once per core pass. | `core/model/hooks.py` | 04_positions_and_loops |
 | `generate` | `(vlm, inputs, max_new_tokens, think_budget, stop_ids) -> GenerationResult` | Greedy-decode a single-item batch and measure it; works on full and pruned inputs. | `core/model/inference.py` | 01_load_model, 04_positions_and_loops, 01_pruning_methods |
 | `generate_batch` | `(vlm, inputs_list, max_new_tokens, think_budget, stop_ids, return_logits) -> list[GenerationResult] \| tuple[list[GenerationResult], list[torch.Tensor]]` | Greedy-decode several single-item inputs as one left-padded batch; one result per item, in order. | `core/model/inference.py` | — |
@@ -254,6 +257,8 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | Name | Signature | What it does | Source | Used in |
 |---|---|---|---|---|
 | `record_loop_layers` | `(vlm, layers, visual) -> Iterator[dict]` | Yield {layer: {"h_last", "h_vis", "attn"}}, each a list with one CPU float32 tensor per pass. Batch 1. | `core/inspect/hooks.py` | — |
+| `record_pass_internals` | `(vlm, state_layers, head_layer, visual) -> Iterator[dict]` | Last-token states per layer, per-head o_proj input and image attention, one entry per pass. Batch 1. | `core/inspect/head_hooks.py` | — |
+| `head_attention_stats` | `(attn) -> tuple[torch.Tensor, torch.Tensor]` | (mass, entropy over the image patches) per head. | `core/inspect/head_hooks.py` | — |
 | `shared_layers` | `(vlm) -> list[int]` | Indices of the looped layers, from the model config; the last one is where the controller would sit. | `core/inspect/hooks.py` | — |
 | `image_grids` | `(grid_hw) -> list[list[int]]` | [[h, w], ...]: a single-image capture stores [h, w], a multi-image one a list of them. | `core/inspect/samples.py` | 02_loop_inspection |
 | `loop_samples` | `(saved) -> pd.DataFrame` | One row per selectable item of `load_loop_inspect`: name, task, label, pattern (right at R = 1..5), images, | `core/inspect/samples.py` | 02_loop_inspection, 03_loop_signals |
@@ -284,6 +289,11 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `load_grounding_cases` | `(settings, grid_cfg, root, limit) -> list[GroundingCase]` | The cases of every task of `settings` (`limit`: at most that many each); a task that fails is skipped. | `orchestration/grounding_cases.py` | — |
 | `capture_grounding` | `(vlm, case, settings) -> dict` | One item at every R = 1..5, with the box mapped onto the patch grid of the model input. | `orchestration/loop_grounding.py` | — |
 | `run_loop_grounding` | `(vlm, cases, settings, out_dir) -> list[str]` | Capture every case into `out_dir`/items; return the failed names. | `orchestration/loop_grounding.py` | — |
+| `check_stage_b_items` | `(task, items) -> None` | Refuse a test row, another task's item, or an image in both splits. | `orchestration/stage_b.py` | — |
+| `stage_b_items` | `(cfg, settings, root, task, limit) -> list[Item]` | The task's ctrl_train items (as t1 chooses them) and first dev items. | `orchestration/stage_b.py` | — |
+| `capture_stage_b_item` | `(vlm, item, cfg, settings, k) -> dict` | One item at every R, batch 1: labels, features, internals, gold NLL. | `orchestration/stage_b.py` | — |
+| `run_stage_b` | `(vlm, items, cfg, settings, root, limit) -> list[str]` | Capture {task: items} into <out>[_sample]/<task>; resumable. Returns what failed. | `orchestration/stage_b.py` | — |
+| `load_stage_b_item` | `(path) -> dict` | Read one saved item. | `orchestration/stage_b.py` | — |
 | `capture_item` | `(vlm, item, record, cfg, settings, layers) -> dict` | `capture_passes` of one benchmark item under the grid's inputs at keep fraction `k`, with its metadata. | `orchestration/loop_inspect.py` | — |
 | `capture_passes` | `(vlm, inputs, cfg, layers, top_k) -> dict` | One item's passes from its (compressed) model inputs: a run at every R = 1..5, batch 1. | `orchestration/loop_inspect.py` | — |
 | `load_loop_inspect` | `(out_dir) -> dict` | {"meta", "items": {name: capture}, "images": {name: path}, "summary": [captures]} of a saved run (no GPU). | `orchestration/loop_inspect.py` | 02_loop_inspection, 03_loop_signals |
@@ -354,9 +364,11 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `run_heuristic` | `(tree, features, ctrl, extra) -> tuple[pd.DataFrame, pd.DataFrame]` | (policy_eval rows, chosen thresholds) of the heuristic: per k0 and lambda, the thresholds with the best mean | `orchestration/controller.py` | — |
 | `train_policy` | `(train, val, lam, seed, ctrl, weights) -> tuple[Policy, dict, dict]` | One controller for one (k0, lam, seed): (policy at its best val epoch, normalizer, info). | `orchestration/controller.py` | 04_controller |
 | `collapse_table` | `(rows, tree, features, ctrl, method) -> pd.DataFrame` | Per (k0, lambda) on dev: one row for `method` and one for the oracle, columns as in `path_stats`. | `orchestration/diagnostics.py` | 04_controller |
-| `capture_cells` | `(vlm, inputs, cfg, Rs) -> dict` | {R: (generation, pass features)} of one prompt at batch 1; the features are those of `run_items_cells`. | `orchestration/gate_train.py` | — |
+| `capture_cells` | `(vlm, inputs, cfg, Rs, first_logits) -> dict` | {R: (generation, pass features)} of one prompt at batch 1; the features are those of `run_items_cells`. | `orchestration/gate_train.py` | — |
 | `gate_train_sets` | `(settings) -> list[str]` | Every source, the ones with a single image first. | `orchestration/gate_train.py` | — |
 | `run_gate_train` | `(vlm, cfg, settings, root, out_dir, sets) -> list[str]` | Run every source into <out_dir>/<set>; resumable. Returns the sources that failed or were refused. | `orchestration/gate_train.py` | — |
+| `single_image_config` | `(cfg, settings, root) -> dict` | The config the single-image gate sources run under; refused if its hash is not the grid's. | `orchestration/gate_train.py` | — |
+| `single_image_items` | `(own, name, settings, root) -> tuple[list[Item], str]` | (the gate's training items of one single-image source, how they were chosen). | `orchestration/gate_train.py` | — |
 | `by_cap_table` | `(rows, ctrl) -> pd.DataFrame` | Every method at every cost cap (k0 chosen per cap on dev). | `orchestration/headline.py` | — |
 | `comparison_vs_controller` | `(items, ctrl) -> pd.DataFrame` | Controller minus every other method at the headline cost: paired bootstrap over items (points). | `orchestration/headline.py` | — |
 | `headline_table` | `(rows, ctrl) -> tuple[pd.DataFrame, pd.DataFrame]` | (one row per method at `headline_frac`, per-item scores in % with one column per method that has a number). | `orchestration/headline.py` | — |
