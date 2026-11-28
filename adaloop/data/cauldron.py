@@ -61,7 +61,8 @@ def build_cauldron_splits(name: str, path: Path, bcfg: dict, split_cfg: dict, ev
         if len(row["images"]) != 1:
             n_several += 1
             continue
-        if cauldron_turn(subset, row["texts"], index, seed) is None:
+        # some subsets (clevr_math) hold only file paths, no image bytes: such a row cannot be used
+        if cauldron_turn(subset, row["texts"], index, seed) is None or not row["images"][0].get("bytes"):
             n_unusable += 1
             continue
         image_id = _image_id(name, row, row["images"][0])
