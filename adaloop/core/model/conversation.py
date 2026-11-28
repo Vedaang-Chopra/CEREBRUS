@@ -56,6 +56,33 @@ def prepare_conversation(vlm: LoadedVLM, history: Sequence[tuple[str, str]], que
     return inputs
 
 
+def interleaved_content(text: str, images: Sequence[Image.Image]) -> list[dict]:
+    """User content with each image at its "<image>" marker; if the counts differ, all images first, then the text."""
+    parts = text.split("<image>")
+    if len(parts) - 1 != len(images):
+        return [*({"type": "image", "image": image} for image in images), {"type": "text", "text": text}]
+    content = [{"type": "text", "text": parts[0]}]
+    for image, after in zip(images, parts[1:]):
+        content += [{"type": "image", "image": image}, {"type": "text", "text": after}]
+    return [part for part in content if part["type"] == "image" or part["text"]]
+
+
+def prepare_multi_image(vlm: LoadedVLM, text: str, images: Sequence[Image.Image], prefill: str | None,
+                        system: str | None, reasoning_effort: float | str) -> BatchFeature | dict:
+    """`prepare_inputs` for one user turn with several images."""
+    messages = [{"role": "user", "content": interleaved_content(text, images)}]
+    if system is not None:
+        messages.insert(0, {"role": "system", "content": [{"type": "text", "text": system}]})
+    inputs = vlm.processor.apply_chat_template(
+        messages, reasoning_effort=reasoning_effort, add_generation_prompt=True, tokenize=True, return_dict=True,
+        return_tensors="pt",
+    ).to(vlm.model.device)
+    if prefill is not None:
+        ids = vlm.processor.tokenizer(prefill, add_special_tokens=False)["input_ids"]
+        inputs.update(append_ids(inputs, ids))
+    return inputs
+
+
 def with_kept_vision(inputs: Mapping, packed: Mapping, image_token_id: int) -> dict:
     """The conversation prompt around turn 1's compressed image: as many placeholders as `packed` kept, its features.
 

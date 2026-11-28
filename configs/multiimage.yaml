@@ -1,0 +1,15 @@
+# Multi-image probe on MuirBench (`scripts/mvp.py multiimage`): all k_grid x R_grid cells, batch 1, one turn.
+# `multiimage` is not hashed: every other value is mvp.yaml's, so rows carry the grid's config hash. k applies to each
+# image's visual tokens separately. Rows go to <out_dir>/multiimage_b1 (--limit: multiimage_sample_b1).
+extends: mvp.yaml
+multiimage:
+  repo: MUIRBENCH/MUIRBENCH
+  # only the smallest shard (24.7 MB of 429 MB): few tasks (mostly Diagram Understanding), not the benchmark's mix
+  files: [data/test-00002-of-00005.parquet]
+  n_items: 32  # seeded sample of questions with min_images..max_images images, none near a GQA / TextVQA image
+  min_images: 2
+  max_images: 4  # bounds memory
+  # lmms-eval's muirbench post_prompt; the shared `question_suffix` follows it, as for every item
+  post_prompt: "\nAnswer with the option's letter from the given choices directly."
+  dedupe_config: configs/post_training_data.yaml  # its `dedupe` distances
+  hash_cache: eval_image_hashes.json  # all GQA + TextVQA image hashes, under out_dir (shared with extra-splits)

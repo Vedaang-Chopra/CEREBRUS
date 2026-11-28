@@ -186,7 +186,9 @@ from adaloop.orchestration.pareto import (
     pareto_table,
     run_pareto,
 )
+from adaloop.data.multiimage import load_multiimage
 from adaloop.data.multiturn import build_multiturn, load_multiturn
+from adaloop.orchestration.multiimage import multiimage_table, run_multiimage
 from adaloop.orchestration.multiturn import multiturn_kv_check, run_multiturn
 from adaloop.orchestration.multiturn_report import load_turns, multiturn_report
 from adaloop.orchestration.pass_state import check_pass_state
@@ -520,6 +522,9 @@ __all__ = [
     "probe_report",
     "probe_rerun_items",
     "build_multiturn",
+    "load_multiimage",
+    "multiimage_table",
+    "run_multiimage",
     "load_multiturn",
     "load_turns",
     "multiturn_kv_check",

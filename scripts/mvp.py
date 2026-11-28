@@ -22,6 +22,7 @@
   python scripts/mvp.py multiturn --limit 2     # multi-turn GQA (configs/multiturn.yaml): 2 conversations, sample folder
   python scripts/mvp.py multiturn               # all conversations into multiturn_b8[_padded], resumable
   python scripts/mvp.py multiturn-report        # accuracy / FLOPs / KV per turn from the saved rows (CPU)
+  python scripts/mvp.py multiimage [--limit N]  # multi-image probe (configs/multiimage.yaml), batch 1, resumable
   python scripts/mvp.py judge --dir execution_results/mvp/<folder>   # label ungraded (open-ended) rows, fill grid*.parquet
   python scripts/mvp.py judge-validate          # judge against exact-match grades on 256 saved GQA / TextVQA rows
   python scripts/mvp.py pareto --limit 32       # nb07 step 7 (S5b); without --limit the full sweep, resuming
@@ -453,6 +454,27 @@ def cmd_multiturn_report(api: ModuleType, cfg: dict, args: argparse.Namespace) -
     print_multiturn_report(api, cfg, api.grid_dir(cfg, ROOT, "multiturn"))
 
 
+def cmd_multiimage(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
+    """All grid cells on the multi-image probe items, batch 1, resumable. --limit: first N items, sample folder."""
+    if args.limit is not None and args.limit < 1:
+        raise SystemExit("--limit must be at least 1")
+    cfg = api.grid_config(cfg)  # the grid's answer cap, so also its config hash
+    settings = cfg["multiimage"]
+    dedupe = api.load_config(ROOT / settings["dedupe_config"])["dedupe"]
+    hashes = api.all_eval_hashes(cfg, ROOT / cfg["out_dir"] / settings["hash_cache"])
+    items = api.load_multiimage(cfg, hashes, dedupe)[: args.limit]
+    out_dir = ROOT / cfg["out_dir"] / ("multiimage_b1" if args.limit is None else "multiimage_sample_b1")
+    n_answers = len(items) * len(cfg["k_grid"]) * len(cfg["R_grid"])
+    print(f"config {api.config_hash(cfg)} | {len(items)} items, {n_answers} answers | {out_dir}")
+    vlm = api.load_model(cfg)
+    start = time.perf_counter()
+    generated = api.run_multiimage(vlm, items, cfg, out_dir)
+    wall = time.perf_counter() - start
+    print(f"this launch: {generated} answers generated | wall {wall:.1f} s"
+          + (f" | {wall / generated:.3f} s per answer" if generated else ""))
+    print(api.multiimage_table(out_dir, cfg).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+
+
 def cmd_pareto(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
     """The S5b Pareto sweep of nb07 step 7 (--limit: first N dev items per benchmark), resumable.
 
@@ -600,7 +622,7 @@ def select_gpus(cfg: dict, args: argparse.Namespace) -> None:
         i, n = args.shard
         print(f"shard {i}/{n} | GPU group {i}")
         select_gpu_group({**cfg, "gpu_groups": groups}, group=i)
-    elif args.command in ("smoke", "eval", "upfront", "grid-check", "pareto", "multiturn", "extra-grid") or (
+    elif args.command in ("smoke", "eval", "upfront", "grid-check", "pareto", "multiturn", "multiimage", "extra-grid") or (
             args.command == "cross-gpu-check" and not args.compare):
         select_gpu_group(cfg)
     elif args.command in ("judge", "judge-validate"):
@@ -619,7 +641,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["smoke", "splits", "eval", "full", "grid", "grid-check", "pareto", "upfront",
                                             "teacher", "train", "probe-splits", "probe", "probe-report",
-                                            "multiturn", "multiturn-report", "judge", "judge-validate",
+                                            "multiturn", "multiturn-report", "multiimage", "judge", "judge-validate",
                                             "extra-splits", "extra-grid", "cross-gpu-check", "grid-merge"])
     parser.add_argument("--config", default=None, help="default: per command (full, teacher, train have their own)")
     parser.add_argument("--benchmark", default="gqa", choices=BENCHMARKS)
@@ -645,6 +667,7 @@ def main() -> None:
                     "train": "configs/train_lora.yaml", "probe-splits": "configs/probe.yaml",
                     "probe": "configs/probe.yaml", "probe-report": "configs/probe.yaml",
                     "multiturn": "configs/multiturn.yaml", "multiturn-report": "configs/multiturn.yaml",
+                    "multiimage": "configs/multiimage.yaml",
                     "judge": "configs/judge.yaml", "judge-validate": "configs/judge.yaml",
                     **dict.fromkeys(("extra-splits", "extra-grid", "cross-gpu-check"), "configs/extra_datasets.yaml")}
         if args.command == "upfront" and args.extra:
@@ -658,7 +681,7 @@ def main() -> None:
     {"smoke": cmd_smoke, "splits": cmd_splits, "eval": cmd_eval, "full": cmd_full, "grid": cmd_grid,
      "grid-check": cmd_grid_check, "pareto": cmd_pareto, "upfront": cmd_upfront, "teacher": cmd_teacher, "train": cmd_train,
      "probe-splits": cmd_probe_splits, "probe": cmd_probe, "probe-report": cmd_probe_report,
-     "multiturn": cmd_multiturn, "multiturn-report": cmd_multiturn_report,
+     "multiturn": cmd_multiturn, "multiturn-report": cmd_multiturn_report, "multiimage": cmd_multiimage,
      "judge": cmd_judge, "judge-validate": cmd_judge_validate,
      "extra-splits": cmd_extra_splits, "extra-grid": cmd_extra_grid,
      "cross-gpu-check": cmd_cross_gpu_check, "grid-merge": cmd_grid_merge}[args.command](api, cfg, args)
