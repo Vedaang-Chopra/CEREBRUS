@@ -12,6 +12,7 @@
 | `decisions.md` | Gate outcomes and design decisions, one entry each | After every gate |
 | `ai_context/CODEBASE_MAP.md` | Public entry points and module ownership (kept current by the agent) | Before editing code |
 | `notes/` | Agent/Vedaang notes, e.g. `modeling_code.md` (Inkling2Loop internals) | When a step asks |
+| `notes/task_catalog.md` | Every dataset with its verifier, licence, size, status and wiring order | Before adding or running a task |
 | **01_research/** | | |
 | `01_research/vision_and_findings.md` | Vision, hypotheses, decision history, gap, prior-work map | Any new design session |
 | `01_research/reading_brief.md` | Paper cards with page anchors, novelty verdict, objections | Writing related work; checking a claim |
