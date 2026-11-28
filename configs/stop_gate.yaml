@@ -2,11 +2,14 @@
 # and the main grid come from controller.yaml; this file only says what differs. Not part of the grid's config hash.
 out_dir: stop_gate               # under mvp.yaml's out_dir
 main_folder: grid_b8_padded      # splits: ctrl_train (train), its held-out images ctrl_val (val), dev (report)
-extra_folders: extra_b8_padded   # one sub-folder per dataset, dev items only
+extra_folders: extra_b8_padded   # one sub-folder per dataset: dev items, later also ctrl_train items
+train_folder: gate_train_t1      # one sub-folder per source (scripts/gate_train.py): ctrl_train, k = 1 only; may be absent
 config_hash: 9a2efe447ebd
+other_hash: {androidcontrol: 4ab5ee646df7}  # sources whose prompts differ from the grid's
 manifest: configs/splits/extra_{name}.json
 
-# dev-only extra sets are split BY IMAGE into three parts; the same image is never in two of them
+# A set with ctrl_train items trains on them (val: images held out as controller.yaml ctrl_val says) and reports on all
+# its dev items. A dev-only set is split BY IMAGE into three parts; the same image is never in two of them.
 extra_split: {train: 0.375, val: 0.125, report: 0.5, seed: 0}
 main_tasks: [gqa, textvqa]            # the evaluation benchmarks; step 1 also trains a gate on these alone
 judge_sets: [visionthink, babyvision]   # judge-graded: never train or val; all their items are reported apart
@@ -16,6 +19,14 @@ features: [kl_prev, entropy, top1_prob, top2_margin, pred_changed]  # plus h_las
 archs:                                   # overrides of controller.yaml
   logistic: {use_h_last: true, proj_dim: 32, hidden: 0}   # linear head on a rank-32 projection of h_last + scalars
   mlp_h32: {use_h_last: true, proj_dim: 32, hidden: 32}
+
+# Post-hoc follow-ups of step 1, added after the first result was seen; fixed once, not tuned. Chosen on val like the
+# first two architectures.
+posthoc:
+  archs:                                 # the same gate without h_last (confidence scalars, answer-changed, pass)
+    no_h_logistic: {use_h_last: false, hidden: 0}
+    no_h_mlp_h32: {use_h_last: false, hidden: 32}
+  probe_gate: {ridge_alpha: 1000.0, folds: 5, seed: 0, lr: 0.05, steps: 500}  # [probe p(correct), changed, pass]
 
 ks: [1.0, 0.5, 0.25]             # keep fraction the passes run at; cost_ref is always k=1, R=3 of the item
 fixed_report: [1, 2, 3]          # fixed R shown in the matched-cost table (all of 1..5 are in the curves)

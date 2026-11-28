@@ -86,6 +86,7 @@ from adaloop.core.plots.iso_cost import plot_iso_cost
 from adaloop.core.plots.pass_state import plot_pass_state
 from adaloop.core.plots.resolution import plot_resolution
 from adaloop.core.plots.save import save_figure, save_table
+from adaloop.core.plots.stop_gate import plot_stop_gate
 from adaloop.core.plots.style import set_paper_style
 from adaloop.core.plots.thinking_off import plot_thinking_off
 from adaloop.core.plots.token_scan import plot_token_scan
@@ -269,7 +270,7 @@ from adaloop.orchestration.teacher_cache import (
     teacher_summary,
     teacher_total_records,
 )
-from adaloop.orchestration.stop_gate import run_stop_gate
+from adaloop.orchestration.stop_gate import load_stop_gate, run_stop_gate
 from adaloop.orchestration.token_scan import run_token_scan, token_scan_table
 from adaloop.orchestration.torch_trace import trace_item
 from adaloop.orchestration.train_lora import lora_run_dir, lora_run_estimate, require_compressor, train_lora
@@ -293,6 +294,8 @@ from utils.servers import is_gpu_host, server_name
 
 __all__ = [
     "run_stop_gate",
+    "load_stop_gate",
+    "plot_stop_gate",
     "answers_table",
     "image_grids",
     "item_answers",
