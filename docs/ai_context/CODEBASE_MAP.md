@@ -1,101 +1,381 @@
 # Codebase map
 
-Kept current by the agent after every step (see `docs/IMPLEMENTATION.md` §0). Lists public entry points and who owns each module.
+What exists in this repo, where it lives, and how to use it. Written so an AI agent (or Vedaang) can build a new
+notebook from this file alone. Checked against the code at commit `45ca42c` (Nov 28, 2026).
 
-Checked against the code on Nov 27, 2026 (`ls` + `grep`); rows added that day are at the end of the table. Compute is PACE-ICE while Inara is down (see `docs/STATUS.md`). Notebook names "nb13 / nb14" below are the old numbers: now `03_training_adaptor/02_loop_inspection` and `03_loop_signals`.
+**Two files:**
+- this file: layout, how to build a notebook, package areas, every notebook, scripts, configs, outputs.
+- `docs/ai_context/API_REFERENCE.md`: **all 386 names `adaloop.api` exports**, with signature, one-line description,
+  source file and the notebooks that use each. Generated from the code; look a function up there before writing one.
 
-| Module | Layer | Public entry points | Owner | Status |
-|---|---|---|---|---|
-| `adaloop/api.py` | L2 | see `adaloop/README.md` | A | model, pruning, GQA + TextVQA data, scoring, evaluation, answer prefill (S2), pass states (S3b) |
-| `adaloop/orchestration/full_run.py` | L3 | `shard_items`, `full_run_config`, `result_path`, `run_full` (`vlms`), `estimate_full_run`, `summarize_full` | A | created; shards `items[i::n]`, one JSONL per shard and R; test split and `k_grid` != [1.0] refused |
-| `adaloop/orchestration/compress.py` | L3 | `compress`, `METHODS` | A | S4: one interface for all compression methods; checked on a tiny random model, nb07 not yet run on real weights |
-| `adaloop/orchestration/inputs.py` | L3 | `item_prompt`, `item_inputs` | A | moved out of `evaluate.py` (compression builds inputs too) |
-| `adaloop/core/tokens/` | L4 | `extract_visual_tokens`, `prune_inputs`, selectors, `n_keep_for`; `methods/` (crisp_lite, rediprune, divprune, visionzip, cls_iqr), `vision.py` (attention inputs, then CLS attention and keys per unit) | A | see `docs/notes/compression_baselines.md` |
-| `adaloop/orchestration/teacher_cache.py` | L3 | `teacher_items`, `build_teacher_cache`, `teacher_records`, `check_teacher_live`, `teacher_summary` | A | S8; tiny-model check only, nb09 not yet run |
-| `adaloop/core/train/` | L4 | `answer_log_probs`, `split_top`, `target_tensors` (`teacher.py`); `read_index`, `write_part`, `load_records` (`teacher_store.py`) | A | S8 teacher store; the S9 files are listed below |
-| `adaloop/schemas/train.py` | L5 | `TeacherTarget`, `TrainSample` | A | S9 data contracts; CPU-checked only |
-| `adaloop/core/train/schedule.py` | L4 | `parse_teacher_rule`, `teacher_depth`, `variant_name`, `variant_config`, `sample_budget`, `train_sample`, `pairing_table` | A | S9 sample schedule and teacher rule (`lora.teacher_R`); CPU-checked |
-| `adaloop/core/train/lora.py` | L4 | `attach_lora`, `load_lora`, `save_lora`, `remove_lora`, `lora_target_names`, `expected_target_count`, `lora_parameters` | A | S9 PEFT attach (peft imported lazily); CPU-checked on a tiny model |
-| `adaloop/core/train/distill.py` | L4 | `kl_topk`, `distill_loss`, `training_mode` | A | S9 forward KL on teacher top-32 + tail; not run on GPU |
-| `adaloop/orchestration/lora_data.py` | L3 | `load_targets`, `student_inputs`, `item_loss`, `schedule_table` | A | S9 teacher records to student samples; not run on GPU |
-| `adaloop/orchestration/train_lora.py` | L3 | `train_lora`, `lora_run_dir`, `lora_run_estimate` | A | S9 training loop, resumable; not run on GPU |
-| `adaloop/orchestration/lora_checks.py` | L3 | `one_step_check`, `lora_grad_norms`, `student_layer_calls`, `probe_loss`, `lora_eval_probe` | A | S9 checks and probes (nb10); not run on GPU |
-| `adaloop/orchestration/grid.py` | L3 | `grid_items`, `rerun_items`, `run_grid`, `merge_grid` | A | S7; `full_run.py` stays the k = 1 batched baseline; tiny-model check only |
-| `adaloop/orchestration/probe.py` (with `adaloop/data/extra.py`, `extra_rows.py`, `core/eval/extra_scorers.py`; `configs/probe.yaml`) | L3 | `probe_items`, `probe_rerun_items`, `probe_report`, `build_extra_splits`, `load_extra` | A | headroom probe on extra datasets; local fixtures and a fake model only, not yet run |
-| `adaloop/orchestration/analysis.py` (with `core/eval/oracle.py`, `core/controller/baselines.py`, `core/plots/grid_surface.py`, `core/plots/headroom.py`) | L3 | `load_grid`, `cell_table`, `noise_rate`, `headroom_table`; `plot_kr_accuracy` (F07), `plot_cell_pareto` (F08), `plot_headroom` (F09) | A | analysis of the saved grid (nb08 steps 5-7), config `headroom` (not hashed), refuses test; synthetic grids only |
-| `adaloop/orchestration/cells.py` | L3 | `ChunkInputs`, `generate_cell`, `map_copies`, `check_batched` | A | batched compressed evaluation shared by S5/S7; batched = batch 1 not yet checked on real weights |
-| `adaloop/orchestration/batching.py` | L3 | `item_chunks`, `batchable_items` | A | equal-length batches; not yet checked on real weights |
-| `adaloop/orchestration/batch_diagnostic.py` | L3 | `diagnose_batch` | A | batch 1 vs copies vs mixed batch: logit margins and diffs; nb07 flag `RUN_BATCH_DIAG` |
-| `adaloop/orchestration/compare.py` | L3 | `comparison_cells`, `run_comparison`, `comparison_table`, `pick_winner` | A | S5; tiny-model check only, nb07 step 6 not yet run |
-| `adaloop/orchestration/resolution.py` | L3 | `run_resolution`, `resolution_table`, `resolution_gain` (plot `core/plots/resolution.py`) | A | resolution check (nb04 step 5), reuses the S5 512 px rows; tiny-model check only |
-| `adaloop/core/eval/bootstrap.py`, `core/eval/pareto.py`, `core/plots/compression.py` | L4 | `paired_bootstrap_ci`, `pareto_front`, `plot_pareto` (F06) | A | |
-| `adaloop/orchestration/cell_runs.py` | L3 | `run_batch1_cells`, `cell_lines` | A | batch-1 resumable cells with S5 reuse; used by the resolution check and the Pareto sweep |
-| `adaloop/orchestration/pareto.py` | L3 | `pareto_cells`, `pareto_reused_cells`, `run_pareto`, `pareto_table` | A | S5b (nb07 step 7), config `pareto` (not hashed); tiny-model check only |
-| `adaloop/orchestration/profile.py`, `token_scan.py`, `torch_trace.py` (with `core/model/stage_hooks.py`, `core/plots/token_scan.py`) | L3 | `profile_item`, `profile_items`, `profile_table`, `run_token_scan`, `token_scan_table`, `trace_item`, `record_stages`, `plot_token_scan` (F04b) | A | profiling (nb06 step 7), config `profile` (not hashed), timing only; tiny-model CPU check only |
-| `adaloop/orchestration/features.py` | L3 | `run_item_cells`, `save_features`, `load_features` | A | S4b: rows + controller features per (k, R); tiny-model check only; S7 grid builds on it |
-| `adaloop/core/controller/features.py` | L4 | `pass_features`, `top_features` | A | `h_last`, `delta_norm`, `vis_attn_mass`, `entropy`, `kl_prev`, `top1_prob`, top-32 log-probs; `top2_margin`, `pred_changed` derived from them |
-| `adaloop/orchestration/tree.py` (with `core/controller/tree.py`, `core/cost/meta.py`, `schemas/runs.py`) | L3 | `load_controller_inputs`, `build_tree`, `run_tree`, `item_tree`, `cost_params_from_config`, `check_test_allowed` | A | S11 trajectory trees; synthetic grid only (`tests/adaloop/test_tree.py`) |
-| `adaloop/orchestration/controller.py` (with `core/controller/inputs.py`, `objectives.py`, `policy.py`, `heuristic.py`, `rows.py`; `configs/controller.yaml`) | L3 | `run_controller`, `run_heuristic`, `train_policy`, `policy_rows`, `select_on_dev` | A; objectives reviewed by V | S12; synthetic grid on CPU only, `tests/adaloop/test_objectives.py` |
-| `adaloop/orchestration/policies.py`, `capacity.py`, `diagnostics.py`, `item_images.py` (with `core/controller/diagnostics.py`, `fit_split.py`; `configs/splits/mvp_item_images.json`) | L3 | `run_policies`, `run_capacity`, `chosen_arch`, `collapse_table`, `build_item_images`, `load_item_images`, `carve_val` | A | ctrl_val (image-disjoint part of ctrl_train), architecture ablation, collapse diagnostic; synthetic grid only |
-| `adaloop/orchestration/baselines.py`, `cell_policies.py`, `choosers.py`, `upfront.py` (with `core/controller/chooser.py`) | L3 | `best_fixed_rows`, `best_fixed_cell_rows`, `oracle_rows`, `early_exit_rows`, `no_h_rows`, `tokens_only_rows`, `upfront_15way_rows`, `random_rows`, `save_baseline_rows`, `run_upfront`, `load_upfront` | A | S13; synthetic grid and tiny model on CPU only (`tests/adaloop/test_baselines.py`) |
-| `adaloop/orchestration/headline.py`, `headroom_gate.py` (with `core/controller/curves.py`, `core/plots/iso_cost.py`), `synthetic_run.py` (with `core/controller/synthetic.py`) | L3 | `run_headline`, `headroom_gate`, `headroom_by_lambda`, `plot_iso_cost` (F10), `write_synthetic_grid` | A | S14 (nb11); synthetic grid only, nb11 not yet run on the real grid |
-| `adaloop/orchestration/loop_inspect.py` (with `loop_tasks.py`, `core/inspect/`, `core/plots/inspect_states.py`, `inspect_overlays.py`, `inspect_summary.py`; `configs/loop_inspect.yaml`, `loop_inspect_items.json`, `loop_inspect_tasks.json`) | L3 | `loop_items`, `capture_item`, `run_loop_inspect`, `load_loop_inspect`, `plot_attention` | A | nb13 (one sample), nb14 steps 8-10, `scripts/loop_capture.py`, `scripts/mvp.py loop-inspect`; tests on a tiny random model (`tests/adaloop/test_loop_inspect.py`) |
-| `adaloop/orchestration/loop_grounding.py` (with `grounding_cases.py`, `core/inspect/boxes.py`, `answer_tokens.py`, `schemas/grounding.py`; `configs/loop_grounding.yaml`) | L3 | `load_grounding_cases`, `capture_grounding`, `run_loop_grounding` | A | `scripts/loop_capture.py --grounding`, `scripts/pace/loop_capture.sbatch`; tests on a tiny random model (`tests/adaloop/test_loop_grounding.py`) |
-| `adaloop/orchestration/loop_signals.py` (with `core/signals/`, `core/plots/loop_passes.py`, `loop_dims.py`, `schemas/signals.py`; `configs/loop_signals.yaml`) | L3 | `load_loop_signals`, `pattern_table`, `probe_table`, `stop_rule_table` | A | nb14; run on the saved grid on CPU (Mac); not yet run on the GPU host |
-| `adaloop/core/eval/extra_scorers.py`, `vqa_normalize.py`, `actions.py`, `regrade.py` (CLI: `scripts/mvp.py regrade --dir <folder>`) | L4 | `score_mc`, `score_chartqa`, `score_clevr`, `score_realworldqa`, `anls`, `grade`; `process_vqa_answer`; `parse_action`, `grade_action`, `gold_crop`, `parse_zoom`, `check_zoom`; `add_correct_clean` | A | rule verifiers per dataset (`docs/notes/task_catalog.md`); `regrade` adds the extra column `correct_clean` (ChartQA format noise removed) and never changes `correct`; `tests/adaloop/test_regrade.py` |
-| `adaloop/core/eval/judge.py`, `judge_labels.py`, `orchestration/judge.py`, `adaloop/data/judge_questions.py` (`configs/judge.yaml`) | L3/L4 | `judge_batch`, `judge_prompt`, `needs_judge`, `apply_labels`, `agreement_tables`; `judge_folder`, `load_judge`, `merge_judge`, `validate_judge`; `row_questions` | A | LLM judge (Qwen3-4B-Instruct-2507) over saved rows, own process; **failed validation** (94.9% < 95%): judge-graded rows stay out of training (`docs/decisions.md`, Nov 27); `tests/adaloop/test_judge.py` |
-| `adaloop/data/extra.py`, `extra_rows.py`, `extra_train.py`, `extra_train_rows.py`, `local_images.py` (`configs/extra_datasets.yaml`) | L4 | `build_extra_splits`, `load_extra`, `build_extra_train_splits`, `load_extra_train`, `cached_image` | A | extra task datasets (probe sets, controller-training sets); `tests/adaloop/test_extra_train.py` |
-| `adaloop/data/cauldron.py`, `cauldron_rows.py` (`configs/multiimage_cauldron.yaml`) | L4 | `build_cauldron_splits`, `load_cauldron`, `cauldron_table`, `cauldron_turn` | A | Cauldron variety pack (17 subsets), dev only; items carry `s8_check: pending` (needs the S8 hash re-filter before any post-trained adapter) |
-| `adaloop/orchestration/extra_grid.py`, `pool.py`, `cross_gpu.py`, `run_meta.py`, `run_check.py` (with `core/controller/pool.py`) | L3 | `run_folder`, `extra_dir`, `extra_rerun_items`; `pool_folders`, `load_pool`, `load_pool_upfront`, `pooled`, `item_weights`; `cross_gpu_items`, `compare_gpu_runs`; `read_meta`, `record_launch`; `check_run` | A | `scripts/mvp.py extra-grid`, `grid-merge`, `cross-gpu-check`; extra grid folders (one GPU type per folder) pooled into controller training with item weights (`controller.yaml: pool`); `tests/adaloop/test_pool.py` |
-| `adaloop/orchestration/multiturn.py`, `multiturn_check.py`, `multiturn_report.py`, `adaloop/data/multiturn.py`, `core/model/conversation.py`, `core/cost/turns.py` (`configs/multiturn.yaml`) | L3/L4 | `build_multiturn`, `load_multiturn`, `run_multiturn`, `multiturn_kv_check`, `load_turns`, `multiturn_report`, `prepare_turns`, `turn_flops` | A | multi-turn GQA: conversation vs the same questions one at a time, per (k, R); history re-fed each turn; `scripts/mvp.py multiturn`, `multiturn-report`; `tests/adaloop/test_multiturn.py` |
-| `adaloop/orchestration/multiimage.py`, `adaloop/data/multiimage.py` (`configs/multiimage.yaml`) | L3/L4 | `load_multiimage`, `run_multiimage`, `multiimage_table`, `compress_per_image` | A | multi-image probe (MuirBench etc.), every k x R, batch 1; `scripts/mvp.py multiimage`; `tests/adaloop/test_multiimage.py` |
-| `adaloop/orchestration/agentic.py`, `agentic_calls.py`, `adaloop/data/agentic.py`, `schemas/agentic.py` (`configs/agentic_androidcontrol.yaml`, `agentic_vstar.yaml`, `prompts_agentic_*.yaml`) | L3/L4 | `load_androidcontrol`, `load_vstar`, `android_calls`, `vstar_calls`, `grade_call`, `run_agentic`, `agentic_table`, `agentic_hash` | A | offline agentic tasks (recorded episodes, gold history teacher-forced, each step graded); `scripts/mvp.py agentic --task androidcontrol\|vstar`; `tests/adaloop/test_agentic.py` |
-| `adaloop/orchestration/loop_tasks.py` (with `loop_inspect.py`) | L3 | `load_task_item`, `capture_multiimage`, `run_loop_tasks`, `run_loop_summary` | A | per-task loop capture (`configs/loop_inspect_tasks.json`); called by `scripts/loop_capture.py` |
-| `scripts/loop_capture.py`, `scripts/pace/loop_capture.sbatch` | CLI | `python scripts/loop_capture.py --tasks ... --per-task N --n-summary 32`; `--grounding [--limit n]` | A | GPU capture that only saves tensors (`execution_results/mvp/loop_inspect/`, `loop_grounding/`); notebooks read them; the sbatch runs both (about 25-50 min on one H200); grounding set not yet run (Nov 27) |
-| `scripts/validation1.py`, `adaloop/orchestration/noise_check.py`, `keypatch.py`, `core/tokens/keypatch.py` (`configs/validation1.yaml`, `validation1_keypatch_items.json`) | CLI/L3/L4 | `run_noise_check`, `noise_report`, `run_keypatch`, `keypatch_report`, `keypatch_item_list` | A | validation track H1 (noise re-run of the 32-item sets) and H4 (map-guided 25% vs DivPrune); rows under `execution_results/mvp/validation1/`; `tests/adaloop/test_validation1.py`; not run on the real model yet |
-| `scripts/stop_gate.py`, `adaloop/orchestration/stop_gate.py`, `stop_gate_data.py`, `core/controller/stop_gate.py`, `probe_gate.py`, `look_labels.py`, `core/plots/stop_gate.py` (`configs/stop_gate.yaml`) | CLI/L3/L4 | `run_stop_gate`, `load_stop_gate`, `plot_stop_gate` | A | stop / loop gate on saved grids and LOOK labels, CPU only; tables under `execution_results/mvp/stop_gate/`; note `docs/notes/stop_gate.md`; `tests/adaloop/test_stop_gate.py`; `gate_train_t1` input tested on a fake folder only |
-| `scripts/pace/v1a_noise.sbatch`, `v1b_grounding.sbatch`, `v1c_keypatch.sbatch`, `c1_cauldron.sbatch`, `n1_grid_noise.sbatch` | CLI | `sbatch` (commands in each header) | A | small independent PACE jobs; c1 / n1 share folders with the batch job and need the Slurm dependency in their headers |
-| `scripts/gate_train.py`, `adaloop/data/gate_train.py`, `orchestration/gate_train.py` (`configs/gate_train.yaml`, `scripts/pace/t1a_gate_data.sbatch`, `t1b_gate_calls.sbatch`) | CLI/L3/L4 | `run_gate_train`, `gate_train_sets`, `capture_cells` | A | t1: gate training rows + pass features (k = 1, R = 1..5, split `ctrl_train`) in `execution_results/mvp/gate_train_t1/<set>`, grid-folder layout; `tests/adaloop/test_gate_train.py`; not run on the real model yet |
-| `scripts/pace/gpu_request.sh` | CLI | `status`, `plan <profile>`, `submit <profile>` | A | PACE-ICE GPU helper (profiles `varloop`, `varloop-train`, `medium`, `small`); `submit` only with Vedaang's yes |
-| `scripts/sync_server.sh`, `pull_results.sh`, `sync_inara.sh`, `setup_env.sh`, `check_run.py`, `check_padding.py`, `nb_report.py` | CLI | see each script header | A | sync code to the server, pull results to the Mac, check run folders; `sync_inara.sh` is for Inara (down Nov 27) |
-| `adaloop/core/cost/compression.py` | L4 | `compression_flops` | A | analytic cost of the compression step |
-| `adaloop/core/cost/flops.py` | L4 | `cost_params`, `flops_prefill`, `flops_partial`, `flops_readout`, `flops_decode`, `flops_vit`, `flops_total`, `row_flops`, `kv_cache_bytes`, `cost_ref` | A | S6; checked on a meta-device model only, notebook 06 step 4 not yet run |
-| `adaloop/core/plots/` | L4 | `set_paper_style`, `METHOD_COLORS`, `save_figure`, `save_table` (exposed via `api.py`) | A | paper style, method colours, figure/table output (drafts `execution_results/`, finals `paper/`); `plot_*` for F02-F05 (one file per figure) |
-| `utils/paths.py` | L5 | `find_repo_root` | A | nearest folder above this file with `pyproject.toml` (`utils/env.py` has its own cwd-first finder) |
-| `adaloop/orchestration/cost_timing.py` | L3 | `time_prefill`, `time_throughput`, `cost_grid`, `time_grid`, `estimate_grid_hours` | A | S6; the grid functions are checked on a tiny model only |
-| `adaloop/orchestration/evaluate.py` | L3 | `read_answer`, `evaluate_item`, `run_evaluation` (`batch_size`, `vlms`), `run_chunks`, `read_results` | A | created (merged from Jiaqi's repo); batched accuracy runs not yet checked on real weights; multi-copy threads not yet run on the GPU host |
-| `adaloop/orchestration/copies.py` | L3 | `time_copies`, `compare_copies` | A | 1 copy vs all copies: s/item and same outputs; not yet run on the GPU host |
-| `adaloop/core/model/load.py` | L4 | `load_model`, `load_models`, `unload_model` | A | copy j on the j-th gpu group, cached per placement; multi-copy not yet run on the GPU host |
-| `adaloop/core/model/inference.py` | L4 | `generate`, `generate_batch`, `last_logits` | A | batch 1 is the reference; left-padded batch added |
-| `adaloop/core/model/budget.py`, `stopping.py` | L4 | `generate_answers`, `StopOpenThinking` | A | thinking budget with budget forcing; phase 2 re-prefills; not yet run on real weights |
-| `adaloop/core/model/hooks.py` | L4 | `record_pass_states`, `record_attention_mass`, `record_first_logits` | B | per pass: last core layer state and attention on visual tokens; first-token logits |
-| `adaloop/orchestration/audit.py` | L3 | `wrong_predictions` | B | re-scores saved rows; used by notebook 03 |
-| `adaloop/orchestration/pass_state.py` | L3 | `check_pass_state` | B | S3b check |
-| `adaloop/core/eval/` | L4 | `extract_answer`, `has_answer_format`, `count_message_tokens`, `score`, `score_lmms`, `score_gqa`, `score_gqa_lmms`, `score_textvqa`, `summarize_rows` | A | GQA, TextVQA |
-| `adaloop/data/` | L4 | `load_gqa`, `build_gqa_splits`, `load_textvqa`, `build_textvqa_splits`, `make_splits`, `load_manifest` | A | GQA, TextVQA; `lazy=True` gives `LazyItem` (image decoded per read) |
-| `adaloop/schemas/` | L5 | `Item`, `LoadedVLM`, `GenerationResult`, `CostParams` | A | created |
-| `qafe/api.py` | L2 | — | A | not created |
-| `utils/gpus.py` | L5 | `select_gpu_group`, `claim_gpu_group` (flock per pair, for parallel training), `free_gpu_mib` | A | picks one of `gpu_groups` (or `"all"`, their union) by free memory before CUDA starts; torch-free import chain; notebooks import it from `utils.gpus` before `adaloop.api` (the one exception: GPU choice must precede CUDA init); fix not yet run on the GPU host |
-| `utils/` | L5 | `setup_notebook`, `select_gpu_group`, `load_config`, `load_image`, `resize_long_side`, `config_hash`, `git_hash`, timing helpers | A | created; `setup_notebook(config)` only checks `CUDA_VISIBLE_DEVICES` |
-| `scripts/mvp.py` | CLI | `smoke`, `splits`, `eval`, `full --shard i/n`, `grid --shard i/n`, `grid-check`, `grid-merge`, `pareto`, `upfront [--limit n]`, `teacher --shard i/n`, `train --variant A\|B [--smoke]`, `probe-splits`, `probe`, `probe-report`, `extra-splits`, `extra-grid`, `cross-gpu-check`, `multiturn`, `multiturn-report`, `multiimage`, `agentic --task`, `judge`, `judge-validate`, `regrade`, `loop-inspect` | A | created; `full` uses `select_gpu_group(cfg, group=i)`, `smoke`/`eval` pick a free group; selection runs before `adaloop.api` is imported |
-| `utils/hashing.py` | L5 | `config_hash` (drops `HASH_EXCLUDE`: placement, batching and check-only blocks such as `profile`), `git_hash` | A | placement is not hashed |
-| `adaloop/orchestration/post_data.py` (with `post_read.py`, `adaloop/data/post/`: `text`, `images`, `eval_hashes`, `sources`, `store`, `run`; `schemas/post_data.py`) | L3 | `build_post_data`, `post_data_dir`, `post_data_eval_hashes`, `load_post_data`, `near_eval`, `phash`, `dhash`; CLI `scripts/build_post_data.py` | A | post-training candidate store (data only, config `post_training_data.yaml`); checked on local parquet fixtures and a few Hub rows, full build not yet run |
-| `adaloop/orchestration/grounding_analysis.py` (with `grounding_data.py`, `grounding_scores.py`, `grounding_trends.py`, `core/inspect/grounding.py`, `core/eval/cluster_boot.py`, `core/controller/grounding_stop.py`; `configs/grounding_analysis.yaml`; CLI `scripts/grounding_analysis.py`; test `tests/adaloop/test_grounding_analysis.py`) | L3 | `run_grounding_analysis`, `load_grounding_tables` | A | H3 on the saved grounding captures: AIR / lift / align per pass, AUROC, change on needs-loop items, stop rule; CSV in `execution_results/mvp/validation1_analysis/`, CPU only; note `docs/notes/grounding.md` |
+Contents: 1 how to build a notebook · 2 layout and layers · 3 package areas · 4 notebooks · 5 scripts and CLI ·
+6 configs · 7 outputs · 8 notes and results · 9 rules.
 
-Notebooks (they are the tests, see `AGENTS.md`; full list with `api` functions: `notebooks/README.md`; new GPU work is a script, notebooks read saved data). Also `03_training_adaptor/02_loop_inspection` (one sample inside the loop) and `03_loop_signals` (batch signals, probes, stop rules): `01_basic_load/01_load_model` (load, loops), `02_pruning_effects/01_pruning_methods` (visual tokens, selectors), `01_basic_load/02_data_and_scoring` (S1 splits, items, scoring, evaluation runner), `01_basic_load/03_thinking_off` (S2 answer prefill, `res_px`), `01_basic_load/04_positions_and_loops` (S3 positions, S3b loop control and pass state), `01_basic_load/05_full_baseline` (batch check, full run shards, summary, S6 cost model), `02_pruning_effects/02_compression_pareto` (S4 methods, S4b features, S5 comparison), `03_training_adaptor/01_kr_grid` (S7 grid), `04_post_training_encoder/02_teacher_cache` (S8), `03_training_adaptor/04_controller` (S11-S14, CPU only), `04_post_training_encoder/01_post_training_data` (candidate store checks).
-Modeling-code findings: `docs/notes/modeling_code.md` (pruning stays packed).
-Split manifests: `configs/splits/mvp_<benchmark>.json` (frozen, hashed). Run outputs: `execution_results/mvp/`.
+---
 
-Runs happen on PACE-ICE since Nov 27 (project `~/scratch/projects/cerebrus`, env `~/scratch/envs/adaloop`, Slurm; Inara is down). Inara notes: `learning_env` kernel, repo at `/coc/scratch/vchopra/cerberus_v2`.
+## 1. How to build a new notebook (instructions for an agent)
+
+1. **Find the functions.** Search `API_REFERENCE.md` by area (section 3 below says which area does what). Use only
+   `api.<name>`. If a step needs logic that does not exist, it goes into the package (and `adaloop/api.py`), not into
+   the notebook. Never import `adaloop.core...` or `adaloop.orchestration...` directly.
+2. **Find a model notebook.** Section 4 lists every notebook with its steps and `api` calls. Copy the closest one's
+   structure. Style reference: `notebooks/03_training_adaptor/05_stop_gate.ipynb` (CPU) and
+   `notebooks/03_training_adaptor/01_kr_grid.ipynb` (GPU).
+3. **Decide GPU or CPU.** New model work is a **script** under `scripts/` that saves to `execution_results/`; the
+   notebook only reads the saved data (no GPU). One-sample viewing and batch analysis are separate notebooks.
+4. **Settings come from `configs/*.yaml`.** Show the key ones near the top as UPPER_CASE names read from `cfg`; do not
+   hard-code values in cells.
+5. **Place it** in `notebooks/NN_<stage>/NN_<feature>.ipynb` (stage folders: `01_basic_load`, `02_pruning_effects`,
+   `03_training_adaptor`, `04_post_training_encoder`) and add a row to `notebooks/README.md` and section 4 here.
+
+### Header cells (copy these)
+
+CPU notebook (reads saved data):
+```python
+%load_ext autoreload
+%autoreload 2
+```
+```python
+import os
+os.environ["CUDA_VISIBLE_DEVICES"] = ""  # CPU only; before adaloop.api is imported
+```
+```python
+from adaloop import api
+
+ROOT, cfg = api.setup_notebook("configs/mvp.yaml")   # chdir to repo root, sys.path, env, quiet logs
+gate = api.load_config(ROOT / "configs/stop_gate.yaml")  # a second config if the feature has one
+print("ROOT", ROOT, "| config_hash", api.config_hash(cfg), "| git", api.git_hash())
+```
+
+GPU notebook (loads the model; runs on the GPU host). The GPU choice must come **before** `adaloop.api` is imported,
+because importing the model classes starts CUDA. This is the one allowed import outside `adaloop.api`:
+```python
+from utils.gpus import select_gpu_group          # or full_gpu_overrides / select_for_notebook, as in 01_kr_grid
+select_gpu_group("configs/mvp.yaml")             # picks one of cfg["gpu_groups"] by free memory
+```
+```python
+import socket
+from adaloop import api
+
+ROOT, cfg = api.setup_notebook("configs/mvp.yaml")
+print("host", socket.gethostname(), "| GPU host:", api.is_gpu_host())
+```
+
+### Body pattern
+- `### Step-N:- <Title>` markdown with 1-3 sentences on what and why; `#### <Title>` for sub-steps.
+- One call per cell; leave the result as the last line (`df.head()`, `items[0]`).
+- Load → prepare → one sample → inspect → batch. A tiny run (1 item / 1 batch) with checks before the real run.
+- Checks: plain `assert ..., "message"` then `print(f"✓ <what>")`. `[STAGE] <name>` print before model work.
+- Expensive cells behind a flag set near the top: `RUN_FULL = False`.
+- Figures: a plot function from `api` (section 3, area 12), then `api.save_figure(fig, "Fxx_name")`. No plotting
+  logic in cells. Outputs go under `ROOT / "execution_results" / ...`.
+
+### The most-used calls, with signatures
+| Task | Call |
+|---|---|
+| set up a session | `api.setup_notebook(config, overrides) -> (ROOT, cfg)`; `api.load_config(path) -> dict` |
+| load the model | `api.load_model(cfg, force_reload) -> LoadedVLM` |
+| build model inputs for an item | `api.item_inputs(vlm, item, cfg)`; lower level `api.prepare_inputs(vlm, question, image, prefill, system, reasoning_effort)` |
+| set loop count R | `api.set_loops(vlm, R)` |
+| generate | `api.generate(vlm, inputs, max_new_tokens, think_budget, stop_ids) -> GenerationResult`; batched: `api.generate_answers(vlm, inputs_list, cfg, batched)` |
+| prune visual tokens | `api.compress(vlm, inputs, item, k, cfg, vision, n_keep) -> (inputs, info)` |
+| load items | `api.load_gqa(cfg, split, limit, ...)`, `api.load_textvqa(...)`, `api.load_extra(cfg, name, split, limit)`, `api.load_multiimage`, `api.load_androidcontrol`, `api.load_vstar` |
+| read an answer and grade it | `api.extract_answer(raw_output, hit_limit, prefilled, answer_format)`; `api.score(benchmark, prediction, answers)`; `api.grade(grader, pred, answers, choices)` |
+| saved grid results | `api.load_grid(path) -> DataFrame`; `api.cell_table(grid, splits, variant)`; per-item pass features `api.load_features(path)` |
+| hidden states per pass | `api.record_pass_states(vlm, batch)` (context manager); features `api.pass_features(...)` |
+| cost | `api.row_flops`, `api.flops_total`, `api.cost_ref`, `api.cost_params(model)` |
+| statistics | `api.paired_bootstrap_ci(a, b, n_boot, seed) -> (mean diff, lo, hi)`; `api.holm_adjust` |
+| figures | `api.set_paper_style()`; `api.plot_*`; `api.save_figure(fig, name, final)`; `api.save_table` |
+
+---
+
+## 2. Layout and layers
+
+```
+adaloop/            the package (all logic)
+  api.py            L2  the only import for notebooks and scripts (re-exports, no logic)
+  orchestration/    L3  workflows: runs, grids, captures, analyses; composes core
+  core/             L4  algorithms: model + hooks, tokens, eval, cost, inspect, signals, controller, train, plots
+  data/             L4  dataset loaders, split builders, post-training data
+  schemas/          L5  dataclasses: Item, LoadedVLM, GenerationResult, CostParams (+ runs, grounding, signals, train)
+utils/              L5  stateless helpers: env/setup, gpus, hashing, images, io, paths, servers, timing
+scripts/            CLI entry points (thin; call adaloop.api); scripts/pace/*.sbatch for PACE jobs
+configs/            YAML settings; configs/splits/*.json frozen, hashed split manifests (34 files)
+notebooks/          15 notebooks in 4 stage folders; they are the tests
+tests/              optional pytest for CPU logic
+execution_results/  all run outputs (git-ignored)
+docs/               IMPLEMENTATION.md (master), STATUS.md, decisions.md, notes/, ai_context/
+```
+`qafe/` (question-aware encoder, PT-2) is planned in `docs/IMPLEMENTATION.md` but **not created**.
 
 ```mermaid
 graph LR
   NB[notebooks/NN_stage/*.ipynb] --> API[adaloop/api.py]
-  CLI[scripts/mvp.py, loop_capture.py, build_post_data.py; scripts/pace/*.sbatch] --> API
-  API --> ORCH[orchestration: inputs, compress, evaluate, full_run, grid, extra_grid, multiturn, multiimage, agentic, judge, loop_inspect, controller]
-  ORCH --> CORE[core: model + hooks, tokens, eval, cost, inspect, signals, controller]
-  ORCH --> DATA[data: gqa, textvqa, extra, cauldron, multiturn, agentic, splits, post]
+  CLI[scripts/*.py, scripts/pace/*.sbatch] --> API
+  API --> ORCH[orchestration: runs, grids, captures, analyses, controller, gates, post-training]
+  ORCH --> CORE[core: model + hooks, tokens, eval, cost, inspect, signals, controller, train, plots]
+  ORCH --> DATA[data: gqa, textvqa, extra, cauldron, multiimage, multiturn, agentic, gate_train, post]
   CORE --> SCHEMAS[schemas]
   DATA --> SCHEMAS
   API --> UTILS[utils]
+  ORCH --> OUT[(execution_results/)]
+  NB -.reads.-> OUT
 ```
+
+---
+
+## 3. Package areas
+
+Each area is a section of `API_REFERENCE.md` (same numbers). "Start with" = the calls a new notebook usually needs.
+
+| # | Area | Main files | Start with |
+|---|---|---|---|
+| 1 | Setup, config, GPUs, files | `utils/env.py`, `gpus.py`, `hashing.py`, `images.py`, `io.py`, `servers.py` | `setup_notebook`, `load_config`, `config_hash`, `git_hash`, `load_image`, `is_gpu_host` |
+| 2 | Data contracts | `adaloop/schemas/` | `Item` (one question), `LoadedVLM` (model + processor), `GenerationResult`, `CostParams` |
+| 3 | Model | `core/model/load.py`, `prompting.py`, `inference.py`, `budget.py`, `loops.py`, `hooks.py`, `stage_hooks.py`; `orchestration/inputs.py` | `load_model`, `item_inputs`, `set_loops`, `generate`, `generate_answers`, `record_pass_states`, `count_layer_calls` |
+| 4 | Datasets and splits | `adaloop/data/gqa.py`, `textvqa.py`, `extra.py`, `extra_train.py`, `multiimage.py`, `multiturn.py`, `agentic.py`, `splits.py` | `load_gqa`, `load_textvqa`, `load_extra`, `load_extra_train`, `load_multiimage`, `load_androidcontrol`, `load_vstar`, `load_manifest` |
+| 5 | Answers, scoring, statistics, judge | `core/eval/` (`extract`, `scorers`, `extra_scorers`, `regrade`, `bootstrap`, `judge`) | `extract_answer`, `score`, `grade`, `add_correct_clean`, `paired_bootstrap_ci`, `wrong_predictions` |
+| 6 | Visual tokens, compression, key patches | `core/tokens/` (`prune`, selectors, `methods/`, `keypatch`); `orchestration/compress.py`, `compare.py`, `pareto.py`, `resolution.py`, `keypatch.py` | `extract_visual_tokens`, `compress`, `METHODS`, `n_keep_for`, `run_keypatch`, `keypatch_report` |
+| 7 | Evaluation runs, grids, extra tasks | `orchestration/evaluate.py`, `full_run.py`, `grid.py`, `cells.py`, `features.py`, `extra_grid.py`, `multiimage.py`, `multiturn.py`, `agentic.py`, `noise_check.py`, `analysis.py`, `pool.py` | `run_evaluation`, `run_grid`, `load_grid`, `cell_table`, `noise_rate`, `load_features`, `load_pool`, `noise_report` |
+| 8 | Cost and timing | `core/cost/flops.py`, `meta.py`; `orchestration/cost_timing.py`, `profile.py` | `cost_params`, `row_flops`, `flops_total`, `cost_ref`, `flops_readout`, `time_prefill`, `profile_item` |
+| 9 | Loop inspection, signals, grounding | `core/inspect/`, `core/signals/`; `orchestration/loop_inspect.py`, `loop_tasks.py`, `loop_signals.py`, `loop_grounding.py`, `grounding_*.py` | `load_loop_inspect`, `pass_cosines`, `readout_table`, `load_loop_signals`, `probe_table`, `stop_rule_table`, `load_grounding_tables` |
+| 10 | Controller, stop gate, baselines | `core/controller/` (tree, policy, objectives, baselines, stop_gate, probe_gate, look_labels); `orchestration/controller.py`, `baselines.py`, `upfront.py`, `headline.py`, `stop_gate.py`, `gate_train.py` | `pass_features`, `load_controller_inputs`, `run_controller`, `best_fixed_rows`, `oracle_rows`, `load_upfront`, `load_stop_gate`, `run_gate_train` |
+| 11 | Post-training (S8-S10) | `core/train/` (teacher, lora, distill, schedule); `orchestration/teacher_cache.py`, `lora_data.py`, `train_lora.py`, `lora_checks.py`, `post_data.py`; `data/post/` | `build_teacher_cache`, `teacher_records`, `attach_lora`, `train_lora`, `one_step_check`, `load_post_data` |
+| 12 | Plots, figures, tables | `core/plots/` | `set_paper_style`, `save_figure`, `save_table`, `METHOD_COLORS`, and one `plot_*` per figure (list in `docs/FIGURES.md`) |
+
+Owner: all modules are A (agent-built), except `core/model/hooks.py`, `orchestration/audit.py`, `pass_state.py` (B).
+
+---
+
+## 4. Notebooks (all 15)
+
+Generated from the notebook files (headings, `api` calls, `RUN_*` flags as currently set; some flags are left on
+from the last run on the server). "GPU host" = the notebook loads the model. The purpose of each, in one line, is in
+`notebooks/README.md`.
+
+| Folder | Notebook | What it is for | Runs on |
+|---|---|---|---|
+| `01_basic_load` | `01_load_model` | S0: load the model, loops change the output | GPU |
+| | `02_data_and_scoring` | S1: GQA/TextVQA splits, items, answer extraction, scoring, evaluation runner, audit | GPU |
+| | `03_thinking_off` | S2: answer prefill vs thinking budget; resolution check (`RUN_RESOLUTION`) | GPU |
+| | `04_positions_and_loops` | S3/S3b: positions after pruning, loop control, pass states | GPU |
+| | `05_full_baseline` | full-token baseline (sample, batch check, shard commands), S6 cost, profiling | GPU |
+| `02_pruning_effects` | `01_pruning_methods` | S0: visual tokens, selectors, pruning | GPU |
+| | `02_compression_pareto` | S4/S4b/S5: compression methods, features, comparison, Pareto sweep | GPU |
+| `03_training_adaptor` | `01_kr_grid` | S7: the k × R grid (one item → sample → full run) | GPU |
+| | `02_loop_inspection` | one sample inside the shared block across passes (reads `scripts/loop_capture.py` output) | CPU |
+| | `03_loop_signals` | stop-or-loop signals on saved grid features: patterns, PCA, probes | CPU |
+| | `04_controller` | S11-S14: tree, controller, heuristic, baselines, headline, headroom gate | CPU |
+| | `05_stop_gate` | stop/loop gate at k=1 and low k, LOOK labels, grounding (Step-7) | CPU |
+| `04_post_training_encoder` | `01_post_training_data` | post-training candidate store: summary, samples, no eval overlap | CPU |
+| | `02_teacher_cache` | S8: teacher cache (one item, live = cache, resume, summary) | GPU |
+| | `03_post_training` | S9: LoRA one step, gradients, teacher pairing, smoke train, eval probe | GPU |
+
+`notebooks/mvp_results.ipynb` (paper tables and figures from saved artifacts) is planned, not created.
+
+### Per notebook: steps, flags, `api` calls
+
+#### `notebooks/01_basic_load/01_load_model.ipynb`
+- Runs on: **GPU host** (loads the model) · 30 cells
+- Steps: Step-1: - Setup Model · Step-3: - Variable number of Loops · Compare Output Distibutions
+- `api` used: `count_layer_calls`, `expected_layer_calls`, `generate`, `load_config`, `load_image`, `load_model`, `prepare_inputs`, `set_loops`
+
+#### `notebooks/01_basic_load/02_data_and_scoring.ipynb`
+- Runs on: **GPU host** (loads the model) · 46 cells
+- Flags: `RUN_TEXTVQA = True`
+- Steps: Step-1:- GQA splits · Step-2:- GQA items · Step-3:- Answer extraction and scoring · Step-4:- TextVQA: splits, items, VQA accuracy · Step-5:- Evaluation runner (R=3, full tokens) · Step-6:- Audit of wrong predictions
+- `api` used: `build_gqa_splits`, `build_textvqa_splits`, `config_hash`, `extract_answer`, `git_hash`, `is_gpu_host`, `load_gqa`, `load_manifest`, `load_model`, `load_textvqa`, `read_results`, `run_evaluation`, `score_gqa`, `score_gqa_lmms`, `score_textvqa`, `setup_notebook`, `wrong_predictions`
+
+#### `notebooks/01_basic_load/03_thinking_off.ipynb`
+- Runs on: **GPU host** (loads the model) · 61 cells
+- Flags: `RUN_RESOLUTION = False`, `RUN_VARIANTS = False`
+- Steps: Step-1:- Load the model · Step-2:- The prompt the model sees · Step-3:- One item per benchmark under both variants · Step-4:- P against T (done-when) · Step-5:- Resolution check: a sharper image plus DivPrune against 512 px · Step-6:- Decision to log · Step-7:- Figure F02
+- `api` used: `GenerationResult`, `compare_copies`, `config_hash`, `evaluate_item`, `extract_answer`, `git_hash`, `item_inputs`, `load_gqa`, `load_models`, `load_textvqa`, `n_keep_for`, `plot_resolution`, `plot_thinking_off`, `read_answer`, `read_results`, `resolution_cells`, `resolution_gain`, `resolution_memory`, `resolution_table`, `resolution_token_counts`, `run_evaluation`, `run_resolution`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`
+
+#### `notebooks/01_basic_load/04_positions_and_loops.ipynb`
+- Runs on: **GPU host** (loads the model) · 70 cells
+- Flags: `RUN_BATCH = True`
+- Steps: Step-1:- Load the model · Step-2:- Read the modeling code · Step-3:- Prepare one item · Step-4:- Pruning keeping everything is bit-exact · Step-5:- Original positions are not supported · Step-6:- Loop control · Step-7:- Pass state on one item · Step-8:- Pass state on a batch · Step-9:- Decisions to log · Step-10:- Figure F03
+- `api` used: `check_pass_state`, `config_hash`, `count_layer_calls`, `expected_layer_calls`, `extract_visual_tokens`, `generate`, `git_hash`, `is_gpu_host`, `item_inputs`, `last_logits`, `load_gqa`, `load_models`, `plot_pass_state`, `prune_inputs`, `question_embeddings`, `record_pass_states`, `resize_long_side`, `save_figure`, `set_loops`, `set_paper_style`, `setup_notebook`, `text_mean_selector`
+
+#### `notebooks/01_basic_load/05_full_baseline.ipynb`
+- Runs on: **GPU host** (loads the model) · 74 cells
+- Flags: `RUN_ESTIMATE = False`, `RUN_FULL = False`, `RUN_GRID_TIME = False`, `RUN_PROFILE = True`
+- Steps: Step-1:- Sample run at every R, and the batch check · Step-2:- Full run, one terminal per GPU group · Step-3:- Summary per benchmark x split x R · Step-4:- Cost model (stage S6) · Step-5:- Figure F04 · Step-6:- Figure F05 · Step-7:- Profiling: where the time goes
+- `api` used: `REF_R`, `config_hash`, `cost_grid`, `cost_params`, `cost_ref`, `count_hooks`, `estimate_full_run`, `estimate_grid_hours`, `flops_prefill`, `flops_total`, `flops_vit`, `full_run_config`, `generate_answers`, `git_hash`, `is_gpu_host`, `item_inputs`, `latency_table`, `load_config`, `load_gqa`, `load_models`, `load_textvqa`, `plot_accuracy_vs_r`, `plot_cost_model`, `plot_token_scan`, `profile_cells`, `profile_item`, `profile_items`, `profile_table`, `read_results`, `run_evaluation`, `run_token_scan`, `save_figure`, `save_table`, `set_loops`, `set_paper_style`, `setup_notebook`, `summarize_full`, `time_grid`, `time_prefill`, `time_throughput`, `token_scan_table`, `trace_item`
+
+#### `notebooks/02_pruning_effects/01_pruning_methods.ipynb`
+- Runs on: **GPU host** (loads the model) · 42 cells
+- Steps: Step-1: - Setup Model · Step-4: - Token pruning
+- `api` used: `extract_visual_tokens`, `generate`, `last_logits`, `load_config`, `load_image`, `load_model`, `prepare_inputs`, `prune_inputs`, `question_embeddings`, `random_selector`, `set_loops`, `text_mean_selector`, `uniform_selector`
+
+#### `notebooks/02_pruning_effects/02_compression_pareto.ipynb`
+- Runs on: **GPU host** (loads the model) · 66 cells
+- Flags: `RUN_BATCH_CHECK = False`, `RUN_BATCH_DIAG = True`, `RUN_FULL_DEV = False`, `RUN_PARETO = True`, `RUN_SAMPLE = False`
+- Steps: Step-1:- Load the model and the noun tagger · Step-2:- Two items and the uncompressed reference · Step-3:- k = 100% changes nothing · Step-4:- Each method at 25% and 50% (paste this output) · Step-5:- Controller features, one item first (stage S4b) · Step-6:- Which method? (stage S5) · Step-7:- Pareto sweep (stage S5b)
+- `api` used: `METHODS`, `batchable_items`, `check_batched`, `comparison_cells`, `comparison_table`, `compress`, `config_hash`, `diagnose_batch`, `encode_vision`, `generate_answers`, `git_hash`, `is_gpu_host`, `item_inputs`, `load_features`, `load_gqa`, `load_models`, `load_textvqa`, `n_keep_for`, `pareto_cells`, `pareto_front`, `pareto_seconds_per_answer`, `pareto_status`, `pareto_table`, `pick_winner`, `plot_pareto`, `read_answer`, `run_comparison`, `run_item_cells`, `run_pareto`, `save_features`, `save_figure`, `save_table`, `score`, `set_loops`, `set_paper_style`, `setup_notebook`
+
+#### `notebooks/03_training_adaptor/01_kr_grid.ipynb`
+- Runs on: **GPU host** (loads the model) · 59 cells
+- Flags: `RUN_B1_VS_B8 = True`, `RUN_BATCH_CHECK = False`, `RUN_FULL = True`, `RUN_MULTITURN = False`
+- Steps: Step-1:- Load the model · Step-2:- One item per benchmark, every cell (paste this output) · Step-2b:- The grid batches · Step-3:- A sample through the grid runner · Step-4:- Full run · Step-5:- Figure F07 and F08: the k x R surface · Step-6:- Nondeterminism: run 0 against run 1 · Step-7:- Headroom vs single-cell best_fixed (preliminary; official gate in nb11, hull) (T2, F09) · Step-8:- Several questions on one image (multi-turn)
+- `api` used: `batch_regime_table`, `batchable_items`, `cell_table`, `check_run`, `config_hash`, `cost_params`, `git_hash`, `grid_config`, `grid_dir`, `grid_items`, `headroom_table`, `is_gpu_host`, `item_chunks`, `load_config`, `load_gqa`, `load_grid`, `load_models`, `load_multiturn`, `load_textvqa`, `load_turns`, `merge_grid`, `multiturn_report`, `noise_items`, `noise_rate`, `plot_accuracy_vs_r`, `plot_cell_pareto`, `plot_headroom`, `plot_kr_accuracy`, `rerun_items`, `run_grid`, `run_item_cells`, `run_items_cells`, `run_multiturn`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`
+
+#### `notebooks/03_training_adaptor/02_loop_inspection.ipynb`
+- Runs on: CPU (reads saved data, no model) · 38 cells
+- Steps: Step-1:- Pick the sample · Step-2:- Image, question, gold · Step-3:- The answer after each pass · Step-4:- The last-token state per pass · Step-5:- Logit lens: what the model would answer after each pass · Step-6:- Where the last token looks · Step-7:- Which image patches still change · Step-8:- The other shared layers (only with an all-layers capture)
+- `api` used: `config_hash`, `git_hash`, `grid_config`, `image_grids`, `is_gpu_host`, `item_answers`, `load_config`, `load_loop_inspect`, `loop_samples`, `missing_plots`, `pass_cosines`, `pick_sample`, `plot_attention`, `plot_item_images`, `plot_layers`, `plot_pass_geometry`, `plot_pass_vectors`, `plot_patch_change`, `plot_readout`, `plot_top_tokens`, `readout_table`, `sample_images`, `save_figure`, `set_paper_style`, `setup_notebook`, `split_by_image`, `vector_table`
+
+#### `notebooks/03_training_adaptor/03_loop_signals.ipynb`
+- Runs on: CPU (reads saved data, no model) · 55 cells
+- Steps: Step-1:- Load outcomes and pass states · Step-2:- Right / wrong patterns over R = 1..P · Step-3:- The features pass by pass · Step-4:- Where the states sit (embedding view) · Step-5:- Single dimensions · Step-6:- Linear probes · Step-7:- Stop when the answer repeats · Step-8:- Inside the shared block: the saved captures · Step-9:- Per pass, one line per task · Step-10:- The 32-item summary set by benchmark
+- `api` used: `PATTERNS`, `answers_table`, `config_hash`, `difference_summary`, `git_hash`, `grid_config`, `is_gpu_host`, `load_config`, `load_loop_inspect`, `load_loop_signals`, `loop_pattern_labels`, `loop_samples`, `loop_task_table`, `pass_feature_table`, `pattern_table`, `pca_points`, `plot_changing_dims`, `plot_inspect_summary`, `plot_pass_distributions`, `plot_pass_embedding`, `plot_right_wrong_diff`, `plot_state_values`, `plot_task_signals`, `probe_table`, `right_wrong_difference`, `save_figure`, `setup_notebook`, `state_dim_change`, `stop_rule_table`, `summary_table`, `trajectory_items`, `umap_points`
+
+#### `notebooks/03_training_adaptor/04_controller.ipynb`
+- Runs on: CPU (reads saved data, no model) · 63 cells
+- Steps: Step-1:- The trajectory tree (S11) · Step-2:- The controller and the heuristic (S12) · Step-3:- Baselines (S13) · Step-4:- Headline (S14) · Step-5:- Figure F10
+- `api` used: `SYNTHETIC_PARAMS`, `best_fixed_cell_rows`, `best_fixed_rows`, `build_tree`, `chosen_arch`, `collapse_table`, `config_hash`, `controller_dir`, `cost_params_from_config`, `early_exit_rows`, `git_hash`, `greedy_exits`, `grid_config`, `grid_dir`, `headroom_by_lambda`, `headroom_gate`, `is_gpu_host`, `load_config`, `load_controller_inputs`, `load_item_images`, `load_pool`, `load_pool_upfront`, `load_upfront`, `main_only_rows`, `no_h_rows`, `oracle_rows`, `plot_iso_cost`, `policy_rows`, `random_rows`, `report_split`, `run_headline`, `run_policies`, `run_tree`, `save_baseline_rows`, `save_figure`, `set_paper_style`, `setup_notebook`, `split_label`, `tokens_only_rows`, `top_features`, `train_policy`, `tree_data`, `upfront_15way_rows`, `upfront_dir`, `write_synthetic_grid`
+
+#### `notebooks/03_training_adaptor/05_stop_gate.ipynb`
+- Runs on: CPU (reads saved data, no model) · 52 cells
+- Steps: Step-1:- Items and image-level splits · Step-2:- Which architecture val picks · Step-3:- Gate minus each rule at the same mean cost · Step-4:- The lambda sweep and the action mix · Step-5:- Low k (k = 0.5 and 0.25) · Step-6:- What would fix an item at low k: loops or tokens · Step-7:- Grounding (H3): attention in the gold box as a stop signal
+- `api` used: `load_config`, `load_grounding_tables`, `load_stop_gate`, `plot_stop_gate`, `setup_notebook`
+
+#### `notebooks/04_post_training_encoder/01_post_training_data.ipynb`
+- Runs on: CPU (reads saved data, no model) · 24 cells
+- Steps: Step-1:- What the build did · Step-2:- The store · Step-3:- Samples · Step-4:- Counts · Step-5:- No eval overlap · Step-6:- Train and val share no image
+- `api` used: `is_gpu_host`, `load_config`, `load_post_data`, `near_eval`, `phash`, `post_data_dir`, `post_data_eval_hashes`, `setup_notebook`
+
+#### `notebooks/04_post_training_encoder/02_teacher_cache.ipynb`
+- Runs on: **GPU host** (loads the model) · 32 cells
+- Flags: `RUN_FULL = False`
+- Steps: Step-1:- Load the model · Step-2:- One item at R = 1..5 (paste this output) · Step-3:- 20 items per benchmark, then cache = live · Step-4:- Resume · Step-5:- Teacher quality, speed and size · Step-6:- Full run
+- `api` used: `build_teacher_cache`, `check_teacher_live`, `config_hash`, `git_hash`, `is_gpu_host`, `load_models`, `read_index`, `setup_notebook`, `teacher_dir`, `teacher_items`, `teacher_records`, `teacher_summary`, `teacher_total_records`
+
+#### `notebooks/04_post_training_encoder/03_post_training.ipynb`
+- Runs on: **GPU host** (loads the model) · 44 cells
+- Flags: `RUN_EVAL_PROBE = False`, `RUN_SMOKE = False`
+- Steps: Step-1:- Load the model and the data · Step-2:- One optimizer step on a throwaway adapter · Step-3:- Attach the adapter · Step-4:- Gradients at R = 1, 3, 5 · Step-5:- Loop count of the student · Step-6:- Teacher lookup · Step-7:- Loss at k = 1 · Step-8:- Smoke training (behind `RUN_SMOKE`) · Step-9:- Eval probe (behind `RUN_EVAL_PROBE`)
+- `api` used: `attach_lora`, `config_hash`, `expected_layer_calls`, `expected_target_count`, `git_hash`, `is_gpu_host`, `load_gqa`, `load_lora`, `load_models`, `load_targets`, `load_textvqa`, `lora_eval_probe`, `lora_grad_norms`, `lora_parameters`, `lora_run_dir`, `lora_run_estimate`, `lora_target_names`, `one_step_check`, `pairing_table`, `probe_loss`, `remove_lora`, `schedule_table`, `setup_notebook`, `student_layer_calls`, `teacher_depth`, `teacher_items`, `train_lora`, `variant_config`, `variant_name`
+
+---
+
+## 5. Scripts and CLI
+
+Run from the repo root on the GPU host unless marked CPU. Each script's header has its exact commands.
+
+### `scripts/mvp.py <command>` (thin CLI over `adaloop.api`)
+| Command | What it does |
+|---|---|
+| `smoke` | load the model and answer one item |
+| `splits` | build the GQA/TextVQA split manifests |
+| `eval` | evaluation run (`run_evaluation`) |
+| `full --shard i/n` | full-token baseline, one shard |
+| `grid --shard i/n`, `grid-check`, `grid-merge` | the k × R grid (S7): run, check, merge shards |
+| `pareto` | compression Pareto sweep (S5b) |
+| `upfront [--limit n]` | upfront (before pass 1) controller features |
+| `probe-splits`, `probe`, `probe-report` | headroom probe on extra datasets |
+| `extra-splits`, `extra-grid`, `cross-gpu-check` | extra controller datasets: splits, grid, GPU-type check |
+| `multiturn`, `multiturn-report` | multi-turn GQA |
+| `multiimage` | multi-image probe (MuirBench; Cauldron with `--config`) |
+| `agentic --task androidcontrol\|vstar` | agentic tasks (AndroidControl steps, V* zoom loop) |
+| `loop-inspect` | loop inspection capture |
+| `judge --dir`, `judge-validate` | LLM judge for open-ended rows |
+| `regrade --dir` | re-grade saved rows with the current graders |
+| `teacher --shard i/n`, `train --variant A\|B [--smoke]` | S8 teacher cache, S9 LoRA training |
+
+### Other scripts
+| Script | What it does | GPU? |
+|---|---|---|
+| `scripts/loop_capture.py` | save per-pass tensors for loop inspection; `--grounding` for gold-box items | GPU |
+| `scripts/validation1.py` | validation track: H1 noise re-run, H4 key patches (`configs/validation1.yaml`) | GPU |
+| `scripts/gate_train.py` | t1 gate training data (`configs/gate_train.yaml`) | GPU |
+| `scripts/check_padding.py` | one left-padded batch of 8 vs batch 1 through the grid path | GPU |
+| `scripts/stop_gate.py` | stop/loop gate on saved grids → `execution_results/mvp/stop_gate/` | CPU |
+| `scripts/hypothesis_checks.py` | H2, H5, H6 on saved rows | CPU |
+| `scripts/grounding_analysis.py` | H3 grounding tables → `execution_results/mvp/validation1_analysis/` | CPU |
+| `scripts/build_post_data.py` | post-training candidate store (data only) | CPU |
+| `scripts/check_run.py` | check a grid folder, write `manifest.sha256` | CPU |
+| `scripts/nb_report.py` | print checks, errors and last outputs of an executed notebook | CPU |
+| `scripts/sync_server.sh <inara\|pace> [rev]` | send the committed repo to a server | Mac |
+| `scripts/pull_results.sh` | pull run folders into `execution_results/mvp/` | Mac |
+| `scripts/sync_inara.sh` | send committed `main` to the Inara clone | Mac |
+| `scripts/setup_env.sh` | create the env on a Linux GPU server (under `$HOME/scratch`) | server |
+
+### PACE jobs (`scripts/pace/`, submit only on Vedaang's yes)
+`gpu_request.sh` (`status`, `plan <profile>`, `submit <profile>`), `loop_capture.sbatch`, `v1a_noise.sbatch` (H1),
+`v1b_grounding.sbatch` (H3), `v1c_keypatch.sbatch` (H4), `c1_cauldron.sbatch`, `n1_grid_noise.sbatch`,
+`t1a_gate_data.sbatch`, `t1b_gate_calls.sbatch`. Logs: `~/scratch/projects/cerebrus_extra/execution_results/logs/`.
+
+---
+
+## 6. Configs (`configs/`)
+
+| File | Used by |
+|---|---|
+| `mvp.yaml` | everything: model, GPUs, prompts merge, compressor, grid; its hash (`config_hash`) names result files |
+| `prompts.yaml`, `prompts_agentic_*.yaml` | prompt text (part of the config hash) |
+| `full_baseline.yaml` | full-token baseline |
+| `extra_datasets.yaml` | extra controller datasets (sources, manifests) |
+| `probe.yaml` | headroom probe |
+| `multiimage.yaml`, `multiimage_cauldron.yaml`, `multiturn.yaml` | multi-image, Cauldron, multi-turn |
+| `agentic_androidcontrol.yaml`, `agentic_vstar.yaml` | agentic tasks |
+| `loop_inspect.yaml`, `loop_grounding.yaml`, `loop_signals.yaml` | loop inspection, grounding capture, signals |
+| `controller.yaml` | S11 tree, S12 controller |
+| `stop_gate.yaml`, `gate_train.yaml` | stop gate analysis, t1 gate data |
+| `hypothesis_checks.yaml`, `grounding_analysis.yaml`, `validation1.yaml` | H2/H5/H6, H3, validation track |
+| `judge.yaml` | LLM judge |
+| `train_lora.yaml`, `post_training_data.yaml` | post-training |
+| `splits/*.json` | frozen split manifests (34), read with `api.load_manifest` (checks the stored hash) |
+
+---
+
+## 7. Outputs (`execution_results/`, git-ignored)
+
+| Folder | Holds | Read with |
+|---|---|---|
+| `mvp/grid_b8_padded/` | main k × R grid, GQA + TextVQA (1,280 items × 15 cells, hash `9a2efe447ebd`): `grid.parquet`, `features/` | `api.load_grid`, `api.load_features` |
+| `mvp/extra_b8_padded/<set>/` | extra sets (13+) grid folders, same layout | `api.load_pool`, `api.load_grid` |
+| `mvp/multiimage_b1/`, `multiturn_sample_b8_padded/` | MuirBench probe; multi-turn sample | `api.multiimage_table`, `api.multiturn_report` |
+| `mvp/agentic_androidcontrol/`, `agentic_vstar/` | agentic rows and tables | `api.agentic_table` |
+| `mvp/loop_inspect/` | loop-inspection captures (`summary.pt`, `items/`) | `api.load_loop_inspect` |
+| `mvp/controller/` | controller and capacity results | `api.load_controller_inputs` and notebook 04 |
+| `mvp/stop_gate/` | stop-gate tables | `api.load_stop_gate` |
+| `mvp/validation1_analysis/` | H3 grounding CSVs | `api.load_grounding_tables` |
+| `mvp/nb07/`, `mvp/eval/`, `mvp/judge_validate/` | Pareto sweep; sanity evals; judge validation | notebooks 02_compression_pareto, 02_data_and_scoring |
+| `mvp/probe_*.csv` | headroom probe summaries | pandas |
+| `pace_pull/cerebrus_extra/` | results pulled from PACE (`mvp/validation1/h1_noise`, `h3_grounding`, `h3_tasks`, `h4_keypatch`; `logs/`) | as above |
+| `figures/`, `tables/` | drafts written by `api.save_figure` / `api.save_table` (finals go to `paper/`) | — |
+| `notebook_runs/` | backed-up executed notebooks | `scripts/nb_report.py` |
+
+Test rows are sealed: `api.load_grid` refuses a table that holds test rows.
+
+---
+
+## 8. Notes and results (where to read what was found)
+
+| Topic | File |
+|---|---|
+| current state of every stage | `docs/STATUS.md` |
+| all controller results, papers, stop-signal plan | `docs/notes/gate_signal_review.md` |
+| controller plan, phases, status | `docs/notes/controller_roadmap.md` |
+| H2/H5/H6 | `docs/notes/hypothesis_checks.md` |
+| stop gate | `docs/notes/stop_gate.md` |
+| grounding (H3) | `docs/notes/grounding.md` |
+| datasets and graders | `docs/notes/task_catalog.md`, `grader_spotcheck.md`, `evaluation.md` |
+| model internals (Inkling2Loop) | `docs/notes/modeling_code.md` |
+| decisions with reasons | `docs/decisions.md` |
+| what agents tried before | `docs/ai_context/AGENT_EXECUTION_LOG.md` (not created yet; history is in `docs/decisions.md` and git log) |
+
+---
+
+## 9. Rules that matter when adding code or notebooks
+
+- Notebooks import only `adaloop.api` (plus `utils.gpus` in the first cell of a GPU notebook).
+- New public function: write it in the right area (section 3), add it to `adaloop/api.py`, then regenerate
+  `API_REFERENCE.md` and update section 4 if a notebook uses it.
+- Config values live in `configs/`; outputs in `execution_results/`; never next to a notebook.
+- Prints, not logging; `raise ValueError(f"...")` with a clear message; one-line docstring and type hints on public
+  functions (`AGENTS.md`).
+- GPU work is a script that saves data; a notebook reads it. Slurm jobs only on Vedaang's yes.
+- Reported numbers use one batch regime (batch size changes about 6% of ScreenSpot grades; `docs/decisions.md`).

@@ -11,7 +11,8 @@
 | `TEAM_PLAN.md` | Who does what: roles, step ownership, code ownership, handoffs, timeline, per-person agent prompts | Before assigning or starting work |
 | `IMPLEMENTATION.md` | Master to-do list, architecture, data contracts, gates, ablations, agent prompt | Always first |
 | `decisions.md` | Gate outcomes and design decisions, one entry each | After every gate |
-| `ai_context/CODEBASE_MAP.md` | Public entry points and module ownership (kept current by the agent) | Before editing code |
+| `ai_context/CODEBASE_MAP.md` | Layout, how to build a notebook, package areas, all 15 notebooks (steps, flags, `api` calls), scripts, configs, outputs | Before editing code or building a notebook |
+| `ai_context/API_REFERENCE.md` | Every name `adaloop.api` exports (386): signature, one-line doc, source file, notebooks that use it (generated from the code) | Before writing a function or a notebook cell |
 | `notes/` | Agent/Vedaang notes, e.g. `modeling_code.md` (Inkling2Loop internals) | When a step asks |
 | `notes/task_catalog.md` | Every dataset with its verifier, licence, size, status and wiring order | Before adding or running a task |
 | `notes/gate_signal_review.md` | All controller results checked against files, four adaptive-depth papers, plan + fixed success criteria for the stop-signal study (Nov 28, for review) | Before any gate / stop-signal work |
