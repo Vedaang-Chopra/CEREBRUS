@@ -214,6 +214,7 @@ from adaloop.orchestration.loop_inspect import (
     loop_items,
     run_loop_inspect,
 )
+from adaloop.orchestration.loop_tasks import run_loop_summary, run_loop_tasks
 from adaloop.orchestration.pass_state import check_pass_state
 from adaloop.orchestration.policies import extra_dev_table, run_policies
 from adaloop.orchestration.pool import load_pool, load_pool_upfront, pool_folders
@@ -282,6 +283,8 @@ __all__ = [
     "loop_items",
     "record_loop_layers",
     "run_loop_inspect",
+    "run_loop_summary",
+    "run_loop_tasks",
     "shared_layers",
     "ACTIONS",
     "Chooser",

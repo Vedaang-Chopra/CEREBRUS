@@ -65,3 +65,19 @@ def select_summary(grid: pd.DataFrame | None, manifests: dict[str, str | Path], 
         records += [_record((benchmark, split, str(i)), cells, settings["correct_min"]) for i in ids]
     check_splits(records)
     return records
+
+
+def pick_task(grid: pd.DataFrame, settings: dict) -> dict:
+    """One record of a one-benchmark table, with its label: "needs_loop" (wrong at R = 1, right later; right from
+    then on preferred), else "always_right", else "other". Seeded choice."""
+    cells = grid_cells_by_item(grid, settings["k"], [settings["summary_split"]])
+    patterns = {key: pattern_of(correct, settings["correct_min"]) for key, (_, correct) in cells.items()}
+    full = sorted(key for key, p in patterns.items() if p)
+    later = [key for key in full if patterns[key][0] == "0" and "1" in patterns[key]]
+    stays = [key for key in later if "10" not in patterns[key]]
+    right = [key for key in full if patterns[key] == "11111"]
+    for label, keys in (("needs_loop", stays), ("needs_loop", later), ("always_right", right), ("other", full)):
+        if keys:
+            key = random.Random(settings["seed"]).choice(keys)
+            return {**_record(key, cells, settings["correct_min"]), "label": label}
+    raise ValueError("no item with all of R = 1..5 in the table")

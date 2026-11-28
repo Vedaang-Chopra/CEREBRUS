@@ -1,0 +1,190 @@
+{
+ "seed": 42,
+ "tasks": [
+  {
+   "task": "gqa",
+   "source": "grid",
+   "benchmark": "gqa",
+   "split": "dev",
+   "item_id": "201676306",
+   "pattern": "00111",
+   "grid_pred": {
+    "1": "right",
+    "2": "right",
+    "3": "left",
+    "4": "left",
+    "5": "left"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "textvqa",
+   "source": "grid",
+   "benchmark": "textvqa",
+   "split": "dev",
+   "item_id": "38733",
+   "pattern": "01111",
+   "grid_pred": {
+    "1": "Paddy Reilly's",
+    "2": "paddy reillys",
+    "3": "paddy reillys",
+    "4": "paddy reillys",
+    "5": "paddy reillys"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "screenspot",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "screenspot",
+   "split": "dev",
+   "item_id": "607",
+   "pattern": "01111",
+   "grid_pred": {
+    "1": "(905, 305)",
+    "2": "(905, 187)",
+    "3": "(878, 187)",
+    "4": "(883, 187)",
+    "5": "(883, 181)"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "mmstar",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "mmstar",
+   "split": "dev",
+   "item_id": "1213",
+   "pattern": "00111",
+   "grid_pred": {
+    "1": "A",
+    "2": "A",
+    "3": "C",
+    "4": "C",
+    "5": "C"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "clevr",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "clevr",
+   "split": "dev",
+   "item_id": "CLEVR_val_012859_5800",
+   "pattern": "01111",
+   "grid_pred": {
+    "1": "no",
+    "2": "yes",
+    "3": "yes",
+    "4": "yes",
+    "5": "yes"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "mathvista",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "mathvista",
+   "split": "dev",
+   "item_id": "494",
+   "pattern": "01111",
+   "grid_pred": {
+    "1": "2",
+    "2": "3",
+    "3": "3",
+    "4": "3",
+    "5": "3"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "realworldqa",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "realworldqa",
+   "split": "dev",
+   "item_id": "134",
+   "pattern": "01111",
+   "grid_pred": {
+    "1": "C",
+    "2": "A",
+    "3": "A",
+    "4": "A",
+    "5": "A"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "docvqa",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "docvqa",
+   "split": "dev",
+   "item_id": "56642",
+   "pattern": "01111",
+   "grid_pred": {
+    "1": "EA",
+    "2": "850014",
+    "3": "850014",
+    "4": "850014",
+    "5": "850014"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "chartqa",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "chartqa",
+   "split": "dev",
+   "item_id": "11",
+   "pattern": "00111",
+   "grid_pred": {
+    "1": "0.08 GPI",
+    "2": "0.08 GPI",
+    "3": "0.08",
+    "4": "0.08",
+    "5": "0.08"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "pope",
+   "source": "extra",
+   "config": "configs/extra_datasets.yaml",
+   "benchmark": "pope",
+   "split": "dev",
+   "item_id": "1724",
+   "pattern": "01111",
+   "grid_pred": {
+    "1": "no",
+    "2": "yes",
+    "3": "yes",
+    "4": "yes",
+    "5": "yes"
+   },
+   "label": "needs_loop"
+  },
+  {
+   "task": "muirbench",
+   "source": "multiimage",
+   "config": "configs/multiimage.yaml",
+   "benchmark": "muirbench",
+   "split": "probe",
+   "item_id": "1175",
+   "pattern": "01111",
+   "grid_pred": {
+    "1": "A",
+    "2": "C",
+    "3": "C",
+    "4": "C",
+    "5": "C"
+   },
+   "label": "needs_loop"
+  }
+ ]
+}

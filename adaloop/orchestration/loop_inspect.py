@@ -142,12 +142,19 @@ def run_loop_inspect(vlm: LoadedVLM, records: dict, cfg: dict, settings: dict, r
     meta = {"config_hash": config_hash(cfg), "git_hash": git_hash(), "model_id": cfg["model_id"],
             "hidden_size": text.hidden_size, "shared_layers": shared_layers(vlm), "saved_layers": layers,
             "inspect": names, "n_summary": len(summary)}
-    (out_dir / "meta.json").write_text(json.dumps(meta, indent=1))
+    path = out_dir / "meta.json"
+    old = json.loads(path.read_text()) if path.exists() else {}
+    if "tasks" in old:  # the items of `scripts/loop_capture.py` stay listed
+        meta["tasks"] = old["tasks"]
+    path.write_text(json.dumps(meta, indent=1))
     return out_dir
 
 
 def load_loop_inspect(out_dir: str | Path) -> dict:
-    """{"meta", "items": {name: capture}, "images": {name: path}, "summary": [captures]} of a saved run (no GPU)."""
+    """{"meta", "items": {name: capture}, "images": {name: path}, "summary": [captures]} of a saved run (no GPU).
+
+    "tasks" / "task_images": the same for the per-task items of `scripts/loop_capture.py`.
+    """
     out_dir = Path(out_dir)
     meta = json.loads((out_dir / "meta.json").read_text())
 
@@ -157,4 +164,6 @@ def load_loop_inspect(out_dir: str | Path) -> dict:
     summary = out_dir / "summary.pt"
     return {"meta": meta, "items": {n: read(out_dir / "items" / f"{n}.pt") for n in meta["inspect"]},
             "images": {n: out_dir / "items" / f"{n}.jpg" for n in meta["inspect"]},
-            "summary": read(summary) if meta["n_summary"] else []}
+            "summary": read(summary) if meta["n_summary"] else [],
+            "tasks": {n: read(out_dir / "items" / f"{n}.pt") for n in meta.get("tasks", {})},
+            "task_images": {n: out_dir / "items" / f"{n}.jpg" for n in meta.get("tasks", {})}}

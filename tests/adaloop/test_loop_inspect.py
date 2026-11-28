@@ -11,7 +11,7 @@ from transformers import BatchFeature
 
 from adaloop import api
 from adaloop.core.inspect.select import select_inspect
-from adaloop.orchestration import loop_inspect
+from adaloop.orchestration import loop_inspect, loop_tasks
 from adaloop.schemas.items import Item
 from utils.paths import find_repo_root
 
@@ -39,12 +39,14 @@ class Processor:
         self.tokenizer, self.side, self.channels = Tokenizer(), side, channels
 
     def apply_chat_template(self, messages, **kwargs):
-        h, w = 3, 4  # merged units of the one image
-        ids = torch.tensor([[5, 6] + [IMAGE] * (h * w) + [7, 8, 9]])
+        h, w = 3, 4  # merged units of each image
+        n = max(1, sum(isinstance(p, dict) and p.get("type") == "image"
+                       for m in messages if isinstance(m["content"], list) for p in m["content"]))
+        ids = torch.tensor([[5, 6] + [IMAGE] * (h * w * n) + [7, 8, 9]])
         torch.manual_seed(1)
-        pixels = torch.rand(h * w, self.side, self.side, self.channels)
+        pixels = torch.rand(h * w * n, self.side, self.side, self.channels)
         return BatchFeature({"input_ids": ids, "attention_mask": torch.ones_like(ids),
-                             "image_grid_thw": torch.tensor([[1, h, w]]), "pixel_values": pixels})
+                             "image_grid_thw": torch.tensor([[1, h, w]] * n), "pixel_values": pixels})
 
     def decode(self, ids, skip_special_tokens=False):
         return " ".join(str(int(i)) for i in ids)
@@ -143,3 +145,50 @@ def test_committed_list_and_hash():
     assert api.config_hash(cfg) == "9a2efe447ebd"
     records = api.loop_items(api.load_config(ROOT / "configs" / "loop_inspect.yaml"), cfg, ROOT)
     assert len(records["inspect"]) == 3 and len(records["summary"]) == 32
+
+
+def test_task_capture_multiimage_skip_and_resume(tmp_path, monkeypatch, capsys):
+    vlm, cfg = _vlm(), _cfg()
+    settings = api.load_config(ROOT / "configs" / "loop_inspect.yaml")
+    images = [Image.new("RGB", (32, 24)) for _ in range(2)]
+    items = {"gqa": Item(item_id="a", benchmark="gqa", split="dev", image_id="a", image=images[0], question="what?",
+                         answers=("x",)),
+             "muirbench": Item(item_id="m", benchmark="muirbench", split="probe", image_id="m", image=images[0],
+                               question="<image> or <image>?", answers=("A",),
+                               meta={"images": images, "choices": ["a", "b"]})}
+
+    def load(record, cfg, root):
+        if record["task"] == "broken":
+            raise ValueError("no data")
+        return items[record["task"]], cfg
+
+    monkeypatch.setattr(loop_tasks, "load_task_item", load)
+    records = [{**_record("a"), "task": "gqa", "source": "grid", "label": "needs_loop"},
+               {**_record("z"), "task": "broken", "source": "grid", "label": "other"},
+               {**_record("m", "probe"), "benchmark": "muirbench", "task": "muirbench", "source": "multiimage",
+                "label": "needs_loop"}]
+    out = tmp_path / "tasks"
+    assert api.run_loop_tasks(vlm, records, cfg, settings, ROOT, out) == ["broken"]
+    saved = api.load_loop_inspect(out)
+    assert list(saved["tasks"]) == ["gqa_dev_a", "muirbench_probe_m"] and saved["items"] == {}
+    multi = saved["tasks"]["muirbench_probe_m"]
+    assert multi["grid_hw"] == [[3, 4], [3, 4]] and multi["n_vis"] == 24 and multi["task"] == "muirbench"
+    assert saved["tasks"]["gqa_dev_a"]["grid_hw"] == [3, 4] and (out / "items" / "muirbench_probe_m_1.jpg").exists()
+    capsys.readouterr()
+    api.run_loop_tasks(vlm, records, cfg, settings, ROOT, out)
+    assert capsys.readouterr().out.count("already saved") == 2
+
+    ### summary: only what summary.pt lacks is computed
+    monkeypatch.setitem(loop_inspect.LOADERS, "gqa", lambda cfg, split, **kwargs: [items["gqa"]])
+    assert api.run_loop_summary(vlm, [_record("a")], cfg, settings, ROOT, out) == 1
+    assert api.run_loop_summary(vlm, [_record("a")], cfg, settings, ROOT, out) == 0
+    saved = api.load_loop_inspect(out)
+    assert saved["meta"]["n_summary"] == 1 and len(saved["summary"]) == 1 and len(saved["tasks"]) == 2
+
+
+def test_committed_task_list():
+    records = json.loads((ROOT / "configs" / "loop_inspect_tasks.json").read_text())["tasks"]
+    assert len(records) == 11 and {r["split"] for r in records} == {"dev", "probe"}
+    cfg = api.grid_config(api.load_config(ROOT / "configs" / "mvp.yaml"))
+    for name in {r["config"] for r in records if "config" in r}:
+        assert api.config_hash(api.grid_config(api.load_config(ROOT / name))) == api.config_hash(cfg)
