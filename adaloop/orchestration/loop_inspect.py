@@ -8,9 +8,11 @@ import torch
 
 from adaloop.core.inspect.hooks import record_loop_layers, shared_layers
 from adaloop.core.inspect.metrics import attention_summary, position_change, readout
+from adaloop.core.inspect.samples import blank_images
 from adaloop.core.inspect.select import check_splits, select_inspect, select_summary
 from adaloop.core.model.hooks import record_first_logits
 from adaloop.core.model.loops import MAX_LOOPS
+from adaloop.data.local_images import cached_image
 from adaloop.orchestration.cells import ChunkInputs, generate_cell
 from adaloop.orchestration.evaluate import read_answer
 from adaloop.orchestration.full_run import LOADERS
@@ -171,3 +173,13 @@ def load_loop_inspect(out_dir: str | Path) -> dict:
             "summary": read(summary) if meta["n_summary"] and summary.exists() else [],
             "tasks": {n: read(out_dir / "items" / f"{n}.pt") for n in tasks},
             "task_images": {n: out_dir / "items" / f"{n}.jpg" for n in tasks}}
+
+
+def sample_images(capture: dict, cfg: dict) -> tuple[list, bool]:
+    """(images, found) of a summary capture, resized like the model's input: from the local dataset cache only;
+    grey canvases of the patch grids (found = False) when the image is not cached."""
+    hf_split = cfg["benchmarks"].get(capture["benchmark"], {}).get("hf_split")
+    image = cached_image(capture["benchmark"], hf_split, str(capture["item_id"]), cfg)
+    if image is None:
+        return blank_images(capture["grid_hw"]), False
+    return [resize_long_side(image, cfg["res_px"])], True

@@ -202,6 +202,22 @@ def test_task_capture_multiimage_skip_and_resume(tmp_path, monkeypatch, capsys):
     assert saved["meta"]["n_summary"] == 1 and len(saved["summary"]) == 1 and len(saved["tasks"]) == 2
     assert set(api.loop_task_table(saved)["group"]) == {"gqa", "muirbench", "summary set (1)"}
 
+    ### a summary item is selectable by name: slim, no saved image; a task item of the same name comes first
+    assert list(api.loop_samples(saved)["source"]) == ["task", "task"]
+    slim = {**saved["summary"][0], "item_id": "never", "pattern": "00000"}
+    both = {**saved, "summary": saved["summary"] + [slim]}
+    table = api.loop_samples(both)
+    assert list(table["label"])[-1] == "never_right" and list(table["source"])[-1] == "summary"
+    name, capture, shown = api.pick_sample(both, "muirbench", "gqa_dev_never")  # a name overrides the task
+    assert name == "gqa_dev_never" and shown is None and len(api.missing_plots(capture)) == 3
+    assert api.missing_plots(saved["tasks"]["gqa_dev_a"]) == ["Step-8 other shared layers (layer 17 only)"]
+    canvas, found = api.sample_images({**capture, "item_id": "not-an-id"}, cfg)
+    assert not found and canvas[0].size == (4 * 32, 3 * 32)
+    for figure in (api.plot_attention(capture, canvas), api.plot_patch_change(capture, canvas),
+                   api.plot_readout(capture), api.plot_item_images(capture, canvas)):
+        figure.canvas.draw()
+        plt.close(figure)
+
     ### an item listed in meta.json whose files are not copied yet is left out
     (out / "items" / "gqa_dev_a.pt").unlink()
     assert list(api.load_loop_inspect(out)["tasks"]) == ["muirbench_probe_m"]

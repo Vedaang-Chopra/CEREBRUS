@@ -43,7 +43,13 @@ from adaloop.core.eval.regrade import add_correct_clean
 from adaloop.core.eval.scorers import score, score_gqa, score_gqa_lmms, score_lmms, score_textvqa
 from adaloop.core.eval.summary import summarize_rows
 from adaloop.core.inspect.hooks import record_loop_layers, shared_layers
-from adaloop.core.inspect.samples import image_grids, loop_samples, pick_sample, split_by_image
+from adaloop.core.inspect.samples import (
+    image_grids,
+    loop_samples,
+    missing_plots,
+    pick_sample,
+    split_by_image,
+)
 from adaloop.core.inspect.tables import (
     answers_table,
     item_answers,
@@ -222,6 +228,7 @@ from adaloop.orchestration.loop_inspect import (
     load_record_items,
     loop_items,
     run_loop_inspect,
+    sample_images,
 )
 from adaloop.orchestration.loop_tasks import run_loop_summary, run_loop_tasks
 from adaloop.orchestration.pass_state import check_pass_state
@@ -279,6 +286,8 @@ __all__ = [
     "loop_samples",
     "loop_task_table",
     "pick_sample",
+    "missing_plots",
+    "sample_images",
     "split_by_image",
     "plot_item_images",
     "plot_task_signals",
