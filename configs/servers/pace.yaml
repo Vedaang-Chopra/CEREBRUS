@@ -3,10 +3,11 @@
 gpu_groups: [[0]]
 full_gpu_groups: [[0]]
 n_copies: 1
-# two processes (one model copy each) share the H200: each may use this fraction of it, and the second one must
-# still find min_free_gib free
+# min_free_gib: a process starts only if this much is free on the GPU.
+# gpu_memory_fraction: the share of the GPU one process may allocate. One process per H200 here, so 0.9 (0.48 capped it
+# at 67 GiB and cauldron_tat_qa ran out of memory). To run two processes on one H200 again, set 0.48 before starting both.
 min_free_gib: 62
-gpu_memory_fraction: 0.48
+gpu_memory_fraction: 0.9
 # used by the model loader instead of `max_memory` (which is hashed)
 placement_max_memory: {0: 130GiB}
 # batches of 8 consecutive items, left-padded to the longest. The grid then writes to grid_b8_padded/ (`grid_dir`)
