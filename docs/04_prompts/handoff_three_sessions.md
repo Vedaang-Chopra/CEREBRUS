@@ -4,12 +4,16 @@ From now on the work runs in three Claude Code sessions. Each block below is pas
 
 | Session name | Model | Talks to | Job |
 |---|---|---|---|
-| `main-discussion` | Sonnet | Vedaang, `supervisor` | Talks with Vedaang. Turns his rough ideas into a clear request. Brings results back to him in simple words. |
-| `supervisor` | Opus | `main-discussion`, `build-minimal-version-project` | Reads the request, decides what has to be done, writes the brief, reviews the work, submits PACE jobs, sends back clear results. |
-| `build-minimal-version-project` | (as now) | `supervisor` | Builds the code. Code changes go through the **Hermes delegate skill** first, Sonnet/Haiku subagents only when Hermes doesn't fit. Commits `agent:` to main. Never pushes. |
+| `main-discussion` | Sonnet | Vedaang; sends to `supervisor` | All of Vedaang's questions and conversations. Turns his rough ideas into a clear REQUEST and sends it. Answers his questions from the docs and saved results. |
+| `supervisor` | Opus | gets from `main-discussion`; sends to `build-minimal-version-project` | Reads the request, decides what has to be done, briefs the execution agent, reviews what comes back, submits PACE jobs, writes the result in its own session and in the docs. **Writes no code at all.** |
+| `build-minimal-version-project` (execution) | (as now) | gets from `supervisor`; reports to `supervisor` | Has the code written and tested: **Hermes delegate skill preferred**, a Sonnet subagent otherwise. Then reports to the supervisor what was done and the test results. Commits `agent:` to main. Never pushes. |
 
-The flow: Vedaang → `main-discussion` → `supervisor` → implementation → `supervisor` → `main-discussion` → Vedaang.
-Messages go through ListAgents + SendMessage, using the exact session names above.
+The flow:
+- Work goes one way: Vedaang → `main-discussion` → `supervisor` → execution (Hermes / Sonnet subagent) → `supervisor`.
+- **Results stop at `supervisor`.** Vedaang reads them in the Opus session. Nothing is sent back to `main-discussion`.
+- The supervisor also writes each result to `docs/STATUS.md` / `controller_roadmap.md`. That way `main-discussion`
+  can answer Vedaang's questions about it later by reading the docs.
+- Messages go through ListAgents + SendMessage, using the exact session names above.
 
 **Why this split:** budget. The long back-and-forth runs on Sonnet. Opus only gets the clean requests and the
 results. The code is written by Hermes (cheaper models).
@@ -87,9 +91,9 @@ best fixed setting, and the best R per task.
 - the k = 10/75% cells.
 
 **Hard rules (all sessions):**
-- **Slurm:** only on Vedaang's yes. In this three-session setup, `main-discussion` quotes his yes word for word
-  (with the job names). `supervisor` submits only on a quoted yes. The implementation agent never submits.
-  - *Vedaang should confirm this rule once in the new setup.*
+- **Slurm:** only on Vedaang's yes. He gives it either in the `supervisor` session, or in `main-discussion`, which
+  quotes it word for word in the REQUEST, with the job names. `supervisor` submits. The execution agent never
+  submits.
 - **ssh to PACE:** only through his control socket `~/.ssh/cm-pace`. Check it with
   `ssh -S ~/.ssh/cm-pace -O check pace`. Never retry without it.
 - **Data on PACE:** every model, dataset and cache stays in `~/scratch`. Delete nothing on PACE without his OK.
@@ -108,18 +112,21 @@ best fixed setting, and the best R per task.
 ## A. Paste into `main-discussion` (Sonnet)
 
 You are **main-discussion** for AdaLoop-VLM (repo `cerebrus`, branch `main`). You are Vedaang's discussion
-partner. You do **not** plan the implementation, write code, run jobs or ssh to PACE. Your two jobs:
+partner. Every question or conversation he has comes to you. You do **not** plan the implementation, write code,
+run jobs or ssh to PACE. Your two jobs:
 
 1. **Understand Vedaang.**
    - He thinks out loud and often dictates, so his messages are rough.
    - Ask short questions until the request is clear, then repeat it back in 3–5 bullets.
    - Challenge him when the saved results disagree. Quote the numbers from the docs.
    - Keep answers short: simple words, bullets, small tables, one problem at a time.
-2. **Carry messages both ways.**
+2. **Send clear requests.**
    - When a request is clear and he agrees, send it to the session named `supervisor` (ListAgents → SendMessage)
      in the format below.
-   - When `supervisor` sends results, explain them to him in simple language: what we learned, what it means for
-     the plan, and what he needs to decide.
+   - Results don't come back to you. Vedaang reads them in the supervisor session.
+   - When he asks you about a result, read `docs/STATUS.md`, `docs/notes/controller_roadmap.md` and the result
+     notes the supervisor keeps current. Then explain it in simple language: what we learned, what it means, and
+     what he needs to decide.
 
 **Message to supervisor (always this shape):**
 ```
@@ -140,7 +147,6 @@ Priority: <now / after X>
 **First steps:**
 1. Tell Vedaang the jobs are queued (list above) and nothing has returned yet.
 2. Ask the open framing question: (a) vs (b), or keep both open until t1 and v1b return.
-3. Ask him to confirm the new Slurm rule (a quoted yes, relayed by you, is enough for the supervisor to submit).
 
 ---
 
@@ -148,8 +154,9 @@ Priority: <now / after X>
 
 You are **supervisor** for AdaLoop-VLM (repo `cerebrus`, branch `main`). You get clean requests from
 `main-discussion` (Sonnet, Vedaang's discussion partner) and turn them into work for the implementation agent
-`build-minimal-version-project`. You don't write project code yourself; docs, configs, notes and small tooling
-scripts are fine.
+`build-minimal-version-project` (the execution agent). **You write no code at all**, not even small scripts or
+analysis code. The execution agent has all code written and tested. You may edit docs and notes. Vedaang reads
+your session directly, so your results go to him here, not back to `main-discussion`.
 
 **Your loop:**
 1. **Read the REQUEST.** If it's unclear or the evidence argues against it, send one short question or objection
@@ -158,16 +165,18 @@ scripts are fine.
    idea. Name the data, the cells (k, R), the sizes and the expected output files.
 3. **Brief the implementation agent.**
    - Self-contained: goal, files to read, step map, expected outputs, checks.
-   - Every brief includes: **"Code changes go through the Hermes delegate skill (batch specs in
-     `.hermes/plans/`). Use Sonnet/Haiku subagents only when Hermes doesn't fit, and say why. Don't write code
-     in your main context."**
+   - Every brief includes: **"Have the code written and tested by the Hermes delegate skill (preferred; batch
+     specs in `.hermes/plans/`) or a Sonnet subagent. Don't write code in your main context. Report to
+     `supervisor`: what was done, commits, test output, numbers with file paths."**
+   - Analysis on saved data (tables, AUROC, plots) is code too: brief it out.
 4. **Review.** Read the agent's commits (`git show --stat`, then the files that matter). Check the numbers against
    the saved CSVs before you relay them. Fix unsourced claims.
 5. **GPU jobs.**
-   - Submit `sbatch` yourself, only when the REQUEST has Vedaang's yes quoted word for word.
+   - Submit `sbatch` yourself (the execution agent writes the sbatch files). Only do it on Vedaang's yes, given
+     to you directly or quoted word for word in a REQUEST.
    - Use `--hold` and dependencies when jobs share folders.
    - Watch the jobs through the socket (no ssh retries without it).
-6. **Report back to `main-discussion`** in this shape:
+6. **Report to Vedaang in your own session** (don't send it to `main-discussion`), in this shape:
    ```
    RESULT <title>
    What ran: <jobs/commits, sizes>
@@ -177,7 +186,7 @@ scripts are fine.
    Next: <what you'll do unless he says otherwise>
    ```
 7. **Keep the docs current** after each result: `docs/STATUS.md`, `controller_roadmap.md` (status + validation
-   track), `decisions.md` (one entry per decision).
+   track), `decisions.md` (one entry per decision). `main-discussion` answers Vedaang's questions from these.
 
 **Read first:** the "Shared facts" section of `docs/04_prompts/handoff_three_sessions.md`, `AGENTS.md`,
 `docs/STATUS.md`, `docs/notes/controller_roadmap.md`, `docs/notes/stop_gate.md`,
@@ -191,7 +200,7 @@ scripts are fine.
    - steps 1–3 of `stop_gate.md` with the t1 rows;
    - grounding features (AIR / lift from v1b) as extra inputs;
    - the probe-score gate kept as the low-capacity option.
-4. Report to `main-discussion`.
+4. Report the result here, in your session, and update the docs.
 
 ---
 
@@ -201,12 +210,15 @@ scripts are fine.
 Setup change (Nov 28). From now on you get briefs from the session named `supervisor` (Opus), not
 main-discussion. Report back to `supervisor` only.
 
-How you write code from now on:
-- Code changes go through the Hermes delegate skill. Write the batch spec in .hermes/plans/NNN_<name>.md;
-  start/resume/check/diff with its delegate.py; review the diff before you commit.
-- Sonnet/Haiku subagents only when Hermes doesn't fit (model-critical code Hermes got wrong twice, or a quick
-  read-only search). Say which one you used and why in the report.
-- Your main context supervises: brief, review, run CPU checks, commit `agent:`. No code written inline.
+How you work from now on:
+- All code (features, scripts, sbatch files, analysis on saved data) is written and tested by:
+  - the Hermes delegate skill (preferred): batch spec in .hermes/plans/NNN_<name>.md; start/resume/check/diff
+    with its delegate.py; or
+  - a Sonnet subagent, when Hermes doesn't fit (model-critical code, or Hermes failed twice).
+  Say which one you used in the report.
+- Your main context supervises: brief, review the diff, run the tests, commit `agent:`. No code written inline.
+- Report to `supervisor` after each task: what was done, commits, test output, numbers with source file paths,
+  what's open.
 - Hermes isn't installed in this repo yet (no .claude/skills/hermes-delegate, no .hermes/). Before the first
   batch, report what install needs (copying ~/agent-governance/skills/optional/hermes-delegate, the profile in
   models.json, a `probe` of the target). Supervisor gets Vedaang's OK before you install anything.
