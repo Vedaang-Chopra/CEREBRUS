@@ -21,6 +21,12 @@ THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 YES_NO = re.compile(r"\W*(yes|no)\b", re.IGNORECASE)
 NUMBER = re.compile(r"\d+(?:\.\d+)?|\.\d+")
 ANLS_THRESHOLD = 0.5  # part of the metric's definition, not a setting
+# `clean_num`: an amount as models write it, after currency signs and thousands separators are removed
+AMOUNT = re.compile(r"(?:(?:about|approximately|approx\.|~|≈)\s*)?([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*(%|percent\b)?"
+                    r"(?P<unit>(?:\s*[A-Za-z°²³/]+){0,2})", re.IGNORECASE)
+ACCOUNTING = re.compile(r"\((\d+(?:\.\d+)?%?)\)")  # "(123)" is -123 in financial tables
+CURRENCY = str.maketrans({"$": None, "€": None, "£": None, "¥": None, "₹": None, "−": "-"})
+ROUNDING_LIMIT = 0.01  # `clean_num`: a rounded prediction must still be within 1% of the gold number
 
 
 def score_mc(prediction: str | None, answers: Sequence[str]) -> float:
@@ -96,6 +102,42 @@ def _exact_num(prediction: str, answers: Sequence[str]) -> float:
                 return 1.0
         elif pred is not None and math.isclose(pred, gold, rel_tol=1e-9, abs_tol=1e-9):
             return 1.0
+    return 0.0
+
+
+def _amount(text: str) -> tuple[float, int, bool, bool] | None:
+    """(value, decimals written, has a percent sign, has a unit) of "$1,200", "13 gardens", "-5.3%", "(123)"."""
+    text = THOUSANDS.sub("", text.strip().rstrip(".").translate(CURRENCY).strip())
+    text = ACCOUNTING.sub(r"-\1", text) if ACCOUNTING.fullmatch(text) else text
+    found = AMOUNT.fullmatch(text) or AMOUNT.fullmatch(process_vqa_answer(text))
+    if not found:
+        return None
+    number = found.group(1)
+    return float(number), len(number.partition(".")[2]), found.group(2) is not None, bool(found.group("unit"))
+
+
+def _clean_num(prediction: str, answers: Sequence[str]) -> float:
+    """Numeric match after cleaning (currency, thousands separators, units, %); a gold answer that is not a bare number
+    is compared as in `_exact`.
+
+    A side with a percent sign counts both as written and divided by 100 ("4.5%" matches 4.5 and 0.045). A prediction
+    with fewer decimals matches if it is the gold number rounded and within 1% of it.
+    """
+    gold, pred = _amount(answers[0]), _amount(prediction)
+    if gold is None or gold[3]:  # "yes", a name, or a text that starts with a number
+        return _exact(prediction, answers)
+    if pred is None:
+        return 0.0
+    (p, decimals, pred_percent, _), (g, _, gold_percent, _) = pred, gold
+    golds = [g, g / 100.0] if gold_percent else [g]
+    preds = [(p, decimals), (p / 100.0, decimals + 2)] if pred_percent else [(p, decimals)]
+    for gold_value in golds:
+        for value, places in preds:
+            if math.isclose(value, gold_value, rel_tol=1e-9, abs_tol=1e-9):
+                return 1.0
+            rounded = places > 0 and math.isclose(round(gold_value, places), value, rel_tol=1e-9, abs_tol=1e-9)
+            if rounded and abs(value - gold_value) <= ROUNDING_LIMIT * abs(gold_value):
+                return 1.0
     return 0.0
 
 
@@ -203,6 +245,7 @@ GRADERS = {
     "ocr_math": _ocr_math,
     "exact": _exact,
     "exact_num": _exact_num,
+    "clean_num": _clean_num,
     "relaxed": lambda prediction, answers: max(score_chartqa(prediction, (answer,)) for answer in answers),
     "anls": lambda prediction, answers: float(anls(prediction, answers) >= ANLS_THRESHOLD),
     "yesno": _yesno,
@@ -210,9 +253,8 @@ GRADERS = {
 
 
 def grade(grader: str, pred: str | None, answers: list[str], choices: list[str] | None = None) -> float | None:
-    """1.0 / 0.0 of one prediction under `grader` (exact, exact_num, relaxed, anls, mc, yesno, ocr,
-    ocr_math, point); a missing or blank
-    prediction is 0.0. "judge" gives None: the LLM judge fills it later (`scripts/mvp.py judge`)."""
+    """1.0 / 0.0 of one prediction under `grader` (exact, exact_num, clean_num, relaxed, anls, mc, yesno, ocr,
+    ocr_math, point); a missing or blank prediction is 0.0. "judge" gives None: the LLM judge fills it later (`scripts/mvp.py judge`)."""
     if grader == "judge":
         return None
     if grader != "mc" and grader not in GRADERS:

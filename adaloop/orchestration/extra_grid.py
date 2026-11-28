@@ -18,7 +18,8 @@ from adaloop.schemas.vlm import LoadedVLM
 EXTRA_CARD = CARD + """
 ## Extra controller-training data (one folder per dataset, configs/extra_datasets.yaml)
 Splits `ctrl_train` and `dev` of the dataset's own manifest. Extra columns: question (the text the model saw before the
-shared suffix), grader (exact, exact_num, relaxed, anls, mc, yesno, judge), choices (option texts, or null). `correct`
+shared suffix), grader (exact, exact_num,
+clean_num, relaxed, anls, mc, yesno, judge), choices (option texts, or null). `correct`
 and `correct_lmms` are the grader's score; empty for grader "judge" until the LLM judge has run (pred, raw_output,
 answers, question and grader are what it needs). One folder = one GPU type (meta.json `gpu_type`).
 """

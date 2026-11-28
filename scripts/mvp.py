@@ -23,6 +23,7 @@
   python scripts/mvp.py multiturn               # all conversations into multiturn_b8[_padded], resumable
   python scripts/mvp.py multiturn-report        # accuracy / FLOPs / KV per turn from the saved rows (CPU)
   python scripts/mvp.py multiimage [--limit N]  # multi-image probe (configs/multiimage.yaml), batch 1, resumable
+  python scripts/mvp.py multiimage --config configs/multiimage_cauldron.yaml [--datasets a,b]   # Cauldron sets
   python scripts/mvp.py loop-inspect [--grid PATH] [--limit N] [--all-layers]   # nb13: per-pass states of a few items
   python scripts/mvp.py judge --dir execution_results/mvp/<folder>   # label ungraded (open-ended) rows, fill grid*.parquet
   python scripts/mvp.py judge-validate          # judge against exact-match grades on 256 saved GQA / TextVQA rows
@@ -325,14 +326,28 @@ def extra_names(cfg: dict, args: argparse.Namespace) -> list[str]:
     return names
 
 
+def built_names(cfg: dict, names: list[str]) -> list[str]:
+    """`names` without the Cauldron sets that have no manifest (extra-splits skipped them or was not run)."""
+    sets = cfg["extra_benchmarks"]["sets"]
+    missing = [n for n in names if "cauldron" in sets[n] and not (ROOT / sets[n]["manifest"]).exists()]
+    if missing:
+        print(f"SKIPPED, no split manifest: {missing}")
+    return [n for n in names if n not in missing]
+
+
 def cmd_extra_splits(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
     """Download, filter and split the controller-training datasets; check that every item loads."""
     extra = cfg["extra_benchmarks"]
     dedupe = api.load_config(ROOT / extra["dedupe_config"])["dedupe"]
     hashes = api.all_eval_hashes(cfg, ROOT / cfg["out_dir"] / extra["hash_cache"])
     print(f"{len(hashes)} GQA + TextVQA images hashed | distances {dedupe}")
-    for name in extra_names(cfg, args):
-        manifest = api.build_extra_train_splits(cfg, name, hashes, dedupe, ROOT)
+    names = extra_names(cfg, args)
+    cauldron = any("cauldron" in extra["sets"][name] for name in names)
+    post = api.post_store_hashes(ROOT / extra["post_store"]) if cauldron else None
+    for name in names:
+        manifest = api.build_extra_train_splits(cfg, name, hashes, dedupe, ROOT, post_hashes=post)
+        if manifest is None:  # too few items left: said by the builder
+            continue
         graders = {}
         for item in api.load_extra_train(cfg, name, root=ROOT):
             graders[item.meta["grader"]] = graders.get(item.meta["grader"], 0) + 1
@@ -382,7 +397,7 @@ def cmd_extra_grid(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
     n_cells = len(cfg["k_grid"]) * len(cfg["R_grid"])
     print(f"config {api.config_hash(cfg)} | {names} x {n_cells} cells | {base}")
     vlm = api.load_model(cfg)
-    for name in names:
+    for name in built_names(cfg, names):
         items = api.load_extra_train(cfg, name, root=ROOT)  # all of them define the batches, also under --limit
         if args.dev is not None:
             only, again = [item for item in items if item.split == "dev"][: args.dev], []
@@ -456,24 +471,41 @@ def cmd_multiturn_report(api: ModuleType, cfg: dict, args: argparse.Namespace) -
 
 
 def cmd_multiimage(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
-    """All grid cells on the multi-image probe items, batch 1, resumable. --limit: first N items, sample folder."""
+    """All grid cells on the multi-image probe items, batch 1, resumable. --limit: first N items, sample folder.
+
+    A config with `multiimage.sets` (configs/multiimage_cauldron.yaml) runs each of them (--datasets) into its own
+    folder, keeping items apart from the post-training store's images too.
+    """
     if args.limit is not None and args.limit < 1:
         raise SystemExit("--limit must be at least 1")
     cfg = api.grid_config(cfg)  # the grid's answer cap, so also its config hash
     settings = cfg["multiimage"]
     dedupe = api.load_config(ROOT / settings["dedupe_config"])["dedupe"]
     hashes = api.all_eval_hashes(cfg, ROOT / cfg["out_dir"] / settings["hash_cache"])
-    items = api.load_multiimage(cfg, hashes, dedupe)[: args.limit]
-    out_dir = ROOT / cfg["out_dir"] / ("multiimage_b1" if args.limit is None else "multiimage_sample_b1")
-    n_answers = len(items) * len(cfg["k_grid"]) * len(cfg["R_grid"])
-    print(f"config {api.config_hash(cfg)} | {len(items)} items, {n_answers} answers | {out_dir}")
-    vlm = api.load_model(cfg)
-    start = time.perf_counter()
-    generated = api.run_multiimage(vlm, items, cfg, out_dir)
-    wall = time.perf_counter() - start
-    print(f"this launch: {generated} answers generated | wall {wall:.1f} s"
-          + (f" | {wall / generated:.3f} s per answer" if generated else ""))
-    print(api.multiimage_table(out_dir, cfg).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+    base = "multiimage_b1" if args.limit is None else "multiimage_sample_b1"
+    if "sets" not in settings:
+        runs = [(cfg, base)]
+    else:
+        names = [n for n in args.datasets.split(",") if n] if args.datasets else list(settings["sets"])
+        unknown = [n for n in names if n not in settings["sets"]]
+        if unknown:
+            raise SystemExit(f"unknown datasets {unknown}; known: {list(settings['sets'])}")
+        hashes += api.post_store_hashes(ROOT / settings["post_store"])
+        common = {key: value for key, value in settings.items() if key != "sets"}
+        runs = [({**cfg, "multiimage": {**common, **settings["sets"][n]}}, f"{base}_{n}") for n in names]
+    vlm = None
+    for run_cfg, folder in runs:
+        items = api.load_multiimage(run_cfg, hashes, dedupe)[: args.limit]
+        out_dir = ROOT / cfg["out_dir"] / folder
+        n_answers = len(items) * len(cfg["k_grid"]) * len(cfg["R_grid"])
+        print(f"config {api.config_hash(cfg)} | {len(items)} items, {n_answers} answers | {out_dir}")
+        vlm = vlm or api.load_model(cfg)
+        start = time.perf_counter()
+        generated = api.run_multiimage(vlm, items, run_cfg, out_dir)
+        wall = time.perf_counter() - start
+        print(f"this launch: {generated} answers generated | wall {wall:.1f} s"
+              + (f" | {wall / generated:.3f} s per answer" if generated else ""))
+        print(api.multiimage_table(out_dir, run_cfg).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
 
 
 def cmd_loop_inspect(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
@@ -568,7 +600,7 @@ def cmd_upfront(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
     if args.extra:
         names, base = extra_names(cfg, args), api.extra_dir(cfg, ROOT, "extra", args.tag)
         vlm = api.load_model(cfg)
-        for name in names:
+        for name in built_names(cfg, names):
             items = api.load_extra_train(cfg, name, root=ROOT)[: args.limit]
             written = api.run_upfront(vlm, items, cfg, base / name / "upfront")
             print(f"{name}: {written} new of {len(items)} items | {base / name / 'upfront'}")
@@ -681,7 +713,7 @@ def main() -> None:
     parser.add_argument("--variant", help="train: a key of lora_variants (A, B)")
     parser.add_argument("--smoke", action="store_true", help="train: the cfg['smoke'] items, steps and eff_batch")
     parser.add_argument("--extra", action="store_true", help="upfront: the extra controller-training datasets")
-    parser.add_argument("--datasets", help="extra-splits, extra-grid, upfront --extra: comma-separated (default: all)")
+    parser.add_argument("--datasets", help="extra-splits, extra-grid, upfront --extra, multiimage sets: comma-separated (default: all)")
     parser.add_argument("--tag", help="extra-grid, cross-gpu-check: suffix of the run folder")
     parser.add_argument("--compare", nargs=2, metavar=("TAG_A", "TAG_B"), help="cross-gpu-check: compare two runs")
     parser.add_argument("--grid", help="loop-inspect: grid.parquet or an item list (.json); default: the committed list")

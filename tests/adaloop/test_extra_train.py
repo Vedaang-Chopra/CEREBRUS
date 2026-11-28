@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import pandas as pd
 import pyarrow as pa
+import pyarrow.parquet as pq
 import torch
 from PIL import Image
 
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from adaloop import api
 from adaloop.core.controller.synthetic import SYNTHETIC_PARAMS
+from adaloop.data.cauldron_rows import PARSERS, cauldron_turn
 from adaloop.data.extra_train_rows import KEEP, TRAIN_ROWS
 from adaloop.orchestration import grid
 from adaloop.orchestration.evaluate import result_row
@@ -63,7 +65,12 @@ def test_hash_is_the_grids() -> None:
         assert api.extra_dir(api.grid_config(cfg), ROOT, tag="a100").name == "extra_b8_padded_a100"
     finally:
         os.environ.pop("ADALOOP_SERVER") if before is None else os.environ.update(ADALOOP_SERVER=before)
-    assert list(cfg["extra_benchmarks"]["sets"]) == list(TRAIN_ROWS)
+    cauldron = [f"cauldron_{subset}" for subset in PARSERS if subset not in ("nlvr2", "multihiertt")]
+    assert list(cfg["extra_benchmarks"]["sets"]) == [*TRAIN_ROWS, *cauldron]
+    for name in cauldron:
+        bcfg = cfg["extra_benchmarks"]["sets"][name]
+        assert bcfg["repo"] == "HuggingFaceM4/the_cauldron" and bcfg["sizes"] == {"ctrl_train": 0, "dev": 32}
+        assert bcfg["files"][0].startswith(bcfg["cauldron"] + "/") and name == f"cauldron_{bcfg['cauldron']}"
     print("✓ PASS extra: config has the grid's hash; batch 8 padded")
 
 
@@ -172,6 +179,127 @@ def test_splits_and_loader() -> None:
     print("✓ PASS extra: splits image-disjoint, height and eval-overlap filters, loader (arrow shard)")
 
 
+def _parse(subset: str, user: str, reply: str):
+    """The (question, answers, grader, choices) of one turn, None if it is not usable."""
+    return PARSERS[subset](user, reply)
+
+
+def test_cauldron_parsers() -> None:
+    """Real turns of HuggingFaceM4/the_cauldron (dataset viewer), long texts shortened."""
+    user = "Question: Find x.\nChoices:\nA. 3\nB. 4\nC. 6\nD. 7\nAnswer with the letter."
+    question, answers, grader, choices = _parse("intergps", user, "Answer: B")
+    assert answers == ("B", "4") and choices == ["3", "4", "6", "7"] and grader == "mc"
+    assert "\nD. 7\nAnswer with the option's letter" in question and "Answer with the letter." not in question
+    assert api.grade("mc", "B", list(answers), choices) == api.grade("mc", "4", list(answers), choices) == 1.0
+    assert api.grade("mc", "C", list(answers), choices) == 0.0
+    assert _parse("tqa", "Question: q\nChoices:\nA. 6.\nB. 4.\nAnswer with the letter.", "Answer: B")[1] == ("B", "4.")
+    user = ("Where does this man eat pizza?\nPick the right solution, then justify: 'Answer: answer\nRationale: "
+            "rationale.'\nOptions: Office, cafe, motel, outside.")
+    question, answers, grader, choices = _parse("aokvqa", user, "Answer: office.\nRationale: The man is at a desk.")
+    assert answers == ("A", "Office") and "Rationale" not in question and "\nD. outside\n" in question
+    user = "What is the man by the bags awaiting?\nSelect one.\nOptions: Skateboarder, train, delivery, cab."
+    assert _parse("aokvqa", user, "Cab.")[1] == ("D", "cab")
+    assert _parse("raven", "Which figure should complete the logical sequence?", "A")[1:3] == (("A",), "mc")
+    assert _parse("raven", "Is it accurate? Yes or No?", "No.") is None  # the two-image variant
+    assert _parse("figureqa", "Is Coral the maximum?\nAnswer yes or no.", "Yes.")[1:3] == (("yes",), "yesno")
+    assert api.grade("yesno", "No, it is not.", ["no"]) == 1.0
+    assert _parse("clevr_math", "Subtract all balls. How many objects are left?\nBe succinct.", "4.")[1] == ("4",)
+    reply = "So the perimeter is $15 + 7 + 15 + 13 = 50$. Therefore the final answer is 50."
+    assert _parse("geomverse", "compute the perimeter", reply)[1:3] == (("50",), "clean_num")
+    asked = "A magazine editor looked at her sales figures. How many more copies were sold in February than in November?"
+    solved = "Find the numbers in the table.\nFebruary: 5,211\nNovember: 3,874\n1,337 more copies were sold."
+    assert _parse("tabmwp", asked, solved)[1] == ("1,337",)
+    asked = "The members tallied the plants. How many gardens have at least 47 plants?"
+    assert _parse("tabmwp", asked, "You counted 13 leaves.\n13 gardens have at least 47 plants.")[1] == ("13",)
+    assert _parse("tabmwp", asked, "Count the leaves in stem 4.") is None
+    assert _parse("tabmwp", "Does he have enough?", "$1,044 is less than $1,082.") is None
+    assert _parse("finqa", "text\nWhat is the rate?", "\nComputations: (2.34% - 2.05%)\nAnswer: 0.0029.")[1] == ("0.0029",)
+    assert _parse("finqa", "q", "\nComputations: (a > b)\nAnswer: yes.")[1] == ("yes",)
+    assert _parse("tat_qa", "q", "(39,506-37,792)/37,792 \nAnswer: 4.54.")[1] == ("4.54",)
+    assert _parse("tat_qa", "q", "$14,762, $23,713.") is None and _parse("tat_qa", "q", "11,780, 24,574.") is None
+    assert _parse("tat_qa", "q", "16,284.")[1] == ("16,284",)
+    assert _parse("hitab", "q", "Shakhter karagandy.")[1] == ("Shakhter karagandy",)
+    assert _parse("robut_wtq", "Parse it?", "{'header': ['#', 'Player'], 'rows': []}") is None
+    assert _parse("mapqa", "q", "New Jersey, Ohio, Wisconsin.") is None and _parse("mapqa", "q", "N/A.") is None
+    assert _parse("mapqa", "q", "24.4%-24.8%.")[1:3] == (("24.4%-24.8%",), "exact")
+    assert _parse("multihiertt", "q (in million)", "\nComputations: ((10881 + 8729) / 2)\nAnswer: 9805.0.")[1] == ("9805.0",)
+    assert _parse("screen2words", "Describe it.", "Settings page of an app.")[2] == "judge"
+
+    # one turn per row, seeded; TAT-QA's later turns get turn 1's page text; HiTab keeps turn 1
+    texts = [{"user": "Page text.\nMore text.\nWhat is listed?", "assistant": "Rate of inflation, rate of salaries."},
+             {"user": "How much is the 2019 rate?\nAnswer scale should be: percent.", "assistant": "2.9."}]
+    number, (question, answers, _, _) = cauldron_turn("tat_qa", texts, 0, 42)
+    assert number == 1 and question.startswith("Page text.\nMore text.\nHow much is the 2019") and answers == ("2.9",)
+    assert "What is listed?" not in question
+    many = [{"user": f"q{n}\nAnswer yes or no.", "assistant": "Yes."} for n in range(12)]
+    picks = {cauldron_turn("figureqa", many, index, 42)[0] for index in range(50)}
+    assert len(picks) > 3 and cauldron_turn("figureqa", many, 7, 42) == cauldron_turn("figureqa", many, 7, 42)
+    assert cauldron_turn("hitab", [{"user": "q", "assistant": "a, b."}, {"user": "r", "assistant": "8."}], 0, 42) is None
+    print("✓ PASS extra: Cauldron turn parsers and the seeded turn choice")
+
+
+def test_clean_num() -> None:
+    def right(pred: str, gold: str) -> bool:
+        return api.grade("clean_num", pred, [gold]) == 1.0
+
+    for pred, gold in (("16284", "16,284"), ("16,284 thousand", "16,284"), ("$1.26", "1.26"), ("1.26 dollars", "1.26"),
+                       ("$895", "$895"), ("13 gardens", "13"), ("9805", "9805.0"), ("51", "51.0"), ("-$27", "-27"),
+                       ("(27)", "-27"), ("0.29%", "0.0029"), ("4.54%", "4.54"), ("93.5%", "93.5"), ("-5.3%", "-0.05315"),
+                       ("31%", "0.30983"), ("three", "3"), ("about 42", "42"), ("Yes.", "yes"),
+                       ("Wolfe Tones", "Wolfe Tones"), ("1,337.", "1,337"), ("59.6", "59.60")):
+        assert right(pred, gold), (pred, gold)
+    for pred, gold in (("12400", "12,467"), ("16", "16.29"), ("0.0", "0.02"), ("2.9", "0.029"), ("-27", "27"),
+                       ("2011-12", "2011"), ("1 and 2", "1"), ("no", "yes"), ("10", "10 downing street"),
+                       ("many", "3"), ("", "3")):
+        assert not right(pred, gold), (pred, gold)
+    # the older numeric graders are as they were
+    assert api.grade("relaxed", "$100", ["100"]) == 0.0 and api.grade("exact_num", "13 gardens", ["13"]) == 0.0
+    print("✓ PASS extra: clean_num (currency, units, %, thousands, rounding)")
+
+
+def test_cauldron_splits_and_loader() -> None:
+    struct = pa.list_(pa.struct([("bytes", pa.binary()), ("path", pa.string())]))
+    turns = pa.list_(pa.struct([("user", pa.string()), ("assistant", pa.string()), ("source", pa.string())]))
+    n = 12  # rows 0..9 one image each, 10 has two, 11 repeats the image of row 2
+    images = [[{"bytes": _png(i), "path": None}] for i in range(10)]
+    images += [images[0] + images[1], images[2]]
+    texts = [[{"user": f"q{i}\nAnswer yes or no.", "assistant": "Yes.", "source": "s"}] for i in range(n)]
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        (tmp / "repo").mkdir()
+        pq.write_table(pa.table({"images": pa.array(images, struct), "texts": pa.array(texts, turns)}),
+                       tmp / "repo" / "a.parquet")
+        cfg = {"splits": {"seed": 42}, "extra_benchmarks": {
+            "sizes": {"ctrl_train": 0, "dev": 6}, "image_fracs": {"ctrl_train": 0.0, "dev": 1.0},
+            "sets": {"cauldron_vsr": {"repo": str(tmp / "repo"), "files": ["a.parquet"], "source_split": "train",
+                                      "cauldron": "vsr", "manifest": "m.json"}}}}
+        hashes = [tuple(fn(Image.open(io.BytesIO(_png(i))).convert("RGB")) for fn in (api.phash, api.dhash))
+                  for i in (0, 1)]
+        dedupe = {"phash_max": 0, "dhash_max": 0}
+        _raises(lambda: api.build_extra_train_splits(cfg, "cauldron_vsr", hashes[:1], dedupe, tmp), "post_hashes")
+        manifest = api.build_extra_train_splits(cfg, "cauldron_vsr", hashes[:1], dedupe, tmp, post_hashes=hashes[1:])
+        ids = manifest["splits"]["dev"]
+        assert len(ids) == 6 and manifest["splits"]["ctrl_train"] == [] and not {"0", "1", "10"} & set(ids)
+        assert len(manifest["images"]["dev"]) == 6 and manifest["n_post_images"] == 1
+        items = api.load_extra_train(cfg, "cauldron_vsr", root=tmp)
+        assert [item.item_id for item in items] == ids and {item.split for item in items} == {"dev"}
+        assert items[0].question == f"q{ids[0]}\nAnswer yes or no." and items[0].answers == ("yes",)
+        assert items[0].meta == {"grader": "yesno", "choices": None} and items[0].benchmark == "cauldron_vsr"
+        cfg["extra_benchmarks"]["sizes"]["dev"] = 20
+        cfg["extra_benchmarks"]["sets"]["cauldron_vsr"]["manifest"] = "few.json"
+        assert api.build_extra_train_splits(cfg, "cauldron_vsr", [], dedupe, tmp, post_hashes=[]) is None
+        assert not (tmp / "few.json").exists()
+        _raises(lambda: api.post_store_hashes(tmp / "nowhere"), "no post-training candidate store")
+
+        multi = {"splits": {"seed": 42}, "multiimage": {
+            "cauldron": "vsr", "repo": str(tmp / "repo"), "files": ["a.parquet"], "n_items": 1, "min_images": 2,
+            "max_images": 2}}
+        item, = api.load_multiimage(multi, [], dedupe)
+        assert item.item_id == "10" and len(item.meta["images"]) == 2 and item.meta["grader"] == "yesno"
+        _raises(lambda: api.load_multiimage(multi, hashes[1:], dedupe), "only 0 of 1")
+    print("✓ PASS extra: Cauldron splits (one image per item, eval and post-training exclusions) and loaders")
+
+
 def _stub_cells(shift: float):
     """`run_items_cells` without a model: answers "yes"; `shift` moves h_last, as another GPU would."""
     def run(vlm, items, cfg):
@@ -278,6 +406,9 @@ if __name__ == "__main__":
     test_hash_is_the_grids()
     test_rows()
     test_splits_and_loader()
+    test_cauldron_parsers()
+    test_clean_num()
+    test_cauldron_splits_and_loader()
     test_run_folder_and_check()
     test_cross_gpu_compare()
     test_default_rows_unchanged()

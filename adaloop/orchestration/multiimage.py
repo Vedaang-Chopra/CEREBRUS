@@ -129,7 +129,7 @@ def _row(item: Item, cfg: dict, k: float, R: int, gen, infos: list[dict], params
     row = {
         "benchmark": item.benchmark, "item_id": item.item_id, "question_type": item.question_type, "k": k, "R": R,
         "selector": cfg["compressor"], "pred": pred, "answers": list(item.answers), "choices": item.meta["choices"],
-        "correct": extra_scorers.grade("mc", pred, list(item.answers), item.meta["choices"]),
+        "correct": extra_scorers.grade(item.meta.get("grader", "mc"), pred, list(item.answers), item.meta["choices"]),
         "n_images": len(infos), "n_vis": [info["n_vis"] for info in infos],
         "n_vis_full": [info["n_vis_full"] for info in infos], "grid_hw": grids,
         "markers_matched": item_prompt(item, cfg).count("<image>") == len(infos),

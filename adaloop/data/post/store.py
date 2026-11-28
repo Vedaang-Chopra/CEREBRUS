@@ -62,6 +62,17 @@ def load_post_data(folder: str | Path, columns: list[str] | None = None, ids: li
     return pa.concat_tables(tables)
 
 
+def post_store_hashes(folder: str | Path) -> list[tuple[int, int]]:
+    """(pHash, dHash) of every image of the store, from its finished shards."""
+    if not shard_paths(folder):
+        raise ValueError(f"no post-training candidate store at {folder} (needs state/*.json and shards/*.parquet): copy "
+                         "it from the server that built it, build it with `python scripts/build_post_data.py`, or set "
+                         "`post_store` in the config")
+    rows = load_post_data(folder, ["phash", "dhash"]).to_pylist()
+    print(f"post-training store {folder}: {len(rows)} image hashes of {len(load_states(folder))} sources")
+    return [(int(row["phash"], 16), int(row["dhash"], 16)) for row in rows]
+
+
 def assign_splits(folder: Path, val_per_bucket: dict[str, int], seed: int) -> dict[str, int]:
     """Mark a seeded sample of each bucket as val (all others train). Images are unique in the store (dedupe), so
     the two splits share none. Shards are rewritten one at a time."""

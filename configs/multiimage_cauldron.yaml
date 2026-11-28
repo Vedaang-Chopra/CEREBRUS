@@ -1,0 +1,22 @@
+# Cauldron subsets with several images, on the multi-image probe path (`scripts/mvp.py multiimage --config
+# configs/multiimage_cauldron.yaml`): all k_grid x R_grid cells, batch 1, one turn, k per image. No controller features.
+# `multiimage` is not hashed. One folder per set: <out_dir>/multiimage_b1_<set> (--limit: multiimage_sample_b1_<set>).
+extends: mvp.yaml
+multiimage:
+  n_items: 32
+  dedupe_config: configs/post_training_data.yaml  # its `dedupe` distances
+  hash_cache: eval_image_hashes.json  # shared with extra-splits
+  post_store: execution_results/post_training_data  # as in extra_datasets.yaml
+  sets:
+    nlvr2:
+      cauldron: nlvr2
+      repo: HuggingFaceM4/the_cauldron
+      files: [nlvr2/train-00008-of-00017-dd3687eb594bdb3f.parquet]
+      min_images: 2
+      max_images: 2
+    multihiertt:  # page-split tables of 3-7 images; at most 4 are taken (memory)
+      cauldron: multihiertt
+      repo: HuggingFaceM4/the_cauldron
+      files: [multihiertt/train-00000-of-00003-0cf7320957f05a3a.parquet]
+      min_images: 3
+      max_images: 4

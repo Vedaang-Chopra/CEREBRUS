@@ -99,7 +99,7 @@ from adaloop.orchestration.extra_grid import extra_dir, extra_rerun_items, run_f
 from adaloop.data.gqa import build_gqa_splits, load_gqa
 from adaloop.data.post.eval_hashes import all_eval_hashes
 from adaloop.data.post.images import dhash, near_eval, phash
-from adaloop.data.post.store import load_post_data
+from adaloop.data.post.store import load_post_data, post_store_hashes
 from adaloop.data.splits import load_manifest, make_splits
 from adaloop.data.textvqa import build_textvqa_splits, load_textvqa
 from adaloop.orchestration.analysis import batch_regime_table, cell_table, headroom_table, load_grid, noise_rate
@@ -359,6 +359,7 @@ __all__ = [
     "build_post_data",
     "dhash",
     "load_post_data",
+    "post_store_hashes",
     "near_eval",
     "phash",
     "post_data_dir",

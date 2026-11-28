@@ -8,6 +8,7 @@ from pathlib import Path
 import datasets
 from huggingface_hub import hf_hub_download
 
+from adaloop.data.cauldron import build_cauldron_splits, load_cauldron
 from adaloop.data.extra import _decode, _image_id, _raw, _source
 from adaloop.data.extra_train_rows import IMAGE_COLUMNS, KEEP, TRAIN_ROWS
 from adaloop.data.post.images import dhash, near_eval, phash
@@ -33,13 +34,18 @@ def _split_cfg(cfg: dict, name: str) -> dict:
 
 
 def build_extra_train_splits(cfg: dict, name: str, eval_hashes: list[tuple[int, int]], dedupe: dict,
-                             root: str | Path = ".") -> dict:
+                             root: str | Path = ".", post_hashes: list[tuple[int, int]] | None = None) -> dict | None:
     """Create the manifest of one dataset if missing (else check its sizes); return it.
 
-    `eval_hashes` are (pHash, dHash) of the eval images, `dedupe` the two distance limits.
+    `eval_hashes` are (pHash, dHash) of the eval images, `dedupe` the two distance limits. Cauldron sets also need
+    `post_hashes` (the post-training store's images) and give None when too few items survive.
     """
     bcfg = cfg["extra_benchmarks"]["sets"][name]
     path, split_cfg = Path(root) / bcfg["manifest"], _split_cfg(cfg, name)
+    if "cauldron" in bcfg:
+        if post_hashes is None:
+            raise ValueError(f"{name}: needs `post_hashes` (api.post_store_hashes)")
+        return build_cauldron_splits(name, path, bcfg, split_cfg, eval_hashes, post_hashes, dedupe)
     if path.exists():
         manifest = load_manifest(path)
         check_sizes(manifest, split_cfg["sizes"], path)
@@ -90,8 +96,10 @@ def load_extra_train(cfg: dict, name: str, limit: int | None = None, root: str |
     path = Path(root) / bcfg["manifest"]
     if not path.exists():
         raise ValueError(f"no split manifest {path}: run `python scripts/mvp.py extra-splits --datasets {name}`")
-    manifest = load_manifest(path)
     split_cfg = _split_cfg(cfg, name)
+    if "cauldron" in bcfg:
+        return load_cauldron(name, path, bcfg, split_cfg, limit)
+    manifest = load_manifest(path)
     check_sizes(manifest, split_cfg["sizes"], path)
     wanted = [(split, item_id) for split in split_cfg["sizes"] for item_id in manifest["splits"][split]][:limit]
     column = IMAGE_COLUMNS.get(name, "image")

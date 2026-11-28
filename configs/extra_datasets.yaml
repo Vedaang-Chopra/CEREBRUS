@@ -9,6 +9,9 @@ extra_benchmarks:
   n_rerun: 64  # items per dataset run a second time at every cell (noise)
   dedupe_config: configs/post_training_data.yaml  # its `dedupe` distances
   hash_cache: eval_image_hashes.json  # all GQA + TextVQA image hashes, under out_dir (shared with the probe)
+  # Cauldron sets only: items are also kept `dedupe`-distance away from this post-training candidate store
+  # (state/*.json + shards/*.parquet; relative to the repo root or absolute). extra-splits stops without it.
+  post_store: execution_results/post_training_data
   cross_gpu: {n_per_benchmark: 64}  # GQA + TextVQA dev items run on both GPU types
   sets:
     visionthink:  # one arrow shard of 21 (about 1700 rows, mixed sources); open-ended answers, graded by the LLM judge
@@ -98,3 +101,100 @@ extra_benchmarks:
       sizes: *variety_sizes
       image_fracs: *variety_fracs
       manifest: configs/splits/extra_babyvision.json
+    # Cauldron variety pack (HF HuggingFaceM4/the_cauldron, one shard per subset, read without a converted copy): dev
+    # only, one turn per image; parsers and graders in adaloop/data/cauldron_rows.py. screen2words is judge-only: not
+    # for training until the judge passes. nlvr2 / multihiertt have several images: configs/multiimage_cauldron.yaml.
+    cauldron_raven:
+      <<: &cauldron
+        repo: HuggingFaceM4/the_cauldron
+        source_split: train
+        sizes: *variety_sizes
+        image_fracs: *variety_fracs
+      cauldron: raven
+      files: [raven/train-00002-of-00004-dea3841a2a6c3c4e.parquet]
+      manifest: configs/splits/extra_cauldron_raven.json
+    cauldron_geomverse:
+      <<: *cauldron
+      cauldron: geomverse
+      files: [geomverse/train-00000-of-00002-fcecd4445b8c8d8d.parquet]
+      manifest: configs/splits/extra_cauldron_geomverse.json
+    cauldron_intergps:
+      <<: *cauldron
+      cauldron: intergps
+      files: [intergps/train-00000-of-00001-d12182a583de4589.parquet]
+      manifest: configs/splits/extra_cauldron_intergps.json
+    cauldron_clevr_math:
+      <<: *cauldron
+      cauldron: clevr_math
+      files: [clevr_math/train-00000-of-00027-5bb24e59a5cc6e6c.parquet]
+      manifest: configs/splits/extra_cauldron_clevr_math.json
+    cauldron_tabmwp:
+      <<: *cauldron
+      cauldron: tabmwp
+      files: [tabmwp/train-00000-of-00001-ccaf44f233e95ff7.parquet]
+      manifest: configs/splits/extra_cauldron_tabmwp.json
+    cauldron_iconqa:
+      <<: *cauldron
+      cauldron: iconqa
+      files: [iconqa/train-00000-of-00001-8baf7c30f0aee20a.parquet]
+      manifest: configs/splits/extra_cauldron_iconqa.json
+    cauldron_finqa:
+      <<: *cauldron
+      cauldron: finqa
+      files: [finqa/train-00000-of-00001-4eb0e3dd12354fba.parquet]
+      manifest: configs/splits/extra_cauldron_finqa.json
+    cauldron_tat_qa:
+      <<: *cauldron
+      cauldron: tat_qa
+      files: [tat_qa/train-00000-of-00001-af106c1f4db5a01b.parquet]
+      manifest: configs/splits/extra_cauldron_tat_qa.json
+    cauldron_hitab:
+      <<: *cauldron
+      cauldron: hitab
+      files: [hitab/train-00000-of-00001-4a56b275930f6693.parquet]
+      manifest: configs/splits/extra_cauldron_hitab.json
+    cauldron_robut_wtq:
+      <<: *cauldron
+      cauldron: robut_wtq
+      files: [robut_wtq/train-00005-of-00009-ba72315d63f2eba6.parquet]
+      manifest: configs/splits/extra_cauldron_robut_wtq.json
+    cauldron_ai2d:
+      <<: *cauldron
+      cauldron: ai2d
+      files: [ai2d/train-00000-of-00001-2ce340398c113b79.parquet]
+      manifest: configs/splits/extra_cauldron_ai2d.json
+    cauldron_tqa:
+      <<: *cauldron
+      cauldron: tqa
+      files: [tqa/train-00000-of-00001-c15be8aed9c93862.parquet]
+      manifest: configs/splits/extra_cauldron_tqa.json
+    cauldron_scienceqa:
+      <<: *cauldron
+      cauldron: scienceqa
+      files: [scienceqa/train-00000-of-00001-c411546b9bc4df22.parquet]
+      manifest: configs/splits/extra_cauldron_scienceqa.json
+    cauldron_figureqa:
+      <<: *cauldron
+      cauldron: figureqa
+      files: [figureqa/train-00001-of-00004-bf6a8786b896ff3f.parquet]
+      manifest: configs/splits/extra_cauldron_figureqa.json
+    cauldron_mapqa:
+      <<: *cauldron
+      cauldron: mapqa
+      files: [mapqa/train-00000-of-00007-b683f95669420267.parquet]
+      manifest: configs/splits/extra_cauldron_mapqa.json
+    cauldron_vsr:
+      <<: *cauldron
+      cauldron: vsr
+      files: [vsr/train-00000-of-00001-b56e9224d46b0ed3.parquet]
+      manifest: configs/splits/extra_cauldron_vsr.json
+    cauldron_aokvqa:
+      <<: *cauldron
+      cauldron: aokvqa
+      files: [aokvqa/train-00000-of-00002-88e828b9a932c295.parquet]
+      manifest: configs/splits/extra_cauldron_aokvqa.json
+    cauldron_screen2words:
+      <<: *cauldron
+      cauldron: screen2words
+      files: [screen2words/train-00001-of-00004-2a86601295ed79a1.parquet]
+      manifest: configs/splits/extra_cauldron_screen2words.json
