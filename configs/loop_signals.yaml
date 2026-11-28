@@ -1,0 +1,15 @@
+# nb14: can the pass state tell whether to stop or loop again? Saved grid features only, CPU, no model.
+# Read next to mvp.yaml (not part of the grid's config hash).
+folder: grid_b8_padded     # under mvp.yaml's out_dir: a grid folder with grid.parquet and features/
+variant: base
+k: 1.0                     # keep fraction studied
+splits: {fit: ctrl_train, eval: dev}  # test is refused
+probe:
+  passes: [1, 2, 3]
+  c_wide: 0.01             # inverse L2 strength for inputs wider than wide_above
+  c_narrow: 1.0
+  wide_above: 100
+  max_iter: 3000
+n_trajectories: 10         # items drawn as lines in the embedding view
+top_dims: 20               # dimensions listed in the per-dimension views
+seed: 0

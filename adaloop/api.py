@@ -561,3 +561,40 @@ __all__ = [
     "main_only_rows",
     "extra_dev_table",
 ]
+
+# nb14: stop-or-loop signals from the saved pass states
+from adaloop.core.plots.loop_dims import plot_changing_dims, plot_right_wrong_diff, plot_state_values
+from adaloop.core.plots.loop_passes import plot_pass_distributions, plot_pass_embedding
+from adaloop.core.signals.patterns import PATTERNS, loop_pattern_labels, pattern_table, stop_rule_table
+from adaloop.core.signals.probe import probe_table
+from adaloop.core.signals.states import (
+    difference_summary,
+    pass_feature_table,
+    pca_points,
+    right_wrong_difference,
+    state_dim_change,
+    trajectory_items,
+    umap_points,
+)
+from adaloop.orchestration.loop_signals import load_loop_signals
+
+__all__ += [
+    "PATTERNS",
+    "difference_summary",
+    "load_loop_signals",
+    "loop_pattern_labels",
+    "pass_feature_table",
+    "pattern_table",
+    "pca_points",
+    "plot_changing_dims",
+    "plot_pass_distributions",
+    "plot_pass_embedding",
+    "plot_right_wrong_diff",
+    "plot_state_values",
+    "probe_table",
+    "right_wrong_difference",
+    "state_dim_change",
+    "stop_rule_table",
+    "trajectory_items",
+    "umap_points",
+]
