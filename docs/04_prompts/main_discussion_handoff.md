@@ -1,5 +1,8 @@
 # Handoff — main-discussion (supervisor) session, Nov 27, 2026 (~22:45 EST)
 
+> **Superseded Nov 28:** work now runs in three sessions (main-discussion on Sonnet, supervisor on Opus,
+> implementation via Hermes). Use `docs/04_prompts/handoff_three_sessions.md`. This file is history.
+
 Paste the block below into a new Claude Code session in this repo. Name the session `main-discussion`.
 (The Nov 26 version of this file, about the post-training design, is in git history; that design now waits until
 after Dec 3: `docs/notes/s8_design.md`, `post_training_data.md`, `post_training_open_questions.md`.)

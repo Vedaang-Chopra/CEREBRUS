@@ -31,6 +31,7 @@
 | `03_encoder/qafe_spec.md` | Encoder idea, evidence, hypotheses, D1–D6 decisions; after Dec 3; Phase 4c training signal | Phase 7 |
 | `03_encoder/qafe_build_spec.md` | Encoder build spec: modules, interfaces, trainers, tests; after Dec 3 | Phase 7 |
 | **04_prompts/** | | |
+| `04_prompts/handoff_three_sessions.md` | **Current session setup:** main-discussion (Sonnet) → supervisor (Opus) → implementation (Hermes); paste blocks, message formats, state | Starting any session |
 | `04_prompts/session_starters.md` | Copy-paste prompts for design sessions (execution, encoder, loop, safety) | Starting a chat session |
 | `04_prompts/vision_encoder_session.md` | Full prompt for the encoder literature session | Encoder design session |
 | **Other** | | |
