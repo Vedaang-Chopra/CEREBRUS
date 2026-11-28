@@ -27,6 +27,10 @@ AMOUNT = re.compile(r"(?:(?:about|approximately|approx\.|~|≈)\s*)?([-+]?(?:\d+
 ACCOUNTING = re.compile(r"\((\d+(?:\.\d+)?%?)\)")  # "(123)" is -123 in financial tables
 CURRENCY = str.maketrans({"$": None, "€": None, "£": None, "¥": None, "₹": None, "−": "-"})
 ROUNDING_LIMIT = 0.01  # `clean_num`: a rounded prediction must still be within 1% of the gold number
+# `relaxed_clean`: "1 198.22" is one number only in full groups of three; "25 1782" is not
+SPACED_THOUSANDS = re.compile(r"[-+]?\d{1,3}(?: \d{3})+(?!\d| \d)(?:\.\d+)?")
+QUANTITY = re.compile(r"([-+]?(?:\d+(?:\.\d+)?|\.\d+))\s*%?((?:\s*[A-Za-z][A-Za-z./]*){0,4})")  # number, unit words
+SCALE_WORDS = {"thousand": 3, "k": 3, "million": 6, "mn": 6, "billion": 9, "bn": 9, "trillion": 12}
 
 
 def score_mc(prediction: str | None, answers: Sequence[str]) -> float:
@@ -141,6 +145,48 @@ def _clean_num(prediction: str, answers: Sequence[str]) -> float:
     return 0.0
 
 
+def _quantity(text: str) -> tuple[float, set[int], bool] | None:
+    """(number as written, its scale words, has other unit words) of "$1 198.22 million"; None if it is not one number."""
+    text = THOUSANDS.sub("", text.translate(CURRENCY).strip())
+    spaced = SPACED_THOUSANDS.match(text)
+    if spaced:
+        text = spaced.group().replace(" ", "") + text[spaced.end():]
+    found = QUANTITY.fullmatch(text)
+    if not found:
+        return None
+    words = [word.strip(".").lower() for word in found.group(2).split()]
+    scales = {SCALE_WORDS[word] for word in words if word in SCALE_WORDS}
+    return float(found.group(1)), scales, any(word not in SCALE_WORDS for word in words)
+
+
+def _unwrapped(text: str) -> str:
+    """"[United Kingdom, Cape Verde]." -> "united kingdom, cape verde"."""
+    text = text.strip().rstrip(".")
+    if text.startswith("[") and text.endswith("]"):
+        text = text[1:-1]
+    return " ".join(text.replace("'", "").lower().split())
+
+
+def _relaxed_clean(prediction: str, answers: Sequence[str]) -> float:
+    """`relaxed`, and for what it rejects the same 5% rule after removing format: unit words, currency signs, %,
+    thousands separators (commas or spaces) and the brackets of a list gold.
+
+    Numbers are compared as written and never rescaled: "456.4 billion" matches the gold "456.4" (the chart's unit),
+    but two different scale words never match. A gold answer with other words ("5 star") is compared as text.
+    """
+    for answer in answers:
+        if score_chartqa(prediction, (answer,)):
+            return 1.0
+        gold, pred = _quantity(answer.strip().rstrip(".")), _quantity(prediction.strip().rstrip("."))
+        if gold is None or gold[2]:
+            if _unwrapped(prediction) == _unwrapped(answer):
+                return 1.0
+        elif pred is not None and not (gold[1] and pred[1] and gold[1] != pred[1]):
+            if abs(pred[0] - gold[0]) <= CHARTQA_TOLERANCE * abs(gold[0]):  # gold 0: only 0
+                return 1.0
+    return 0.0
+
+
 def _edit_distance(a: str, b: str) -> int:
     """Levenshtein distance."""
     previous = list(range(len(b) + 1))
@@ -247,14 +293,15 @@ GRADERS = {
     "exact_num": _exact_num,
     "clean_num": _clean_num,
     "relaxed": lambda prediction, answers: max(score_chartqa(prediction, (answer,)) for answer in answers),
+    "relaxed_clean": _relaxed_clean,
     "anls": lambda prediction, answers: float(anls(prediction, answers) >= ANLS_THRESHOLD),
     "yesno": _yesno,
 }
 
 
 def grade(grader: str, pred: str | None, answers: list[str], choices: list[str] | None = None) -> float | None:
-    """1.0 / 0.0 of one prediction under `grader` (exact, exact_num, clean_num, relaxed, anls, mc, yesno, ocr,
-    ocr_math, point); a missing or blank prediction is 0.0. "judge" gives None: the LLM judge fills it later (`scripts/mvp.py judge`)."""
+    """1.0 / 0.0 of one prediction under `grader` (exact, exact_num, clean_num, relaxed, relaxed_clean, anls, mc, yesno,
+    ocr, ocr_math, point); a missing or blank prediction is 0.0. "judge" gives None: the LLM judge fills it later (`scripts/mvp.py judge`)."""
     if grader == "judge":
         return None
     if grader != "mc" and grader not in GRADERS:

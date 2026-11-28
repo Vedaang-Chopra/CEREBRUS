@@ -14,6 +14,7 @@
   python scripts/mvp.py probe --limit 8         # sample: 8 items per dataset into probe_sample_b8
   python scripts/mvp.py probe --shard 0/1       # the probe into probe_b8, resumable; prints the report when complete
   python scripts/mvp.py probe-report            # the report again, from probe_b8/grid.parquet (CPU)
+  python scripts/mvp.py regrade --dir <folder>  # grid_regraded.parquet: ChartQA format-cleaned score beside `correct` (CPU)
   python scripts/mvp.py extra-splits [--datasets a,b]   # controller-training data (configs/extra_datasets.yaml); no GPU
   python scripts/mvp.py extra-grid [--datasets a,b] [--limit N | --dev N] [--tag NAME]   # 15 cells per dataset, resumable
   python scripts/mvp.py upfront --extra [--datasets a,b] [--limit N] [--tag NAME]   # their upfront features
@@ -372,6 +373,23 @@ def cmd_grid_merge(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
     print(f"merged {len(table)} rows -> {folder / 'grid.parquet'} (completeness: scripts/check_run.py)")
 
 
+def cmd_regrade(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
+    """grid_regraded.parquet next to --dir's rows: `correct` unchanged, new `correct_clean`. CPU only."""
+    if not args.dir:
+        raise SystemExit("regrade needs --dir, a run folder with grid.parquet or grid_partial.parquet")
+    import pandas as pd
+
+    folder = ROOT / args.dir
+    found = [folder / name for name in ("grid.parquet", "grid_partial.parquet") if (folder / name).exists()]
+    if not found:
+        raise SystemExit(f"no grid.parquet or grid_partial.parquet in {folder}")
+    table = api.add_correct_clean(pd.read_parquet(found[0]))
+    table.to_parquet(folder / "grid_regraded.parquet", index=False)
+    main_run = table[table.rerun_id == 0]
+    print(main_run.groupby(["benchmark", "k", "R"])[["correct", "correct_clean"]].mean().round(4).to_string())
+    print(f"{len(table)} rows of {found[0].name} -> {folder / 'grid_regraded.parquet'}")
+
+
 def merge_folder(api: ModuleType, vlm, cfg: dict, folder: Path, n_rows: int | None) -> None:
     """grid_partial.parquet always, grid.parquet once all `n_rows` rows are there (None: a part run, never)."""
     params = api.cost_params(vlm.model)
@@ -671,7 +689,7 @@ def cmd_judge_validate(api: ModuleType, cfg: dict, args: argparse.Namespace) -> 
 
 def select_gpus(cfg: dict, args: argparse.Namespace) -> None:
     """Pick the GPU group for the command; for `full`, also turn args.shard into (i, n)."""
-    if args.command == "grid-merge":
+    if args.command in ("grid-merge", "regrade"):
         os.environ["CUDA_VISIBLE_DEVICES"] = ""  # never takes a GPU, also next to a running job
     if args.command in ("full", "grid", "probe", "teacher"):
         # `full` has its own, larger list: notebooks stay on `gpu_groups`
@@ -700,7 +718,8 @@ def main() -> None:
     parser.add_argument("command", choices=["smoke", "splits", "eval", "full", "grid", "grid-check", "pareto", "upfront",
                                             "teacher", "train", "probe-splits", "probe", "probe-report",
                                             "multiturn", "multiturn-report", "multiimage", "judge", "judge-validate",
-                                            "extra-splits", "extra-grid", "cross-gpu-check", "grid-merge", "loop-inspect"])
+                                            "extra-splits", "extra-grid", "cross-gpu-check", "grid-merge", "loop-inspect",
+                                            "regrade"])
     parser.add_argument("--config", default=None, help="default: per command (full, teacher, train have their own)")
     parser.add_argument("--benchmark", default="gqa", choices=BENCHMARKS)
     parser.add_argument("--split", default="dev")
@@ -712,7 +731,7 @@ def main() -> None:
     parser.add_argument("--only", choices=BENCHMARKS, help="pareto: one benchmark (two processes may share the GPU)")
     parser.add_argument("--skip-latency", action="store_true", help="pareto: no batch-1 latency pass")
     parser.add_argument("--shard", default="0/1", help="full, grid, probe, teacher: i/n, 0-based i, one GPU group per shard")
-    parser.add_argument("--dir", help="judge, grid-merge: a folder of result files, relative to the repo root")
+    parser.add_argument("--dir", help="judge, grid-merge, regrade: a folder of result files, relative to the repo root")
     parser.add_argument("--variant", help="train: a key of lora_variants (A, B)")
     parser.add_argument("--smoke", action="store_true", help="train: the cfg['smoke'] items, steps and eff_batch")
     parser.add_argument("--extra", action="store_true", help="upfront: the extra controller-training datasets")
@@ -745,7 +764,7 @@ def main() -> None:
      "judge": cmd_judge, "judge-validate": cmd_judge_validate,
      "extra-splits": cmd_extra_splits, "extra-grid": cmd_extra_grid,
      "cross-gpu-check": cmd_cross_gpu_check, "grid-merge": cmd_grid_merge,
-     "loop-inspect": cmd_loop_inspect}[args.command](api, cfg, args)
+     "loop-inspect": cmd_loop_inspect, "regrade": cmd_regrade}[args.command](api, cfg, args)
 
 
 if __name__ == "__main__":

@@ -39,6 +39,7 @@ from adaloop.core.eval.bootstrap import holm_adjust, paired_bootstrap_ci, paired
 from adaloop.core.eval.extra_scorers import grade
 from adaloop.core.eval.extract import extract_answer
 from adaloop.core.eval.pareto import pareto_front
+from adaloop.core.eval.regrade import add_correct_clean
 from adaloop.core.eval.scorers import score, score_gqa, score_gqa_lmms, score_lmms, score_textvqa
 from adaloop.core.eval.summary import summarize_rows
 from adaloop.core.inspect.hooks import record_loop_layers, shared_layers
@@ -572,6 +573,7 @@ __all__ = [
     "run_multiturn",
     "measure_kv_bytes",
     "grade",
+    "add_correct_clean",
     "judge_folder",
     "load_judge",
     "merge_judge",
