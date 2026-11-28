@@ -1,0 +1,132 @@
+"""Loop inspection on a tiny random Inkling2Loop model (CPU): hooks, passes, run, save and load, selection."""
+import json
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+import torch
+from PIL import Image
+from transformers import BatchFeature
+
+from adaloop import api
+from adaloop.core.inspect.select import select_inspect
+from adaloop.orchestration import loop_inspect
+from adaloop.schemas.items import Item
+from utils.paths import find_repo_root
+
+ROOT = find_repo_root()
+IMAGE = 99
+
+
+class Tokenizer:
+    """One id per character (below 90); every special token is an id the tiny vocabulary can hold."""
+
+    unk_token_id = -1
+
+    def __call__(self, text, add_special_tokens=False):
+        return {"input_ids": [10 + ord(c) % 80 for c in text[:6]]}
+
+    def decode(self, ids):
+        return f"t{ids[0]}"
+
+    def convert_tokens_to_ids(self, token):
+        return {"<|end_message|>": 91, "<|content_text|>": 92, "<|content_thinking|>": 93}.get(token, 94)
+
+
+class Processor:
+    def __init__(self, side: int, channels: int):
+        self.tokenizer, self.side, self.channels = Tokenizer(), side, channels
+
+    def apply_chat_template(self, messages, **kwargs):
+        h, w = 3, 4  # merged units of the one image
+        ids = torch.tensor([[5, 6] + [IMAGE] * (h * w) + [7, 8, 9]])
+        torch.manual_seed(1)
+        pixels = torch.rand(h * w, self.side, self.side, self.channels)
+        return BatchFeature({"input_ids": ids, "attention_mask": torch.ones_like(ids),
+                             "image_grid_thw": torch.tensor([[1, h, w]]), "pixel_values": pixels})
+
+    def decode(self, ids, skip_special_tokens=False):
+        return " ".join(str(int(i)) for i in ids)
+
+
+def _vlm():
+    transformers = pytest.importorskip("transformers")
+    if not hasattr(transformers, "Inkling2LoopConfig"):
+        pytest.skip("this transformers has no inkling2_loop")
+    text = dict(hidden_size=32, num_hidden_layers=24, vocab_size=100, unpadded_vocab_size=100, num_attention_heads=4,
+                num_key_value_heads=2, head_dim=8, swa_head_dim=8, swa_num_attention_heads=4,
+                swa_num_key_value_heads=2, sliding_window_size=64, intermediate_size=16, n_routed_experts=4,
+                num_experts_per_tok=2, gate_rank=4, d_rel=4, rel_extent=64, pad_token_id=0, eos_token_id=2,
+                loop_layer_index_start=6, loop_layer_index_end=18, loop_num_passes=3,
+                local_layer_ids=[i for i in range(24) if i % 6 != 5])
+    vision = dict(hidden_size=16, num_hidden_layers=1, num_attention_heads=2, text_hidden_size=32,
+                  projection_hidden_dim=32)
+    torch.manual_seed(0)
+    config = transformers.Inkling2LoopConfig(text_config=text, vision_config=vision, image_token_id=IMAGE)
+    model = transformers.Inkling2LoopForConditionalGeneration(config).eval()
+    for param in model.parameters():  # an untrained config leaves some weights uninitialised
+        torch.nn.init.normal_(param, std=0.02)
+    model.generation_config.pad_token_id, model.generation_config.eos_token_id = 0, 2
+    side = config.vision_config.patch_size * config.vision_config.spatial_merge_size
+    return SimpleNamespace(model=model, processor=Processor(side, config.vision_config.num_channels), devices=None)
+
+
+def _cfg():
+    cfg = api.grid_config(api.load_config(ROOT / "configs" / "mvp.yaml"))
+    return {**cfg, "max_new_tokens": 3}
+
+
+def _record(item_id, split="dev"):
+    return {"benchmark": "gqa", "split": split, "item_id": item_id, "pattern": "01111", "grid_pred": {"1": "x"}}
+
+
+def test_run_save_load(tmp_path, monkeypatch):
+    vlm, cfg = _vlm(), _cfg()
+    settings = api.load_config(ROOT / "configs" / "loop_inspect.yaml")
+    items = [Item(item_id=i, benchmark="gqa", split="dev", image_id=i, image=Image.new("RGB", (32, 24)),
+                  question="what?", answers=("x",)) for i in ("a", "b")]
+    monkeypatch.setitem(loop_inspect.LOADERS, "gqa", lambda cfg, split, **kwargs: items)
+    records = {"inspect": [_record("a")], "summary": [_record("b")]}
+    out = api.run_loop_inspect(vlm, records, cfg, settings, ROOT, tmp_path / "run", all_layers=True)
+    saved = api.load_loop_inspect(out)
+    assert saved["meta"]["shared_layers"] == list(range(6, 18)) and saved["meta"]["hidden_size"] == 32
+    capture = saved["items"]["gqa_dev_a"]
+    layers = capture["layers"]
+    assert list(layers) == list(range(6, 18)) and capture["last_layer"] == 17 and capture["grid_hw"] == [3, 4]
+    last = layers[17]
+    assert last["h_last"].shape == (5, 32) and last["attn"].shape == (5, 12) and last["change"].shape == (4, 12)
+    assert last["attn_heads"].shape == (5, 4, 12) and last["h_last"].dtype == torch.float16
+    assert max(capture["pass_rel_diff"]) < 1e-5 and len(capture["preds"]) == 5
+    assert (capture["readout"]["kl_last"][-1].abs() < 1e-6) and capture["readout"]["kl_prev"][1:].isfinite().all()
+    assert (last["vis_mass"] > 0).all() and (last["vis_mass"] < 1).all()
+    assert saved["images"]["gqa_dev_a"].exists() and list(saved["summary"][0]["layers"]) == [17]
+
+    ### the hooks agree with the ones the grid features use
+    inputs = loop_inspect.ChunkInputs(vlm, items[:1], cfg).compressed(0, cfg["compressor"], 1.0)[0]
+    mask = inputs["input_ids"][0] == IMAGE
+    api.set_loops(vlm, 5)
+    with torch.inference_mode(), api.record_pass_states(vlm) as states, api.record_attention_mass(vlm, mask) as mass:
+        vlm.model(**inputs, use_cache=False)
+    assert torch.allclose(torch.stack(states), last["h_last"].float(), atol=1e-3)
+    assert torch.allclose(torch.tensor(mass), last["vis_mass"], atol=1e-5)
+
+
+def test_select_refuses_test_and_picks_patterns(tmp_path):
+    settings = api.load_config(ROOT / "configs" / "loop_inspect.yaml")
+    rows = [{"benchmark": "gqa", "split": split, "item_id": name, "k": 1.0, "R": R, "rerun_id": 0,
+             "pred": "x", "correct": float(pattern[R - 1])}
+            for split, name, pattern in (("dev", "n", "00111"), ("dev", "a", "11111"), ("ctrl_train", "z", "00000"),
+                                         ("test", "t", "01111")) for R in range(1, 6)]
+    picked = select_inspect(pd.DataFrame(rows), settings)
+    assert [r["item_id"] for r in picked] == ["n", "a", "z"] and picked[0]["pattern"] == "00111"
+    path = tmp_path / "list.json"
+    path.write_text(json.dumps({"inspect": [_record("t", "test")], "summary": []}))
+    with pytest.raises(ValueError, match="test"):
+        api.loop_items(settings, _cfg(), ROOT, path)
+
+
+def test_committed_list_and_hash():
+    cfg = api.grid_config(api.load_config(ROOT / "configs" / "mvp.yaml"))
+    assert api.config_hash(cfg) == "9a2efe447ebd"
+    records = api.loop_items(api.load_config(ROOT / "configs" / "loop_inspect.yaml"), cfg, ROOT)
+    assert len(records["inspect"]) == 3 and len(records["summary"]) == 32

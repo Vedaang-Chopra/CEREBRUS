@@ -23,6 +23,7 @@
   python scripts/mvp.py multiturn               # all conversations into multiturn_b8[_padded], resumable
   python scripts/mvp.py multiturn-report        # accuracy / FLOPs / KV per turn from the saved rows (CPU)
   python scripts/mvp.py multiimage [--limit N]  # multi-image probe (configs/multiimage.yaml), batch 1, resumable
+  python scripts/mvp.py loop-inspect [--grid PATH] [--limit N] [--all-layers]   # nb13: per-pass states of a few items
   python scripts/mvp.py judge --dir execution_results/mvp/<folder>   # label ungraded (open-ended) rows, fill grid*.parquet
   python scripts/mvp.py judge-validate          # judge against exact-match grades on 256 saved GQA / TextVQA rows
   python scripts/mvp.py pareto --limit 32       # nb07 step 7 (S5b); without --limit the full sweep, resuming
@@ -475,6 +476,28 @@ def cmd_multiimage(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
     print(api.multiimage_table(out_dir, cfg).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
 
 
+def cmd_loop_inspect(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
+    """Capture the per-pass states, attention and readout of a few items (nb13). --limit: first N of each list."""
+    if args.limit is not None and args.limit < 1:
+        raise SystemExit("--limit must be at least 1")
+    cfg = api.grid_config(cfg)  # the grid's answer cap, so also its config hash
+    settings = api.load_config(ROOT / "configs" / "loop_inspect.yaml")
+    records = api.loop_items(settings, cfg, ROOT, args.grid)
+    name = settings["out"]
+    if args.limit is not None:
+        records = {kind: rows[: args.limit] for kind, rows in records.items()}
+        name += "_sample"
+    out_dir = ROOT / cfg["out_dir"] / name
+    print(f"config {api.config_hash(cfg)} | {len(records['inspect'])} inspection + {len(records['summary'])} summary "
+          f"items, 5 answers each | {out_dir}")
+    for r in records["inspect"]:
+        print(f"  inspect {r['benchmark']} {r['split']} {r['item_id']} | correct at R=1..5: {r['pattern']}")
+    vlm = api.load_model(cfg)
+    api.run_loop_inspect(vlm, records, cfg, settings, ROOT, out_dir, all_layers=args.all_layers or None)
+    size = sum(f.stat().st_size for f in out_dir.rglob("*") if f.is_file())
+    print(f"saved {out_dir} ({size / 1024**2:.1f} MiB)")
+
+
 def cmd_pareto(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
     """The S5b Pareto sweep of nb07 step 7 (--limit: first N dev items per benchmark), resumable.
 
@@ -622,7 +645,7 @@ def select_gpus(cfg: dict, args: argparse.Namespace) -> None:
         i, n = args.shard
         print(f"shard {i}/{n} | GPU group {i}")
         select_gpu_group({**cfg, "gpu_groups": groups}, group=i)
-    elif args.command in ("smoke", "eval", "upfront", "grid-check", "pareto", "multiturn", "multiimage", "extra-grid") or (
+    elif args.command in ("smoke", "eval", "upfront", "grid-check", "pareto", "multiturn", "multiimage", "extra-grid", "loop-inspect") or (
             args.command == "cross-gpu-check" and not args.compare):
         select_gpu_group(cfg)
     elif args.command in ("judge", "judge-validate"):
@@ -642,7 +665,7 @@ def main() -> None:
     parser.add_argument("command", choices=["smoke", "splits", "eval", "full", "grid", "grid-check", "pareto", "upfront",
                                             "teacher", "train", "probe-splits", "probe", "probe-report",
                                             "multiturn", "multiturn-report", "multiimage", "judge", "judge-validate",
-                                            "extra-splits", "extra-grid", "cross-gpu-check", "grid-merge"])
+                                            "extra-splits", "extra-grid", "cross-gpu-check", "grid-merge", "loop-inspect"])
     parser.add_argument("--config", default=None, help="default: per command (full, teacher, train have their own)")
     parser.add_argument("--benchmark", default="gqa", choices=BENCHMARKS)
     parser.add_argument("--split", default="dev")
@@ -661,6 +684,8 @@ def main() -> None:
     parser.add_argument("--datasets", help="extra-splits, extra-grid, upfront --extra: comma-separated (default: all)")
     parser.add_argument("--tag", help="extra-grid, cross-gpu-check: suffix of the run folder")
     parser.add_argument("--compare", nargs=2, metavar=("TAG_A", "TAG_B"), help="cross-gpu-check: compare two runs")
+    parser.add_argument("--grid", help="loop-inspect: grid.parquet or an item list (.json); default: the committed list")
+    parser.add_argument("--all-layers", action="store_true", help="loop-inspect: every shared layer, not only the last")
     args = parser.parse_args()
     if args.config is None:
         defaults = {"full": "configs/full_baseline.yaml", "teacher": "configs/train_lora.yaml",
@@ -684,7 +709,8 @@ def main() -> None:
      "multiturn": cmd_multiturn, "multiturn-report": cmd_multiturn_report, "multiimage": cmd_multiimage,
      "judge": cmd_judge, "judge-validate": cmd_judge_validate,
      "extra-splits": cmd_extra_splits, "extra-grid": cmd_extra_grid,
-     "cross-gpu-check": cmd_cross_gpu_check, "grid-merge": cmd_grid_merge}[args.command](api, cfg, args)
+     "cross-gpu-check": cmd_cross_gpu_check, "grid-merge": cmd_grid_merge,
+     "loop-inspect": cmd_loop_inspect}[args.command](api, cfg, args)
 
 
 if __name__ == "__main__":

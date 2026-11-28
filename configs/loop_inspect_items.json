@@ -1,0 +1,41 @@
+{
+"inspect": [
+ {"benchmark": "textvqa", "split": "ctrl_train", "item_id": "37934", "pattern": "01111", "grid_pred": {"1": "registration form", "2": "census 2010", "3": "census 2010", "4": "census 2010", "5": "Census 2010"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "35941", "pattern": "11111", "grid_pred": {"1": "Nova NanoSEM 430", "2": "Nova NanoSEM 430", "3": "Nova NanoSEM 430", "4": "Nova NanoSEM 430", "5": "Nova NanoSEM 430"}},
+ {"benchmark": "textvqa", "split": "ctrl_train", "item_id": "39028", "pattern": "00000", "grid_pred": {"1": "paper", "2": "magazine", "3": "this", "4": "this", "5": "this"}}
+],
+"summary": [
+ {"benchmark": "gqa", "split": "dev", "item_id": "20442346", "pattern": "11111", "grid_pred": {"1": "yes", "2": "yes", "3": "yes", "4": "yes", "5": "yes"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201030798", "pattern": "00111", "grid_pred": {"1": "yes", "2": "yes", "3": "no", "4": "no", "5": "no"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "2090974", "pattern": "00000", "grid_pred": {"1": "no", "2": "no", "3": "no", "4": "no", "5": "no"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201947592", "pattern": "00000", "grid_pred": {"1": "sink", "2": "sink", "3": "sink", "4": "sink", "5": "sink"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "20978726", "pattern": "11111", "grid_pred": {"1": "yes", "2": "yes", "3": "yes", "4": "yes", "5": "yes"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201758426", "pattern": "00000", "grid_pred": {"1": "stuffed animal", "2": "stuffed animal", "3": "stuffed animal", "4": "stuffed animal", "5": "stuffed animal"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201428838", "pattern": "11111", "grid_pred": {"1": "right", "2": "right", "3": "right", "4": "right", "5": "right"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "20442171", "pattern": "11110", "grid_pred": {"1": "yes", "2": "yes", "3": "yes", "4": "yes", "5": "microwave"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201796090", "pattern": "11111", "grid_pred": {"1": "woman", "2": "woman", "3": "woman", "4": "woman", "5": "woman"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "202082020", "pattern": "11111", "grid_pred": {"1": "yes", "2": "yes", "3": "yes", "4": "yes", "5": "yes"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201638906", "pattern": "00000", "grid_pred": {"1": "sitting", "2": "sitting on bench", "3": "sitting on a bench", "4": "sitting on a bench", "5": "sitting on a bench"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201676136", "pattern": "11111", "grid_pred": {"1": "no", "2": "no", "3": "no", "4": "no", "5": "no"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201391870", "pattern": "00000", "grid_pred": {"1": "couch", "2": "couch", "3": "couch", "4": "couch", "5": "couch"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201264203", "pattern": "00000", "grid_pred": {"1": "no", "2": "no", "3": "no", "4": "no", "5": "no"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "201889247", "pattern": "11111", "grid_pred": {"1": "no", "2": "no", "3": "no", "4": "no", "5": "no"}},
+ {"benchmark": "gqa", "split": "dev", "item_id": "2059536", "pattern": "00000", "grid_pred": {"1": "10", "2": "7 years old", "3": "20 characters or less is not possible; answer: unknown", "4": "unknown", "5": "unknown"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "38381", "pattern": "00000", "grid_pred": {"1": "1", "2": "1", "3": "1", "4": "1", "5": "1"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "39417", "pattern": "11111", "grid_pred": {"1": "amazon", "2": "amazon", "3": "amazon", "4": "amazon", "5": "amazon"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "35744", "pattern": "00000", "grid_pred": {"1": "apple-soda", "2": "apple-coconut", "3": "apple-soda", "4": "apple-soda", "5": "apple-soda"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "37530", "pattern": "11111", "grid_pred": {"1": "connecting", "2": "connecting", "3": "connecting", "4": "connecting", "5": "connecting"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "38733", "pattern": "01111", "grid_pred": {"1": "Paddy Reilly's", "2": "paddy reillys", "3": "paddy reillys", "4": "paddy reillys", "5": "paddy reillys"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "39584", "pattern": "11111", "grid_pred": {"1": "SALE!", "2": "SALE!", "3": "SALE!", "4": "SALE!", "5": "SALE!"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "38527", "pattern": "11111", "grid_pred": {"1": "Reebok", "2": "Reebok", "3": "Reebok", "4": "Reebok", "5": "Reebok"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "36478", "pattern": "00000", "grid_pred": {"1": "man on left", "2": "man on left", "3": "man on left", "4": "man on left", "5": "man on left"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "36328", "pattern": "11111", "grid_pred": {"1": "LoveQuotes.Net.In", "2": "LoveQuotes.Net.In", "3": "LoveQuotes.Net.In", "4": "LoveQuotes.Net.In", "5": "LoveQuotes.Net.In"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "39338", "pattern": "00000", "grid_pred": {"1": "W", "2": "W", "3": "W", "4": "W", "5": "W"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "38715", "pattern": "10000", "grid_pred": {"1": "Kraft", "2": "kraft mac and cheese", "3": "kraft singles", "4": "kraft singles", "5": "kraft singles"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "38732", "pattern": "11111", "grid_pred": {"1": "paddy reillys", "2": "paddy reillys", "3": "paddy reillys", "4": "paddy reillys", "5": "paddy reillys"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "35524", "pattern": "00000", "grid_pred": {"1": "auction", "2": "auction", "3": "auction", "4": "auction", "5": "auction"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "35526", "pattern": "11111", "grid_pred": {"1": "8Z62131", "2": "8Z62131", "3": "8Z62131", "4": "8Z62131", "5": "8Z62131"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "35827", "pattern": "11111", "grid_pred": {"1": "Croft", "2": "Croft", "3": "Croft", "4": "Croft", "5": "Croft"}},
+ {"benchmark": "textvqa", "split": "dev", "item_id": "37608", "pattern": "01111", "grid_pred": {"1": "Long-fellow's poems", "2": "BEN HUR", "3": "Ben Hur", "4": "BEN HUR", "5": "Ben Hur"}}
+]
+}

@@ -1,0 +1,16 @@
+# Loop inspection (nb13, `scripts/mvp.py loop-inspect`): what changes in the shared block across passes.
+# Read on its own, never merged into mvp.yaml, so no config hash moves. The model and inputs are mvp.yaml's (grid config).
+
+out: loop_inspect          # folder under out_dir
+k: 1.0                     # no pruning
+splits: [dev, ctrl_train]  # splits items may come from; test is refused
+# correct at R = 1..5 as a string of 0/1 (quoted: YAML reads 01111 as a number). Each group gives one item; inside a
+# group the first pattern with a candidate wins
+patterns: [["01111", "00111"], ["11111"], ["00000"]]
+correct_min: 0.5           # a row counts as correct from this score (TextVQA scores are fractions)
+seed: 42                   # which candidate of a pattern is taken
+items_file: configs/loop_inspect_items.json  # the selection used when --grid is not given
+all_layers: false          # true: every shared layer, not only the last one
+summary_split: dev
+summary_per_benchmark: 16  # first items of the split manifest, for the attention / readout summary
+top_k: 5                   # tokens kept of each pass's readout

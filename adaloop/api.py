@@ -41,6 +41,7 @@ from adaloop.core.eval.extract import extract_answer
 from adaloop.core.eval.pareto import pareto_front
 from adaloop.core.eval.scorers import score, score_gqa, score_gqa_lmms, score_lmms, score_textvqa
 from adaloop.core.eval.summary import summarize_rows
+from adaloop.core.inspect.hooks import record_loop_layers, shared_layers
 from adaloop.core.model.budget import generate_answers
 from adaloop.core.model.hooks import record_attention_mass, record_first_logits, record_pass_states
 from adaloop.core.model.inference import generate, generate_batch, last_logits
@@ -191,6 +192,13 @@ from adaloop.data.multiturn import build_multiturn, load_multiturn
 from adaloop.orchestration.multiimage import multiimage_table, run_multiimage
 from adaloop.orchestration.multiturn import multiturn_kv_check, run_multiturn
 from adaloop.orchestration.multiturn_report import load_turns, multiturn_report
+from adaloop.orchestration.loop_inspect import (
+    capture_item,
+    capture_passes,
+    load_loop_inspect,
+    loop_items,
+    run_loop_inspect,
+)
 from adaloop.orchestration.pass_state import check_pass_state
 from adaloop.orchestration.policies import extra_dev_table, run_policies
 from adaloop.orchestration.pool import load_pool, load_pool_upfront, pool_folders
@@ -240,6 +248,13 @@ from utils.io import load_config
 from utils.servers import is_gpu_host, server_name
 
 __all__ = [
+    "capture_item",
+    "capture_passes",
+    "load_loop_inspect",
+    "loop_items",
+    "record_loop_layers",
+    "run_loop_inspect",
+    "shared_layers",
     "ACTIONS",
     "Chooser",
     "check_run",
