@@ -86,6 +86,16 @@ reasoning (MMStar +19, CLEVR +15, MathVista +12), multi-image (MuirBench +9) and
 R = 1 copies earlier actions 75% of the time); not yes/no, charts, documents. Gains stop at R = 3. Image fraction
 matters most for documents, charts and pointing. h_last predicts correctness (AUROC 0.76–0.82).
 
+## Validation track (Vedaang, Nov 28: until Inara is back, small runs that test the direction, not full experiments)
+| Hypothesis | Small test | Where |
+|---|---|---|
+| H1 loop gain is real, not noise | reshuffled re-run of the 32-item sets (k = 100, R = 1..5) | GPU, validation-1 |
+| H2 h_last knows when to stop on every task | per-task probe + "answer repeats" rule on saved features | CPU |
+| H3 grounding = stop signal | attention-in-box per pass, 32 items each of ScreenSpot, V*, AndroidControl | GPU, validation-1 |
+| H4 key patches beat DivPrune | top-25% map-guided vs DivPrune 25%, 32 items × 3 tasks | GPU, validation-1 (if the selector is quick) |
+| H5 fewer tokens + more loops ≈ more tokens | k × R grids per task | CPU |
+| H6 the gate transfers across tasks | leave-one-task-out probe | CPU |
+
 ## Open items
 - Vedaang: freeze ~13 tasks (proposed: ScreenSpot, MMStar, CLEVR, MathVista, RealWorldQA, MuirBench, multi-turn
   GQA, AndroidControl, V*, DocVQA, ChartQA, GQA, TextVQA, POPE + 2–3 Cauldron sets after their table); add the
