@@ -51,17 +51,19 @@ def greedy_exits(policy: Policy, data: TreeData, norm: dict, ctrl: dict) -> tupl
     return walk(logits.masked_fill(~mask, float("-inf")).argmax(dim=-1).numpy())
 
 
-def train_policy(train: TreeData, val: TreeData, lam: float, seed: int, ctrl: dict) -> tuple[Policy, dict, dict]:
+def train_policy(train: TreeData, val: TreeData, lam: float, seed: int, ctrl: dict,
+                 weights: tuple[np.ndarray, np.ndarray] | None = None) -> tuple[Policy, dict, dict]:
     """One controller for one (k0, lam, seed): (policy at its best val epoch, normalizer, info).
 
     Mini-batches of whole trees; the epoch is chosen by the mean reward of the greedy policy on `val`.
+    `weights` (train (N,), val (M,), each mean 1) replaces the pooled main / extra weights (stop gate: task-balanced).
     """
     if ctrl["objective"] not in OBJECTIVES:
         raise ValueError(f"objective must be one of {OBJECTIVES}, got {ctrl['objective']!r}")
     torch.manual_seed(seed)  # weights and dropout
     order = torch.Generator().manual_seed(seed)  # batches
     # `val` holds main benchmarks only; with pooled extra items in `train` the two groups get their shares
-    weight = item_weights(train.keys, ctrl, set(val.keys["benchmark"]))
+    weight = item_weights(train.keys, ctrl, set(val.keys["benchmark"])) if weights is None else weights[0]
     norm = fit_normalizer(train, ctrl["features"], weight)
     weight = None if weight is None else torch.from_numpy(weight)
     h, scalars, h_index = _tensors(train, norm, ctrl)
@@ -84,7 +86,8 @@ def train_policy(train: TreeData, val: TreeData, lam: float, seed: int, ctrl: di
             loss.backward()
             optimizer.step()
         b, q = greedy_exits(policy, val, norm, ctrl)
-        reward = float(val_rewards[np.arange(len(b)), b, q].mean())
+        reward = float(np.average(val_rewards[np.arange(len(b)), b, q],
+                                  weights=None if weights is None else weights[1]))
         if reward > best["reward"] + 1e-9:
             best = {"reward": reward, "epoch": epoch,
                     "state": {name: value.clone() for name, value in policy.state_dict().items()}}

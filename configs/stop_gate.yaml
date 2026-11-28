@@ -1,0 +1,26 @@
+# Stop / loop gate on saved grids (scripts/stop_gate.py). CPU only. Training settings (lr, epochs, lambdas, seeds, loss)
+# and the main grid come from controller.yaml; this file only says what differs. Not part of the grid's config hash.
+out_dir: stop_gate               # under mvp.yaml's out_dir
+main_folder: grid_b8_padded      # splits: ctrl_train (train), its held-out images ctrl_val (val), dev (report)
+extra_folders: extra_b8_padded   # one sub-folder per dataset, dev items only
+config_hash: 9a2efe447ebd
+manifest: configs/splits/extra_{name}.json
+
+# dev-only extra sets are split BY IMAGE into three parts; the same image is never in two of them
+extra_split: {train: 0.375, val: 0.125, report: 0.5, seed: 0}
+main_tasks: [gqa, textvqa]            # the evaluation benchmarks; step 1 also trains a gate on these alone
+judge_sets: [visionthink, babyvision]   # judge-graded: never train or val; all their items are reported apart
+clean_sets: [chartqa]                   # graded with relaxed_clean (adaloop/core/eval/regrade.py)
+
+features: [kl_prev, entropy, top1_prob, top2_margin, pred_changed]  # plus h_last(p); all from the early readout
+archs:                                   # overrides of controller.yaml
+  logistic: {use_h_last: true, proj_dim: 32, hidden: 0}   # linear head on a rank-32 projection of h_last + scalars
+  mlp_h32: {use_h_last: true, proj_dim: 32, hidden: 32}
+
+ks: [1.0, 0.5, 0.25]             # keep fraction the passes run at; cost_ref is always k=1, R=3 of the item
+fixed_report: [1, 2, 3]          # fixed R shown in the matched-cost table (all of 1..5 are in the curves)
+bootstrap: {n_boot: 10000, seed: 0}
+
+look_labels:
+  k0: [0.25, 0.5]
+  probe: {passes: [1, 2, 3, 4], folds: 5, c: 0.01, max_iter: 3000, min_per_class: 5, seed: 0}
