@@ -1,11 +1,9 @@
-"""Figures of one saved loop-inspection capture, and of the many-item summary."""
+"""Figures of one saved loop-inspection capture: last-token state, answer readout, layers."""
 import math
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 from matplotlib.figure import Figure
-from PIL import Image
 
 from adaloop.core.inspect.tables import pass_cosines, vector_table
 
@@ -80,45 +78,18 @@ def plot_readout(capture: dict) -> Figure:
     return fig
 
 
-def _overlays(image: Image.Image, maps: np.ndarray, grid_hw: list[int], titles: list[str], cmap: str) -> Figure:
-    """One panel per row of `maps` (n, n_vis), drawn over the image on a shared colour range."""
-    width, height = image.size
-    panel = 2.2
-    fig, axes = plt.subplots(1, len(maps), figsize=(panel * len(maps), panel * min(height / width, 1.6) + 0.7),
-                             layout="constrained", squeeze=False)
-    limit = float(maps.max()) or 1.0
-    for ax, values, title in zip(axes[0], maps, titles):
-        ax.imshow(image.convert("L"), cmap="gray")
-        shown = ax.imshow(values.reshape(grid_hw), cmap=cmap, vmin=0.0, vmax=limit, alpha=0.65,
-                          extent=(0, width, height, 0), interpolation="nearest")
-        ax.set_title(title)
-        ax.axis("off")
-    fig.colorbar(shown, ax=axes[0], shrink=0.8)
+def plot_top_tokens(capture: dict) -> Figure:
+    """Logit lens: the top tokens of the first answer token after each pass, with their probabilities."""
+    out = capture["readout"]
+    R = len(out["top_tokens"])
+    fig, axes = plt.subplots(1, R, figsize=(2.0 * R, 2.2), layout="constrained", sharex=True)
+    for p, (ax, tokens, probs) in enumerate(zip(axes, out["top_tokens"], out["top_p"].tolist())):
+        rows = range(len(tokens))
+        ax.barh(rows, probs)
+        ax.set_yticks(rows, [repr(t).replace("$", r"\$") for t in tokens], fontsize=6)
+        ax.invert_yaxis()
+        ax.set(title=f"pass {p + 1}", xlim=(0, 1), xlabel="probability")
     return fig
-
-
-def plot_attention(capture: dict, image: Image.Image, layer: int | None = None, head: int | None = None) -> Figure:
-    """Attention of the last prompt token on the image patches, per pass (mean over heads, or one `head`)."""
-    stored = _layer(capture, layer)
-    if head is None:
-        maps = stored["attn"].float().numpy()  # (R, n_vis)
-    else:
-        if "attn_heads" not in stored:
-            raise ValueError("this capture holds no per-head attention (summary captures keep the mean only)")
-        maps = stored["attn_heads"][:, head].float().numpy()
-    titles = [f"pass {p + 1}: mass {m.sum():.3f}" for p, m in enumerate(maps)]
-    if head is None:
-        titles = [f"{t}\nentropy {stored['attn_entropy'][p]:.2f} / {math.log(maps.shape[1]):.2f}"
-                  for p, t in enumerate(titles)]
-    return _overlays(image, maps, capture["grid_hw"], titles, "magma")
-
-
-def plot_patch_change(capture: dict, image: Image.Image, layer: int | None = None, relative: bool = True) -> Figure:
-    """How much each image-patch state moved from the pass before: passes 2..R."""
-    maps = _layer(capture, layer)["change_rel" if relative else "change"].float().numpy()  # (R-1, n_vis)
-    label = "||dh|| / ||h||" if relative else "||dh||"
-    titles = [f"pass {p + 2}: mean {label} {m.mean():.3f}" for p, m in enumerate(maps)]
-    return _overlays(image, maps, capture["grid_hw"], titles, "viridis")
 
 
 def plot_layers(capture: dict) -> Figure:
@@ -140,17 +111,4 @@ def plot_layers(capture: dict) -> Figure:
         ax.set(title=title, xlabel="pass", ylabel="layer", yticks=range(len(layers)), yticklabels=layers,
                xticks=range(values.shape[1]), xticklabels=range(first, first + values.shape[1]))
         fig.colorbar(shown, ax=ax)
-    return fig
-
-
-def plot_inspect_summary(table: pd.DataFrame) -> Figure:
-    """Mean per pass over the summary items, one line per benchmark (`summary_table`)."""
-    names = ["vis_mass", "attn_entropy", "entropy", "kl_prev", "kl_last", "patch_change_rel"]
-    means = table.groupby(["benchmark", "pass"])[names].mean()
-    fig, axes = plt.subplots(2, 3, figsize=(8.5, 4.6), layout="constrained")
-    for ax, name in zip(axes.flat, names):
-        for benchmark, rows in means[name].groupby(level="benchmark"):
-            ax.plot(rows.index.get_level_values("pass"), rows.to_numpy(), marker="o", label=benchmark)
-        ax.set(title=name, xlabel="pass", xticks=sorted(table["pass"].unique()))
-    axes.flat[0].legend()
     return fig

@@ -43,16 +43,25 @@ from adaloop.core.eval.regrade import add_correct_clean
 from adaloop.core.eval.scorers import score, score_gqa, score_gqa_lmms, score_lmms, score_textvqa
 from adaloop.core.eval.summary import summarize_rows
 from adaloop.core.inspect.hooks import record_loop_layers, shared_layers
-from adaloop.core.inspect.tables import answers_table, pass_cosines, readout_table, summary_table, vector_table
+from adaloop.core.inspect.samples import image_grids, loop_samples, pick_sample, split_by_image
+from adaloop.core.inspect.tables import (
+    answers_table,
+    item_answers,
+    loop_task_table,
+    pass_cosines,
+    readout_table,
+    summary_table,
+    vector_table,
+)
+from adaloop.core.plots.inspect_overlays import plot_attention, plot_item_images, plot_patch_change
 from adaloop.core.plots.inspect_states import (
-    plot_attention,
-    plot_inspect_summary,
     plot_layers,
     plot_pass_geometry,
     plot_pass_vectors,
-    plot_patch_change,
     plot_readout,
+    plot_top_tokens,
 )
+from adaloop.core.plots.inspect_summary import plot_inspect_summary, plot_task_signals
 from adaloop.core.model.budget import generate_answers
 from adaloop.core.model.hooks import record_attention_mass, record_first_logits, record_pass_states
 from adaloop.core.model.inference import generate, generate_batch, last_logits
@@ -265,6 +274,15 @@ from utils.servers import is_gpu_host, server_name
 
 __all__ = [
     "answers_table",
+    "image_grids",
+    "item_answers",
+    "loop_samples",
+    "loop_task_table",
+    "pick_sample",
+    "split_by_image",
+    "plot_item_images",
+    "plot_task_signals",
+    "plot_top_tokens",
     "load_record_items",
     "pass_cosines",
     "plot_attention",

@@ -174,6 +174,22 @@ def test_task_capture_multiimage_skip_and_resume(tmp_path, monkeypatch, capsys):
     multi = saved["tasks"]["muirbench_probe_m"]
     assert multi["grid_hw"] == [[3, 4], [3, 4]] and multi["n_vis"] == 24 and multi["task"] == "muirbench"
     assert saved["tasks"]["gqa_dev_a"]["grid_hw"] == [3, 4] and (out / "items" / "muirbench_probe_m_1.jpg").exists()
+    ### one sample for the notebook: picked by task, images split per patch grid
+    assert list(api.loop_samples(saved)["images"]) == [1, 2]
+    name, capture, shown = api.pick_sample(saved, "muirbench")
+    assert name == "muirbench_probe_m" and capture["label"] == "needs_loop" and len(shown) == 2
+    flat = torch.arange(24).repeat(5, 1)  # the second image's tokens follow the first's
+    first, second = api.split_by_image(flat, capture["grid_hw"])
+    assert first.shape == second.shape == (5, 3, 4) and first[0, 0, 0] == 0 and second[0, 0, 0] == 12
+    assert len(api.item_answers(capture)) == 5
+    for figure in (api.plot_item_images(capture, shown), api.plot_attention(capture, shown),
+                   api.plot_attention(capture, shown, head=0), api.plot_patch_change(capture, shown),
+                   api.plot_top_tokens(capture), api.plot_task_signals(api.loop_task_table(saved))):
+        figure.canvas.draw()
+        plt.close(figure)
+    with pytest.raises(ValueError, match="no saved item"):
+        api.pick_sample(saved, "pope")
+
     capsys.readouterr()
     api.run_loop_tasks(vlm, records, cfg, settings, ROOT, out)
     assert capsys.readouterr().out.count("already saved") == 2
@@ -184,6 +200,11 @@ def test_task_capture_multiimage_skip_and_resume(tmp_path, monkeypatch, capsys):
     assert api.run_loop_summary(vlm, [_record("a")], cfg, settings, ROOT, out) == 0
     saved = api.load_loop_inspect(out)
     assert saved["meta"]["n_summary"] == 1 and len(saved["summary"]) == 1 and len(saved["tasks"]) == 2
+    assert set(api.loop_task_table(saved)["group"]) == {"gqa", "muirbench", "summary set (1)"}
+
+    ### an item listed in meta.json whose files are not copied yet is left out
+    (out / "items" / "gqa_dev_a.pt").unlink()
+    assert list(api.load_loop_inspect(out)["tasks"]) == ["muirbench_probe_m"]
 
 
 def test_committed_task_list():

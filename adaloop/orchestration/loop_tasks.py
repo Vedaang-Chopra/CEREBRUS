@@ -1,7 +1,7 @@
 """Loop capture of items per task (configs/loop_inspect_tasks.json), each through the loader and input path that
 produced its rows, and the summary set; both go into the `run_loop_inspect` folder (`scripts/loop_capture.py`).
 
-Task items are listed in meta["tasks"], not meta["inspect"]: nb13 reads the latter and takes single-image items only.
+Task items are listed in meta["tasks"], apart from the older meta["inspect"] items; nb13 can show either.
 """
 import json
 import time

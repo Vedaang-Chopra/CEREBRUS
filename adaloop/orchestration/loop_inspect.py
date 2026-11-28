@@ -161,9 +161,13 @@ def load_loop_inspect(out_dir: str | Path) -> dict:
     def read(path: Path):
         return torch.load(path, map_location="cpu", weights_only=True)
 
+    def saved(names) -> list[str]:  # meta.json may list items whose files are not copied here yet
+        return [n for n in names if (out_dir / "items" / f"{n}.pt").exists()]
+
     summary = out_dir / "summary.pt"
-    return {"meta": meta, "items": {n: read(out_dir / "items" / f"{n}.pt") for n in meta["inspect"]},
-            "images": {n: out_dir / "items" / f"{n}.jpg" for n in meta["inspect"]},
-            "summary": read(summary) if meta["n_summary"] else [],
-            "tasks": {n: read(out_dir / "items" / f"{n}.pt") for n in meta.get("tasks", {})},
-            "task_images": {n: out_dir / "items" / f"{n}.jpg" for n in meta.get("tasks", {})}}
+    inspect, tasks = saved(meta["inspect"]), saved(meta.get("tasks", {}))
+    return {"meta": meta, "items": {n: read(out_dir / "items" / f"{n}.pt") for n in inspect},
+            "images": {n: out_dir / "items" / f"{n}.jpg" for n in inspect},
+            "summary": read(summary) if meta["n_summary"] and summary.exists() else [],
+            "tasks": {n: read(out_dir / "items" / f"{n}.pt") for n in tasks},
+            "task_images": {n: out_dir / "items" / f"{n}.jpg" for n in tasks}}

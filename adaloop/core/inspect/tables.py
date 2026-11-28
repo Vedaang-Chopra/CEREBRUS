@@ -58,3 +58,21 @@ def summary_table(captures: list[dict]) -> pd.DataFrame:
                          "kl_last": out["kl_last"][p].item(),
                          "patch_change_rel": float("nan") if p == 0 else change[p - 1], "pred": c["preds"][p]})
     return pd.DataFrame(rows)
+
+
+def item_answers(capture: dict) -> pd.DataFrame:
+    """Per R of one item: the answer now, the saved grid answer, whether equal, and whether the grid row was right."""
+    table = answers_table([capture])[["R", "pred", "grid_pred", "same"]]
+    table["grid_right"] = [digit == "1" for digit in capture["pattern"]]
+    return table
+
+
+def loop_task_table(saved: dict) -> pd.DataFrame:
+    """`summary_table` of the per-task items and of the summary set; `group` is the task, or "summary set (n)"."""
+    groups = {}
+    for name, capture in saved["tasks"].items():
+        groups.setdefault(saved["meta"]["tasks"][name]["task"], []).append(capture)
+    if saved["summary"]:
+        groups[f"summary set ({len(saved['summary'])})"] = saved["summary"]
+    return pd.concat([summary_table(captures).assign(group=group) for group, captures in groups.items()],
+                     ignore_index=True)
