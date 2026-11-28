@@ -2,6 +2,7 @@
 import json
 from types import SimpleNamespace
 
+import matplotlib.pyplot as plt
 import pandas as pd
 import pytest
 import torch
@@ -100,6 +101,18 @@ def test_run_save_load(tmp_path, monkeypatch):
     assert (capture["readout"]["kl_last"][-1].abs() < 1e-6) and capture["readout"]["kl_prev"][1:].isfinite().all()
     assert (last["vis_mass"] > 0).all() and (last["vis_mass"] < 1).all()
     assert saved["images"]["gqa_dev_a"].exists() and list(saved["summary"][0]["layers"]) == [17]
+
+    ### tables and figures draw from the saved tensors
+    image = Image.open(saved["images"]["gqa_dev_a"])
+    assert len(api.vector_table(capture)) == 5 and len(api.readout_table(capture)) == 5
+    assert list(api.answers_table([capture])["same"])[1:] == [None] * 4
+    assert len(api.summary_table(saved["summary"])) == 5
+    for figure in (api.plot_pass_vectors(capture), api.plot_pass_geometry(capture), api.plot_readout(capture),
+                   api.plot_attention(capture, image), api.plot_attention(capture, image, head=0),
+                   api.plot_patch_change(capture, image), api.plot_layers(capture),
+                   api.plot_inspect_summary(api.summary_table(saved["summary"]))):
+        figure.canvas.draw()
+        plt.close(figure)
 
     ### the hooks agree with the ones the grid features use
     inputs = loop_inspect.ChunkInputs(vlm, items[:1], cfg).compressed(0, cfg["compressor"], 1.0)[0]

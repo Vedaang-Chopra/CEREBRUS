@@ -42,6 +42,16 @@ from adaloop.core.eval.pareto import pareto_front
 from adaloop.core.eval.scorers import score, score_gqa, score_gqa_lmms, score_lmms, score_textvqa
 from adaloop.core.eval.summary import summarize_rows
 from adaloop.core.inspect.hooks import record_loop_layers, shared_layers
+from adaloop.core.inspect.tables import answers_table, pass_cosines, readout_table, summary_table, vector_table
+from adaloop.core.plots.inspect_states import (
+    plot_attention,
+    plot_inspect_summary,
+    plot_layers,
+    plot_pass_geometry,
+    plot_pass_vectors,
+    plot_patch_change,
+    plot_readout,
+)
 from adaloop.core.model.budget import generate_answers
 from adaloop.core.model.hooks import record_attention_mass, record_first_logits, record_pass_states
 from adaloop.core.model.inference import generate, generate_batch, last_logits
@@ -196,6 +206,7 @@ from adaloop.orchestration.loop_inspect import (
     capture_item,
     capture_passes,
     load_loop_inspect,
+    load_record_items,
     loop_items,
     run_loop_inspect,
 )
@@ -248,6 +259,19 @@ from utils.io import load_config
 from utils.servers import is_gpu_host, server_name
 
 __all__ = [
+    "answers_table",
+    "load_record_items",
+    "pass_cosines",
+    "plot_attention",
+    "plot_inspect_summary",
+    "plot_layers",
+    "plot_pass_geometry",
+    "plot_pass_vectors",
+    "plot_patch_change",
+    "plot_readout",
+    "readout_table",
+    "summary_table",
+    "vector_table",
     "capture_item",
     "capture_passes",
     "load_loop_inspect",
