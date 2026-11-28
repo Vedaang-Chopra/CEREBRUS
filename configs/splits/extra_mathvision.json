@@ -1,0 +1,92 @@
+{
+ "dataset": "MathLLMs/MathVision",
+ "files": [
+  "data/testmini-00000-of-00001-f8ff70fcb2f29b1d.parquet"
+ ],
+ "source_split": "testmini",
+ "dedupe": {
+  "dhash_max": 6,
+  "phash_max": 10
+ },
+ "n_eval_images": 3564,
+ "dropped_near_eval": [
+  "2d4f4ca7de902a7c"
+ ],
+ "n_dropped_tall_images": 0,
+ "seed": 42,
+ "images": {
+  "ctrl_train": [],
+  "dev": [
+   "0264c0aa9b237acc",
+   "066a5b5fc7e40da6",
+   "069f360bafb0745f",
+   "09db37f23710d588",
+   "10501755c3ec0a53",
+   "1a97e692c34d67fc",
+   "1cd2b951826c69da",
+   "3366e0ea92c414ee",
+   "39f69a4fe7ecd06b",
+   "5b4c4c08e65f5a00",
+   "5eb2c5fd5058fb9f",
+   "6f907fb1106ccfaa",
+   "7183434c25e2ec94",
+   "75cd11f93ace622e",
+   "788433444eb41b81",
+   "7c33109135aff547",
+   "7f8e723408b9f109",
+   "8859280944062bfe",
+   "93318791a43137be",
+   "971f9afa7ba9100d",
+   "9a0fe31ed0bbb6fb",
+   "a00f70f25f8a8afc",
+   "aab02832e4702828",
+   "c442c72d2489a742",
+   "ceccb0245376710d",
+   "d192f351ca3ee4ac",
+   "e88ce845e7f97eab",
+   "e976fed06feaf536",
+   "f142b641e7d026ee",
+   "f24ec9a2a89b241d",
+   "fec93cdfd8ea5228",
+   "ffe42952617ecde9"
+  ]
+ },
+ "hash": "10c45cbb591c",
+ "splits": {
+  "ctrl_train": [],
+  "dev": [
+   "1814",
+   "210",
+   "277",
+   "2293",
+   "124",
+   "934",
+   "811",
+   "125",
+   "29",
+   "1211",
+   "951",
+   "61",
+   "7",
+   "773",
+   "183",
+   "71",
+   "1336",
+   "203",
+   "1284",
+   "126",
+   "2443",
+   "44",
+   "162",
+   "91",
+   "254",
+   "117",
+   "472",
+   "95",
+   "893",
+   "764",
+   "290",
+   "26"
+  ]
+ }
+}
