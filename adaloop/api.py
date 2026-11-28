@@ -250,6 +250,7 @@ from adaloop.orchestration.resolution import (
 from adaloop.orchestration.run_check import check_run
 from adaloop.orchestration.run_meta import record_launch
 from adaloop.orchestration.noise_check import first_run_rows, noise_report, noise_sets, run_noise_check
+from adaloop.orchestration.gate_train import capture_cells, gate_train_sets, run_gate_train
 from adaloop.orchestration.keypatch import (
     keypatch_item,
     keypatch_item_list,
@@ -338,6 +339,9 @@ __all__ = [
     "no_h_rows",
     "random_rows",
     "record_launch",
+    "capture_cells",
+    "gate_train_sets",
+    "run_gate_train",
     "first_run_rows",
     "noise_report",
     "noise_sets",

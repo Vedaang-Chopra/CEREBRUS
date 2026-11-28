@@ -1,0 +1,20 @@
+# t1: training data for the stop / loop gate (scripts/gate_train.py; scripts/pace/t1a_gate_data.sbatch, t1b_gate_calls.sbatch).
+# Read on its own, never merged into mvp.yaml, so no config hash moves.
+out: gate_train_t1  # folder under out_dir, one sub-folder per source; nothing else is written
+split: ctrl_train   # split written on every row
+n_items: 128        # per source at most
+k: 1.0
+Rs: [1, 2, 3, 4, 5]
+
+extra_config: configs/extra_datasets.yaml
+# sources whose committed manifest has a ctrl_train split (image-disjoint from dev): its first n_items in manifest order
+manifest_sets: [mmstar, clevr, mathvista, realworldqa, docvqa]
+skip_graders: [judge]  # judge-graded answers do not train the gate
+# dev-only sources: further questions of the same files, on images that are neither a dev image nor close to one
+new_sets: [screenspot, pope]
+# finished extra-grid folders (under out_dir): an item that already has every R at k there is not run again
+existing: extra_b8_padded
+
+multiimage_config: configs/multiimage.yaml        # MuirBench: the seeded order after the 32 probe questions
+androidcontrol_config: configs/agentic_androidcontrol.yaml  # steps of the episodes after the 32 probe episodes
+androidcontrol_episodes: 80  # further episodes loaded; steps whose screenshot is close to a probe one are left out
