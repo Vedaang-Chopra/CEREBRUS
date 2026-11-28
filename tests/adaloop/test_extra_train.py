@@ -103,6 +103,21 @@ def test_rows() -> None:
     assert api.grade("ocr", "The Centre.", ["CENTRE"]) == 1.0 and api.grade("ocr", "cent re", ["CENTRE"]) == 0.0
     assert api.grade("ocr_math", "x^{2}=4", ["x ^ { 2 } = 4\n"]) == 1.0
     assert api.grade("ocr_math", "X=4", ["x = 4"]) == 0.0 and api.grade("ocr", None, ["a"]) == 0.0
+    shot = {"instruction": "close this window", "bbox": [0.9, 0.1, 1.0, 0.2], "data_type": "icon"}
+    record = TRAIN_ROWS["screenspot"](shot, 2)
+    assert record[0] == "2" and "close this window" in record[1] and record[4] == "point"
+    box = list(record[2])
+    for pred in ("(950, 150)", "x=950, y=150", "0.95, 0.15", "[900, 100, 1000, 200]", "(950,150)."):
+        assert api.grade("point", pred, box) == 1.0, pred
+    for pred in ("(150, 950)", "(1824, 162)", "950", "top right", None):
+        assert api.grade("point", pred, box) == 0.0, pred
+    baby = {"taskId": 5, "question": "Which?", "subtype": "3D Views", "ansType": "choice", "options": ["1", "2", "3"],
+            "choiceAns": 2, "blankAns": None}
+    record = TRAIN_ROWS["babyvision"](baby, 0)
+    assert record[0] == "5_0" and record[2] == ("C", "3") and record[4] == "mc"
+    assert api.grade("mc", "3", list(record[2]), record[5]) == api.grade("mc", "C", list(record[2]), record[5]) == 1.0
+    blank = TRAIN_ROWS["babyvision"]({**baby, "ansType": "blank", "options": [], "blankAns": "(4,7)"}, 0)
+    assert blank[2:] == (("(4,7)",), "3D Views", "judge", None)
     print("✓ PASS extra: row mappers and graders")
 
 

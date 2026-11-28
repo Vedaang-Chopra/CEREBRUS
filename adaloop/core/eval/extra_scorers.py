@@ -19,6 +19,7 @@ NO_PUNCTUATION = str.maketrans("", "", string.punctuation)
 NAMED_LETTER = re.compile(r"\b(?i:answer|option|choice)(?i:\s+is)?\s*:?\s*\(?([A-Z])\)?\s*(?=[.,;:]|$)")
 THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 YES_NO = re.compile(r"\W*(yes|no)\b", re.IGNORECASE)
+NUMBER = re.compile(r"\d+(?:\.\d+)?|\.\d+")
 ANLS_THRESHOLD = 0.5  # part of the metric's definition, not a setting
 
 
@@ -179,7 +180,25 @@ def _ocr_math(prediction: str, answers: Sequence[str]) -> float:
     return float(any(squeeze(answer) in squeeze(prediction) for answer in answers))
 
 
+def _point(prediction: str, answers: Sequence[str]) -> float:
+    """1.0 if the predicted click lies in the gold box. `answers`: x1, y1, x2, y2 as fractions of width / height.
+
+    The prediction is two numbers (x, y) or a box of four (its centre is taken), on a 0-1000 scale, or fractions if
+    none is above 1; anything else (other counts, pixel values above 1000) is wrong.
+    """
+    numbers = [float(n) for n in NUMBER.findall(prediction)]
+    if len(numbers) == 4:
+        numbers = [(numbers[0] + numbers[2]) / 2, (numbers[1] + numbers[3]) / 2]
+    if len(numbers) != 2:
+        return 0.0
+    scale = 1.0 if max(numbers) <= 1.0 else 1000.0
+    x, y = (n / scale for n in numbers)
+    x1, y1, x2, y2 = (float(answer) for answer in answers)
+    return float(x1 <= x <= x2 and y1 <= y <= y2)
+
+
 GRADERS = {
+    "point": _point,
     "ocr": _ocr,
     "ocr_math": _ocr_math,
     "exact": _exact,
@@ -192,7 +211,7 @@ GRADERS = {
 
 def grade(grader: str, pred: str | None, answers: list[str], choices: list[str] | None = None) -> float | None:
     """1.0 / 0.0 of one prediction under `grader` (exact, exact_num, relaxed, anls, mc, yesno, ocr,
-    ocr_math); a missing or blank
+    ocr_math, point); a missing or blank
     prediction is 0.0. "judge" gives None: the LLM judge fills it later (`scripts/mvp.py judge`)."""
     if grader == "judge":
         return None

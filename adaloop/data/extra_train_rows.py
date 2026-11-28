@@ -61,6 +61,28 @@ def _ocrbench(row: dict, index: int) -> Record:
     return str(index), row["question"], tuple(row["answer"]), row["question_type"], grader, None
 
 
+# The model card and chat template give no point format, so the question states one; `grade("point", ...)` reads it.
+POINT_REQUEST = ("This is a screenshot. Task: {}\nWhich point should be clicked? Answer with the point only, as (x, y) "
+                 "with integers from 0 to 1000: x from the left edge to the right edge of the image, y from the top "
+                 "edge to the bottom edge.")
+
+
+def _screenspot(row: dict, index: int) -> Record:
+    box = tuple(str(value) for value in row["bbox"])  # fractions of width / height: x1, y1, x2, y2
+    return str(index), POINT_REQUEST.format(row["instruction"]), box, row["data_type"], "point", None
+
+
+def _babyvision(row: dict, index: int) -> Record:
+    item_id, question, kind = f"{row['taskId']}_{index}", row["question"], row["subtype"]
+    if row["ansType"] != "choice":
+        return item_id, question, (str(row["blankAns"]),), kind, "judge", None
+    options = [str(option) for option in row["options"]]
+    gold = int(row["choiceAns"])  # index into `options`, from 0
+    if options != [chr(65 + n) for n in range(len(options))]:  # else the lettered options are drawn in the image
+        question += _options(options)
+    return item_id, question + LETTER_REQUEST, (chr(65 + gold), options[gold]), kind, "mc", options
+
+
 def _one_image(row: dict) -> bool:
     """MMMU-Pro: only `image_1` is set."""
     return row.get("image_1") is not None and all(row.get(f"image_{n}") is None for n in range(2, 8))
@@ -86,6 +108,8 @@ TRAIN_ROWS = {
     "mmmu_pro": _mmmu_pro,
     "pope": _pope,
     "ocrbench": _ocrbench,
+    "screenspot": _screenspot,
+    "babyvision": _babyvision,
 }
 # source rows a dataset can use (default: all)
 KEEP = {"mmmu_pro": _one_image}

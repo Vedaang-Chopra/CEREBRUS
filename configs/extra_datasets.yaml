@@ -84,3 +84,17 @@ extra_benchmarks:
       sizes: *variety_sizes
       image_fracs: *variety_fracs
       manifest: configs/splits/extra_ocrbench.json
+    screenspot:  # ScreenSpot-v2, first of two shards; pointing (gold: a box as fractions x1, y1, x2, y2)
+      repo: HongxinLi/ScreenSpot_v2
+      files: [data/test-00000-of-00002.parquet]
+      source_split: test
+      sizes: *variety_sizes
+      image_fracs: *variety_fracs
+      manifest: configs/splits/extra_screenspot.json
+    babyvision:  # blank answers are graded by the LLM judge, choices as multiple choice
+      repo: UnipatAI/BabyVision
+      files: [data/train-00000-of-00001.parquet]
+      source_split: train
+      sizes: *variety_sizes
+      image_fracs: *variety_fracs
+      manifest: configs/splits/extra_babyvision.json
