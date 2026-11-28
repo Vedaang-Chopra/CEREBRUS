@@ -17,12 +17,12 @@ from adaloop.orchestration.grid import grid_dir
 
 
 def load_batch_rows(cfg: dict, root: str | Path, variant: str, name: str = "grid") -> tuple | None:
-    """(batch-1 rows, grid-batch rows) of nb08 Step-2b; None with a printed line if they are not there."""
+    """(batch-1 rows, grid-batch rows) of `scripts/mvp.py grid-check`; None with a printed line if they are not there."""
     size = cfg["grid_batch"]["size"]
     folder = grid_dir(cfg, root, name) / f"b1_vs_b{size}"
     paths = [folder / f"b{n}" / "grid.parquet" for n in (1, size)]
     if not all(path.is_file() for path in paths):
-        print(f"NOTE batch noise not available (nb08 Step-2b rows missing under {folder}): re-run noise only")
+        print(f"NOTE batch noise not available (`mvp.py grid-check` rows missing under {folder}): re-run noise only")
         return None
     return tuple(rows[(rows["model_variant"] == variant) & (rows["rerun_id"] == 0) & (rows["split"] == "dev")]
                  for rows in map(pd.read_parquet, paths))

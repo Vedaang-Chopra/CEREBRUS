@@ -47,7 +47,7 @@ train:                      # data: every lora_train item of teacher.benchmarks
   gradient_checkpointing: true
   out_dir: execution_results/lora
 
-smoke:                      # notebooks/04_post_training_encoder/03_post_training and `scripts/mvp.py train --smoke`
+smoke:                      # notebooks/04_post_training_encoder/execution/03_lora_smoke.py and `scripts/mvp.py train --smoke`
   gpu_groups: [[0, 1], [2, 3]]  # pairs the CLI smoke may claim
   n_per_benchmark: 25       # lora_train items per benchmark (50 in all)
   steps: 100                # per variant

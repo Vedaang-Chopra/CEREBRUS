@@ -5,9 +5,9 @@
   python scripts/mvp.py eval --benchmark gqa --split dev --loops 1 3 5 --limit 20
   python scripts/mvp.py full --shard 0/4        # configs/full_baseline.yaml; shard i of n on full_gpu_groups[i] (GPUs 0-7)
   python scripts/mvp.py grid --shard 0/2        # S7: configs/mvp.yaml; shard i of n on gpu_groups[i]
-  python scripts/mvp.py grid --limit 20         # nb08's sample: 20 dev items into grid_sample_b8, with an ETA
+  python scripts/mvp.py grid --limit 20         # the grid sample (notebook 03/01): 20 dev items into grid_sample_b8, with an ETA
   python scripts/mvp.py grid --per-split 32     # quick pass into the real grid folder; the full run resumes on it
-  python scripts/mvp.py grid-check              # nb08 Step-2b: batch 1 against batch 8 on dev items
+  python scripts/mvp.py grid-check              # batch 1 against batch 8 on dev items (notebook 03/01)
   python scripts/check_run.py execution_results/mvp/grid_b8 --partial   # check a grid folder (CPU only)
   ADALOOP_SERVER=pace python scripts/mvp.py grid   # placement overlay configs/servers/pace.yaml (one H200)
   python scripts/mvp.py probe-splits            # headroom probe (configs/probe.yaml): manifests; no GPU

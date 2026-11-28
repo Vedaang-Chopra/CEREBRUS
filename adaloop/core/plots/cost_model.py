@@ -57,8 +57,8 @@ def plot_cost_model(
     `flops` columns: k (fraction of tokens kept, in (0, 1]), R (int), flops_total (FLOPs); one row per (k, R).
     `ratios` columns: n_tokens, measured, analytic (time at high R / time at low R); one row per item.
     """
-    require_columns(flops, ["k", "R", "flops_total"], "flops", "build it in nb06 step 4")
-    require_columns(ratios, ["n_tokens", "measured", "analytic"], "ratios", "run the nb06 step 4 timing cell")
+    require_columns(flops, ["k", "R", "flops_total"], "flops", "run notebooks/01_basic_load/execution/05_cost_timing.py")
+    require_columns(ratios, ["n_tokens", "measured", "analytic"], "ratios", "run notebooks/01_basic_load/execution/05_cost_timing.py")
     require_unique(flops, ["k", "R"], "flops")
 
     heat_height = 0.6 + CELL_ROW_IN * flops["k"].nunique()

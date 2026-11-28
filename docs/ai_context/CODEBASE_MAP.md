@@ -1,11 +1,12 @@
 # Codebase map
 
 What exists in this repo, where it lives, and how to use it. Written so an AI agent (or Vedaang) can build a new
-notebook from this file alone. Checked against the code at commit `45ca42c` (Nov 28, 2026).
+notebook from this file alone. Checked against the code at commit `45ca42c` (Nov 28, 2026); notebook sections updated for the
+execution-folder split (uncommitted when written).
 
 **Two files:**
 - this file: layout, how to build a notebook, package areas, every notebook, scripts, configs, outputs.
-- `docs/ai_context/API_REFERENCE.md`: **all 386 names `adaloop.api` exports**, with signature, one-line description,
+- `docs/ai_context/API_REFERENCE.md`: **all 391 names `adaloop.api` exports**, with signature, one-line description,
   source file and the notebooks that use each. Generated from the code; look a function up there before writing one.
 
 Contents: 1 how to build a notebook · 2 layout and layers · 3 package areas · 4 notebooks · 5 scripts and CLI ·
@@ -20,9 +21,11 @@ Contents: 1 how to build a notebook · 2 layout and layers · 3 package areas ·
    the notebook. Never import `adaloop.core...` or `adaloop.orchestration...` directly.
 2. **Find a model notebook.** Section 4 lists every notebook with its steps and `api` calls. Copy the closest one's
    structure. Style reference: `notebooks/03_training_adaptor/05_stop_gate.ipynb` (CPU) and
-   `notebooks/03_training_adaptor/01_kr_grid.ipynb` (GPU).
-3. **Decide GPU or CPU.** New model work is a **script** under `scripts/` that saves to `execution_results/`; the
-   notebook only reads the saved data (no GPU). One-sample viewing and batch analysis are separate notebooks.
+   `notebooks/01_basic_load/execution/04_positions_one_sample.ipynb` (GPU one-sample).
+3. **Split run from analysis.** Model or dataset-building work goes to `notebooks/NN_<stage>/execution/` (batch runs
+   `NN_<feature>_<what>.py`, model try-outs `NN_<feature>_one_sample.ipynb`) or an existing `scripts/` command, and
+   saves to `execution_results/`. The main notebook only reads the saved data: no GPU, no model, no dataset load;
+   `api.require_saved(path, made_by)` stops it where data is missing, `api.save_preview` / `load_preview` carry items.
 4. **Settings come from `configs/*.yaml`.** Show the key ones near the top as UPPER_CASE names read from `cfg`; do not
    hard-code values in cells.
 5. **Place it** in `notebooks/NN_<stage>/NN_<feature>.ipynb` (stage folders: `01_basic_load`, `02_pruning_effects`,
@@ -50,7 +53,7 @@ print("ROOT", ROOT, "| config_hash", api.config_hash(cfg), "| git", api.git_hash
 GPU notebook (loads the model; runs on the GPU host). The GPU choice must come **before** `adaloop.api` is imported,
 because importing the model classes starts CUDA. This is the one allowed import outside `adaloop.api`:
 ```python
-from utils.gpus import select_gpu_group          # or full_gpu_overrides / select_for_notebook, as in 01_kr_grid
+from utils.gpus import select_gpu_group          # or full_gpu_overrides / select_for_notebook, as in the execution files
 select_gpu_group("configs/mvp.yaml")             # picks one of cfg["gpu_groups"] by free memory
 ```
 ```python
@@ -101,7 +104,8 @@ adaloop/            the package (all logic)
 utils/              L5  stateless helpers: env/setup, gpus, hashing, images, io, paths, servers, timing
 scripts/            CLI entry points (thin; call adaloop.api); scripts/pace/*.sbatch for PACE jobs
 configs/            YAML settings; configs/splits/*.json frozen, hashed split manifests (34 files)
-notebooks/          15 notebooks in 4 stage folders; they are the tests
+notebooks/          15 main notebooks in 4 stage folders (hypothesis + analysis); they are the tests
+  NN_<stage>/execution/   runs that build the saved data (10 .py, 2 one-sample notebooks)
 tests/              optional pytest for CPU logic
 execution_results/  all run outputs (git-ignored)
 docs/               IMPLEMENTATION.md (master), STATUS.md, decisions.md, notes/, ai_context/
@@ -120,6 +124,8 @@ graph LR
   API --> UTILS[utils]
   ORCH --> OUT[(execution_results/)]
   NB -.reads.-> OUT
+  EXEC[notebooks/NN_stage/execution/*] --> API
+  EXEC --> OUT
 ```
 
 ---
@@ -149,27 +155,27 @@ Owner: all modules are A (agent-built), except `core/model/hooks.py`, `orchestra
 
 ## 4. Notebooks (all 15)
 
-Generated from the notebook files (headings, `api` calls, `RUN_*` flags as currently set; some flags are left on
-from the last run on the server). "GPU host" = the notebook loads the model. The purpose of each, in one line, is in
+Generated from the notebook files (headings, `api` calls; `RUN_*` flags as currently set for the notebooks not yet split). "GPU host" = the
+notebook loads the model. The purpose of each, in one line, is in
 `notebooks/README.md`.
 
 | Folder | Notebook | What it is for | Runs on |
 |---|---|---|---|
 | `01_basic_load` | `01_load_model` | S0: load the model, loops change the output | GPU |
-| | `02_data_and_scoring` | S1: GQA/TextVQA splits, items, answer extraction, scoring, evaluation runner, audit | GPU |
+| | `02_data_and_scoring` | S1: GQA/TextVQA splits, items, answer extraction, scoring, evaluation runner, audit | CPU (run: `execution/02_*`) |
 | | `03_thinking_off` | S2: answer prefill vs thinking budget; resolution check (`RUN_RESOLUTION`) | GPU |
-| | `04_positions_and_loops` | S3/S3b: positions after pruning, loop control, pass states | GPU |
-| | `05_full_baseline` | full-token baseline (sample, batch check, shard commands), S6 cost, profiling | GPU |
+| | `04_positions_and_loops` | S3/S3b: positions after pruning, loop control, pass states | CPU (runs: `execution/04_*`) |
+| | `05_full_baseline` | full-token baseline (sample, batch check, shard commands), S6 cost, profiling | CPU (runs: `execution/05_*`) |
 | `02_pruning_effects` | `01_pruning_methods` | S0: visual tokens, selectors, pruning | GPU |
 | | `02_compression_pareto` | S4/S4b/S5: compression methods, features, comparison, Pareto sweep | GPU |
-| `03_training_adaptor` | `01_kr_grid` | S7: the k × R grid (one item → sample → full run) | GPU |
+| `03_training_adaptor` | `01_kr_grid` | S7: the k × R grid: figures, noise, headroom, multi-turn | CPU (runs: `scripts/mvp.py`, `execution/01_*`) |
 | | `02_loop_inspection` | one sample inside the shared block across passes (reads `scripts/loop_capture.py` output) | CPU |
 | | `03_loop_signals` | stop-or-loop signals on saved grid features: patterns, PCA, probes | CPU |
-| | `04_controller` | S11-S14: tree, controller, heuristic, baselines, headline, headroom gate | CPU |
+| | `04_controller` | S11-S14: tree, controller, heuristic, baselines, headline, headroom gate | CPU (training: `execution/04_*`) |
 | | `05_stop_gate` | stop/loop gate at k=1 and low k, LOOK labels, grounding (Step-7) | CPU |
 | `04_post_training_encoder` | `01_post_training_data` | post-training candidate store: summary, samples, no eval overlap | CPU |
-| | `02_teacher_cache` | S8: teacher cache (one item, live = cache, resume, summary) | GPU |
-| | `03_post_training` | S9: LoRA one step, gradients, teacher pairing, smoke train, eval probe | GPU |
+| | `02_teacher_cache` | S8: teacher cache (one item, live = cache, resume, summary) | CPU (runs: `execution/02_*`) |
+| | `03_post_training` | S9: LoRA one step, gradients, teacher pairing, smoke train, eval probe | CPU (runs: `execution/03_*`) |
 
 `notebooks/mvp_results.ipynb` (paper tables and figures from saved artifacts) is planned, not created.
 
@@ -181,10 +187,10 @@ from the last run on the server). "GPU host" = the notebook loads the model. The
 - `api` used: `count_layer_calls`, `expected_layer_calls`, `generate`, `load_config`, `load_image`, `load_model`, `prepare_inputs`, `set_loops`
 
 #### `notebooks/01_basic_load/02_data_and_scoring.ipynb`
-- Runs on: **GPU host** (loads the model) · 46 cells
-- Flags: `RUN_TEXTVQA = True`
-- Steps: Step-1:- GQA splits · Step-2:- GQA items · Step-3:- Answer extraction and scoring · Step-4:- TextVQA: splits, items, VQA accuracy · Step-5:- Evaluation runner (R=3, full tokens) · Step-6:- Audit of wrong predictions
-- `api` used: `build_gqa_splits`, `build_textvqa_splits`, `config_hash`, `extract_answer`, `git_hash`, `is_gpu_host`, `load_gqa`, `load_manifest`, `load_model`, `load_textvqa`, `read_results`, `run_evaluation`, `score_gqa`, `score_gqa_lmms`, `score_textvqa`, `setup_notebook`, `wrong_predictions`
+- Runs on: CPU (reads saved data, no model) · 41 cells
+- Steps: Step-1:- GQA splits · Step-2:- GQA items · Step-3:- Answer extraction and scoring · Step-4:- TextVQA: splits, items, VQA accuracy · Step-5:- Evaluation runner (R=3, full tokens): the saved rows · Step-6:- Audit of wrong predictions
+- `api` used: `config_hash`, `extract_answer`, `git_hash`, `is_gpu_host`, `load_manifest`, `load_preview`, `read_results`, `require_saved`, `score_gqa`, `score_gqa_lmms`, `score_textvqa`, `setup_notebook`, `wrong_predictions`
+- `execution/02_data_eval.py` (GPU host) uses: `build_gqa_splits`, `build_textvqa_splits`, `config_hash`, `git_hash`, `load_gqa`, `load_manifest`, `load_model`, `load_textvqa`, `read_results`, `run_evaluation`, `save_preview`, `setup_notebook`
 
 #### `notebooks/01_basic_load/03_thinking_off.ipynb`
 - Runs on: **GPU host** (loads the model) · 61 cells
@@ -193,16 +199,19 @@ from the last run on the server). "GPU host" = the notebook loads the model. The
 - `api` used: `GenerationResult`, `compare_copies`, `config_hash`, `evaluate_item`, `extract_answer`, `git_hash`, `item_inputs`, `load_gqa`, `load_models`, `load_textvqa`, `n_keep_for`, `plot_resolution`, `plot_thinking_off`, `read_answer`, `read_results`, `resolution_cells`, `resolution_gain`, `resolution_memory`, `resolution_table`, `resolution_token_counts`, `run_evaluation`, `run_resolution`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`
 
 #### `notebooks/01_basic_load/04_positions_and_loops.ipynb`
-- Runs on: **GPU host** (loads the model) · 70 cells
-- Flags: `RUN_BATCH = True`
-- Steps: Step-1:- Load the model · Step-2:- Read the modeling code · Step-3:- Prepare one item · Step-4:- Pruning keeping everything is bit-exact · Step-5:- Original positions are not supported · Step-6:- Loop control · Step-7:- Pass state on one item · Step-8:- Pass state on a batch · Step-9:- Decisions to log · Step-10:- Figure F03
-- `api` used: `check_pass_state`, `config_hash`, `count_layer_calls`, `expected_layer_calls`, `extract_visual_tokens`, `generate`, `git_hash`, `is_gpu_host`, `item_inputs`, `last_logits`, `load_gqa`, `load_models`, `plot_pass_state`, `prune_inputs`, `question_embeddings`, `record_pass_states`, `resize_long_side`, `save_figure`, `set_loops`, `set_paper_style`, `setup_notebook`, `text_mean_selector`
+- Runs on: CPU (reads saved data, no model) · 26 cells
+- Steps: Steps 1-7:- One item: what the model checks found · Step-8:- Pass state on a batch · Step-9:- Decisions to log · Step-10:- Figure F03
+- `api` used: `config_hash`, `git_hash`, `is_gpu_host`, `latest_saved`, `plot_pass_state`, `require_saved`, `save_figure`, `set_paper_style`, `setup_notebook`
+- `execution/04_pass_state.py` (GPU host) uses: `check_pass_state`, `config_hash`, `git_hash`, `load_gqa`, `load_model`, `setup_notebook`
+- `execution/04_positions_one_sample.ipynb` (GPU host) uses: `config_hash`, `count_layer_calls`, `expected_layer_calls`, `extract_visual_tokens`, `generate`, `git_hash`, `is_gpu_host`, `item_inputs`, `last_logits`, `load_gqa`, `load_models`, `prune_inputs`, `question_embeddings`, `record_pass_states`, `resize_long_side`, `set_loops`, `setup_notebook`, `text_mean_selector`
 
 #### `notebooks/01_basic_load/05_full_baseline.ipynb`
-- Runs on: **GPU host** (loads the model) · 74 cells
-- Flags: `RUN_ESTIMATE = False`, `RUN_FULL = False`, `RUN_GRID_TIME = False`, `RUN_PROFILE = True`
+- Runs on: CPU (reads saved data, no model) · 65 cells
 - Steps: Step-1:- Sample run at every R, and the batch check · Step-2:- Full run, one terminal per GPU group · Step-3:- Summary per benchmark x split x R · Step-4:- Cost model (stage S6) · Step-5:- Figure F04 · Step-6:- Figure F05 · Step-7:- Profiling: where the time goes
-- `api` used: `REF_R`, `config_hash`, `cost_grid`, `cost_params`, `cost_ref`, `count_hooks`, `estimate_full_run`, `estimate_grid_hours`, `flops_prefill`, `flops_total`, `flops_vit`, `full_run_config`, `generate_answers`, `git_hash`, `is_gpu_host`, `item_inputs`, `latency_table`, `load_config`, `load_gqa`, `load_models`, `load_textvqa`, `plot_accuracy_vs_r`, `plot_cost_model`, `plot_token_scan`, `profile_cells`, `profile_item`, `profile_items`, `profile_table`, `read_results`, `run_evaluation`, `run_token_scan`, `save_figure`, `save_table`, `set_loops`, `set_paper_style`, `setup_notebook`, `summarize_full`, `time_grid`, `time_prefill`, `time_throughput`, `token_scan_table`, `trace_item`
+- `api` used: `REF_R`, `config_hash`, `cost_params_from_config`, `cost_ref`, `flops_prefill`, `flops_total`, `flops_vit`, `full_run_config`, `git_hash`, `is_gpu_host`, `latest_saved`, `load_config`, `plot_accuracy_vs_r`, `plot_cost_model`, `plot_token_scan`, `profile_cells`, `profile_table`, `read_results`, `require_saved`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`, `summarize_full`, `token_scan_table`
+- `execution/05_baseline_sample.py` (GPU host) uses: `config_hash`, `estimate_full_run`, `full_run_config`, `load_gqa`, `load_models`, `load_textvqa`, `read_results`, `run_evaluation`, `setup_notebook`
+- `execution/05_cost_timing.py` (GPU host) uses: `REF_R`, `config_hash`, `cost_grid`, `cost_params`, `estimate_grid_hours`, `flops_prefill`, `generate_answers`, `git_hash`, `item_inputs`, `latency_table`, `load_config`, `load_gqa`, `load_models`, `load_textvqa`, `set_loops`, `setup_notebook`, `time_grid`, `time_prefill`, `time_throughput`
+- `execution/05_profile.py` (GPU host) uses: `REF_R`, `count_hooks`, `load_gqa`, `load_models`, `load_textvqa`, `profile_cells`, `profile_item`, `profile_items`, `run_token_scan`, `set_loops`, `setup_notebook`, `trace_item`
 
 #### `notebooks/02_pruning_effects/01_pruning_methods.ipynb`
 - Runs on: **GPU host** (loads the model) · 42 cells
@@ -216,10 +225,10 @@ from the last run on the server). "GPU host" = the notebook loads the model. The
 - `api` used: `METHODS`, `batchable_items`, `check_batched`, `comparison_cells`, `comparison_table`, `compress`, `config_hash`, `diagnose_batch`, `encode_vision`, `generate_answers`, `git_hash`, `is_gpu_host`, `item_inputs`, `load_features`, `load_gqa`, `load_models`, `load_textvqa`, `n_keep_for`, `pareto_cells`, `pareto_front`, `pareto_seconds_per_answer`, `pareto_status`, `pareto_table`, `pick_winner`, `plot_pareto`, `read_answer`, `run_comparison`, `run_item_cells`, `run_pareto`, `save_features`, `save_figure`, `save_table`, `score`, `set_loops`, `set_paper_style`, `setup_notebook`
 
 #### `notebooks/03_training_adaptor/01_kr_grid.ipynb`
-- Runs on: **GPU host** (loads the model) · 59 cells
-- Flags: `RUN_B1_VS_B8 = True`, `RUN_BATCH_CHECK = False`, `RUN_FULL = True`, `RUN_MULTITURN = False`
-- Steps: Step-1:- Load the model · Step-2:- One item per benchmark, every cell (paste this output) · Step-2b:- The grid batches · Step-3:- A sample through the grid runner · Step-4:- Full run · Step-5:- Figure F07 and F08: the k x R surface · Step-6:- Nondeterminism: run 0 against run 1 · Step-7:- Headroom vs single-cell best_fixed (preliminary; official gate in nb11, hull) (T2, F09) · Step-8:- Several questions on one image (multi-turn)
-- `api` used: `batch_regime_table`, `batchable_items`, `cell_table`, `check_run`, `config_hash`, `cost_params`, `git_hash`, `grid_config`, `grid_dir`, `grid_items`, `headroom_table`, `is_gpu_host`, `item_chunks`, `load_config`, `load_gqa`, `load_grid`, `load_models`, `load_multiturn`, `load_textvqa`, `load_turns`, `merge_grid`, `multiturn_report`, `noise_items`, `noise_rate`, `plot_accuracy_vs_r`, `plot_cell_pareto`, `plot_headroom`, `plot_kr_accuracy`, `rerun_items`, `run_grid`, `run_item_cells`, `run_items_cells`, `run_multiturn`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`
+- Runs on: CPU (reads saved data, no model) · 43 cells
+- Steps: Step-1:- The full grid · Step-2:- Figure F07 and F08: the k x R surface · Step-3:- Nondeterminism: run 0 against run 1 · Step-4:- Headroom vs single-cell best_fixed (preliminary; official gate in nb11, hull) (T2, F09) · Step-5:- Batch 1 against the grid batch · Step-6:- The sample grid · Step-7:- Several questions on one image (multi-turn) · Step-8:- One item per benchmark and one grid batch
+- `api` used: `cell_table`, `check_run`, `config_hash`, `git_hash`, `grid_config`, `grid_dir`, `headroom_table`, `is_gpu_host`, `load_config`, `load_grid`, `load_turns`, `noise_rate`, `plot_accuracy_vs_r`, `plot_cell_pareto`, `plot_headroom`, `plot_kr_accuracy`, `require_saved`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`
+- `execution/01_grid_one_sample.ipynb` (GPU host) uses: `batchable_items`, `config_hash`, `git_hash`, `grid_config`, `grid_items`, `is_gpu_host`, `item_chunks`, `load_gqa`, `load_models`, `load_textvqa`, `run_item_cells`, `run_items_cells`, `setup_notebook`
 
 #### `notebooks/03_training_adaptor/02_loop_inspection.ipynb`
 - Runs on: CPU (reads saved data, no model) · 38 cells
@@ -232,9 +241,10 @@ from the last run on the server). "GPU host" = the notebook loads the model. The
 - `api` used: `PATTERNS`, `answers_table`, `config_hash`, `difference_summary`, `git_hash`, `grid_config`, `is_gpu_host`, `load_config`, `load_loop_inspect`, `load_loop_signals`, `loop_pattern_labels`, `loop_samples`, `loop_task_table`, `pass_feature_table`, `pattern_table`, `pca_points`, `plot_changing_dims`, `plot_inspect_summary`, `plot_pass_distributions`, `plot_pass_embedding`, `plot_right_wrong_diff`, `plot_state_values`, `plot_task_signals`, `probe_table`, `right_wrong_difference`, `save_figure`, `setup_notebook`, `state_dim_change`, `stop_rule_table`, `summary_table`, `trajectory_items`, `umap_points`
 
 #### `notebooks/03_training_adaptor/04_controller.ipynb`
-- Runs on: CPU (reads saved data, no model) · 63 cells
+- Runs on: CPU (reads saved data, no model) · 60 cells
 - Steps: Step-1:- The trajectory tree (S11) · Step-2:- The controller and the heuristic (S12) · Step-3:- Baselines (S13) · Step-4:- Headline (S14) · Step-5:- Figure F10
-- `api` used: `SYNTHETIC_PARAMS`, `best_fixed_cell_rows`, `best_fixed_rows`, `build_tree`, `chosen_arch`, `collapse_table`, `config_hash`, `controller_dir`, `cost_params_from_config`, `early_exit_rows`, `git_hash`, `greedy_exits`, `grid_config`, `grid_dir`, `headroom_by_lambda`, `headroom_gate`, `is_gpu_host`, `load_config`, `load_controller_inputs`, `load_item_images`, `load_pool`, `load_pool_upfront`, `load_upfront`, `main_only_rows`, `no_h_rows`, `oracle_rows`, `plot_iso_cost`, `policy_rows`, `random_rows`, `report_split`, `run_headline`, `run_policies`, `run_tree`, `save_baseline_rows`, `save_figure`, `set_paper_style`, `setup_notebook`, `split_label`, `tokens_only_rows`, `top_features`, `train_policy`, `tree_data`, `upfront_15way_rows`, `upfront_dir`, `write_synthetic_grid`
+- `api` used: `SYNTHETIC_PARAMS`, `build_tree`, `chosen_arch`, `config_hash`, `controller_dir`, `controller_settings`, `cost_params_from_config`, `git_hash`, `grid_config`, `grid_dir`, `is_gpu_host`, `load_config`, `load_controller_inputs`, `load_item_images`, `plot_iso_cost`, `report_split`, `require_saved`, `save_figure`, `set_paper_style`, `setup_notebook`, `split_label`, `top_features`
+- `execution/04_controller_run.py` (CPU) uses: `SYNTHETIC_PARAMS`, `best_fixed_cell_rows`, `best_fixed_rows`, `build_tree`, `chosen_arch`, `collapse_table`, `controller_dir`, `controller_settings`, `cost_params_from_config`, `early_exit_rows`, `greedy_exits`, `headroom_by_lambda`, `headroom_gate`, `load_config`, `load_controller_inputs`, `load_item_images`, `load_pool`, `load_pool_upfront`, `load_upfront`, `main_only_rows`, `no_h_rows`, `oracle_rows`, `policy_rows`, `random_rows`, `run_headline`, `run_policies`, `run_tree`, `save_baseline_rows`, `setup_notebook`, `tokens_only_rows`, `train_policy`, `tree_data`, `upfront_15way_rows`, `upfront_dir`, `write_synthetic_grid`
 
 #### `notebooks/03_training_adaptor/05_stop_gate.ipynb`
 - Runs on: CPU (reads saved data, no model) · 52 cells
@@ -247,16 +257,18 @@ from the last run on the server). "GPU host" = the notebook loads the model. The
 - `api` used: `is_gpu_host`, `load_config`, `load_post_data`, `near_eval`, `phash`, `post_data_dir`, `post_data_eval_hashes`, `setup_notebook`
 
 #### `notebooks/04_post_training_encoder/02_teacher_cache.ipynb`
-- Runs on: **GPU host** (loads the model) · 32 cells
-- Flags: `RUN_FULL = False`
-- Steps: Step-1:- Load the model · Step-2:- One item at R = 1..5 (paste this output) · Step-3:- 20 items per benchmark, then cache = live · Step-4:- Resume · Step-5:- Teacher quality, speed and size · Step-6:- Full run
-- `api` used: `build_teacher_cache`, `check_teacher_live`, `config_hash`, `git_hash`, `is_gpu_host`, `load_models`, `read_index`, `setup_notebook`, `teacher_dir`, `teacher_items`, `teacher_records`, `teacher_summary`, `teacher_total_records`
+- Runs on: CPU (reads saved data, no model) · 26 cells
+- Steps: Step-2:- One item at R = 1..5 (paste this output) · Step-3:- 20 items per benchmark, then cache = live · Step-4:- Resume · Step-5:- Teacher quality, speed and size · Step-6:- Full run
+- `api` used: `config_hash`, `git_hash`, `is_gpu_host`, `read_index`, `require_saved`, `setup_notebook`, `teacher_dir`, `teacher_records`, `teacher_summary`, `teacher_total_records`
+- `execution/02_teacher_sample.py` (GPU host) uses: `build_teacher_cache`, `check_teacher_live`, `load_models`, `setup_notebook`, `teacher_items`, `teacher_records`
 
 #### `notebooks/04_post_training_encoder/03_post_training.ipynb`
-- Runs on: **GPU host** (loads the model) · 44 cells
-- Flags: `RUN_EVAL_PROBE = False`, `RUN_SMOKE = False`
-- Steps: Step-1:- Load the model and the data · Step-2:- One optimizer step on a throwaway adapter · Step-3:- Attach the adapter · Step-4:- Gradients at R = 1, 3, 5 · Step-5:- Loop count of the student · Step-6:- Teacher lookup · Step-7:- Loss at k = 1 · Step-8:- Smoke training (behind `RUN_SMOKE`) · Step-9:- Eval probe (behind `RUN_EVAL_PROBE`)
-- `api` used: `attach_lora`, `config_hash`, `expected_layer_calls`, `expected_target_count`, `git_hash`, `is_gpu_host`, `load_gqa`, `load_lora`, `load_models`, `load_targets`, `load_textvqa`, `lora_eval_probe`, `lora_grad_norms`, `lora_parameters`, `lora_run_dir`, `lora_run_estimate`, `lora_target_names`, `one_step_check`, `pairing_table`, `probe_loss`, `remove_lora`, `schedule_table`, `setup_notebook`, `student_layer_calls`, `teacher_depth`, `teacher_items`, `train_lora`, `variant_config`, `variant_name`
+- Runs on: CPU (reads saved data, no model) · 35 cells
+- Steps: Step-1:- Teacher lookup · Step-2:- The adapter: one optimizer step and the target modules · Step-3:- Gradients at R = 1, 3, 5 · Step-4:- Loop count of the student · Step-5:- Loss at k = 1 · Step-6:- Smoke training · Step-7:- Eval probe
+- `api` used: `config_hash`, `git_hash`, `is_gpu_host`, `pairing_table`, `require_saved`, `setup_notebook`, `teacher_depth`
+- `execution/03_lora_checks.py` (GPU host) uses: `attach_lora`, `expected_layer_calls`, `expected_target_count`, `git_hash`, `load_models`, `load_targets`, `lora_grad_norms`, `lora_parameters`, `lora_target_names`, `one_step_check`, `probe_loss`, `remove_lora`, `schedule_table`, `setup_notebook`, `student_layer_calls`, `teacher_items`, `variant_config`
+- `execution/03_lora_eval_probe.py` (GPU host) uses: `load_gqa`, `load_lora`, `load_models`, `load_textvqa`, `lora_eval_probe`, `lora_run_dir`, `remove_lora`, `require_saved`, `setup_notebook`, `variant_config`
+- `execution/03_lora_smoke.py` (GPU host) uses: `attach_lora`, `load_models`, `load_targets`, `lora_run_dir`, `lora_run_estimate`, `probe_loss`, `remove_lora`, `setup_notebook`, `teacher_items`, `train_lora`, `variant_config`
 
 ---
 

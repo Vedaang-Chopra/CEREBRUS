@@ -32,6 +32,26 @@ def controller_dir(cfg: dict, ctrl: dict, root: str | Path) -> Path:
     return Path(root) / cfg["out_dir"] / (ctrl["pool"]["out_dir"] if pooled(ctrl) else ctrl["out_dir"])
 
 
+def controller_settings(cfg: dict, ctrl: dict, grid_padded: bool, grid_file: str = "grid.parquet",
+                        synthetic: bool = False) -> tuple[dict, dict]:
+    """(cfg, ctrl) of one controller session: which grid folder and file it reads and where its outputs go.
+
+    `grid_padded`: the left-padded grid folder (grid_b8_padded). `synthetic`: read and write under the synthetic
+    out_dir (`write_synthetic_grid` makes it). A partial `grid_file` writes to controller_partial[_pooled]/.
+    """
+    if grid_padded:
+        cfg = {**cfg, "batch_grouping": None}  # placement only (not hashed): it names the grid folder
+    if synthetic:
+        cfg = {**cfg, "out_dir": str(Path(ctrl["synthetic"]["out_dir"]))}
+        ctrl = {**ctrl, "epochs": ctrl["synthetic"]["epochs"],
+                "bootstrap": {**ctrl["bootstrap"], "n_boot": ctrl["synthetic"]["n_boot"]}}
+    elif grid_file != "grid.parquet":
+        ctrl = {**ctrl, "grid_file": grid_file, "out_dir": "controller_partial"}
+    if ctrl["pool"]["folders"] and grid_file != "grid.parquet":
+        ctrl = {**ctrl, "pool": {**ctrl["pool"], "out_dir": "controller_partial_pooled"}}
+    return cfg, ctrl
+
+
 def load_controller_inputs(cfg: dict, ctrl: dict, root: str | Path) -> tuple[pd.DataFrame, dict]:
     """(grid rows of the variant, main run; features[benchmark, item_id][k, p]) from the grid folder.
 

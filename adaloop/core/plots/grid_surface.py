@@ -22,7 +22,7 @@ def plot_kr_accuracy(table: pd.DataFrame) -> Figure:
 
     `table` columns: benchmark, k, R, accuracy (%) (`cell_table`).
     """
-    require_columns(table, ["benchmark", "k", "R", "accuracy"], "table", "run the grid in nb08 first")
+    require_columns(table, ["benchmark", "k", "R", "accuracy"], "table", "run `scripts/mvp.py grid` first")
     require_unique(table, ["benchmark", "k", "R"], "table")
     benches = _benches(table)
     height = 0.8 + 0.35 * table["k"].nunique()
@@ -56,7 +56,7 @@ def plot_cell_pareto(table: pd.DataFrame) -> Figure:
 
     `table` columns: benchmark, k, R, accuracy (%), gflops_total (`cell_table`).
     """
-    require_columns(table, ["benchmark", "k", "R", "accuracy", "gflops_total"], "table", "run the grid in nb08 first")
+    require_columns(table, ["benchmark", "k", "R", "accuracy", "gflops_total"], "table", "run `scripts/mvp.py grid` first")
     require_unique(table, ["benchmark", "k", "R"], "table")
     ks = sorted(table["k"].unique())
     if len(ks) > len(K_COLORS):

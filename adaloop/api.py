@@ -239,6 +239,7 @@ from adaloop.orchestration.pass_state import check_pass_state
 from adaloop.orchestration.policies import extra_dev_table, run_policies
 from adaloop.orchestration.pool import load_pool, load_pool_upfront, pool_folders
 from adaloop.orchestration.post_data import build_post_data, post_data_dir, post_data_eval_hashes
+from adaloop.orchestration.preview import load_preview, save_preview
 from adaloop.orchestration.probe import probe_items, probe_report, probe_rerun_items
 from adaloop.orchestration.profile import profile_cells, profile_item, profile_items, profile_table
 from adaloop.orchestration.resolution import (
@@ -279,6 +280,7 @@ from adaloop.orchestration.tree import (
     build_tree,
     check_test_allowed,
     controller_dir,
+    controller_settings,
     load_controller_inputs,
     run_tree,
 )
@@ -291,6 +293,7 @@ from utils.gpus import select_gpu_group
 from utils.hashing import config_hash, git_hash
 from utils.images import load_image, resize_long_side
 from utils.io import load_config
+from utils.paths import latest_saved, require_saved
 from utils.servers import is_gpu_host, server_name
 
 __all__ = [
@@ -392,6 +395,11 @@ __all__ = [
     "build_tree",
     "check_test_allowed",
     "controller_dir",
+    "controller_settings",
+    "latest_saved",
+    "load_preview",
+    "require_saved",
+    "save_preview",
     "cost_params_from_config",
     "expected_reward_loss",
     "fit_normalizer",

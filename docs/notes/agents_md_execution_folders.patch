@@ -1,0 +1,50 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index b228ef7..5665238 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -18,9 +18,12 @@ The agent builds everything, CORE items included; Vedaang reviews.
+ - **Every feature has a notebook** that runs it and checks it works: intermediate outputs shown, `assert` checks that print `PASS <feature>: <what>`.
+ - **Keep the set small and fixed.** One notebook per build stage group (list in `docs/DEC3_MVP.md` / the plan), not one per change. A new feature goes into the matching notebook as a section; a changed feature updates that section in the same commit. Replace outdated cells; do not stack new checks on old ones.
+ - Checks cover only the stage's Done-when, a few asserts each.
+-- A feature is done only when its notebook ran on the GPU host and the output was pasted back.
+-- **GPU work = script, viewing = notebook** (from Nov 27, 2026, for new and heavy work): a python script under `scripts/` only runs the model and saves data to `execution_results/`; a notebook reads the saved data (no GPU) and runs on the Mac after the data is pulled. One-sample viewing and batch analysis are separate notebooks.
+-- **Vedaang runs the notebooks himself**, step by step, on Inara. Agents write the code, say which notebook is ready, and wait for the output. Agents do not execute notebooks unless asked.
++- A feature is done only when its execution file ran on the GPU host, its main notebook ran on the saved data, and the output was pasted back.
++- **GPU work = script, viewing = notebook** (from Nov 27, 2026): code that runs over samples to build or save data lives in `notebooks/NN_<stage>/execution/` or, where a CLI already covers it, in `scripts/` (no second wrapper). It saves to `execution_results/`.
++  - The main notebook holds the hypothesis and the analysis: it runs top to bottom on the Mac with no GPU, no model load and no HF dataset load. Analysis never reruns inference: whatever it needs, the execution file saves. Missing data stops the section with a message naming the path and what makes it (`api.require_saved`).
++  - In `execution/`: batch runs are `NN_<feature>_<what>.py` (thin, `api` calls, sample asserts first, stop on failure); one-sample model try-outs are `NN_<feature>_one_sample.ipynb`. `NN` is the main notebook's number.
++  - Not yet split: `01_basic_load/01_load_model`, `01_basic_load/03_thinking_off`, `02_pruning_effects/01_pruning_methods`, `02_pruning_effects/02_compression_pareto`.
++- **Vedaang runs the notebooks himself**, step by step (execution files on the GPU host, main notebooks anywhere the data is). Agents write the code, say which notebook is ready, and wait for the output. Agents do not execute notebooks unless asked.
+ - **While Inara is down (from Nov 27, 2026): PACE-ICE is the GPU host** (`~/scratch/projects/cerebrus`, synced with `scripts/sync_server.sh`; Slurm jobs only on Vedaang's yes). GPU runs are scripts; notebooks read saved data on the Mac or PACE. The Inara lines below apply again when it is back.
+ - **Sync + results:** main-discussion reviews each commit and syncs it to Inara (`scripts/sync_inara.sh`; it backs up executed notebooks to `execution_results/notebook_runs/`). Vedaang runs notebooks on Inara and saves them; results are read over ssh with `scripts/nb_report.py`.
+ - **Keep it simple.** Notebooks are for understanding the project: short cells, one call per step, plain prints. Code reused in two places moves to a small function in the package and is exposed through `api.py`. No clever abstractions.
+@@ -31,8 +34,8 @@ The agent builds everything, CORE items included; Vedaang reviews.
+ - **Key settings visible near the top** as UPPER_CASE names read from `cfg` (e.g. `MODEL_ID = cfg["model_id"]`, `R = 3`, `N_ITEMS = 20`). Values still live in `configs/`.
+ - **Sections:** markdown `### Step-N:- <Title>` with 1–3 sentences on *what* and *why* (the notebook teaches the project). Sub-steps `#### <Title>`.
+ - **Many small cells:** one step per cell; show results by leaving the object as the last line (`items[0]`, `df.head()`, `summary`) rather than wrapping in prints. Import the `api` names used by a section at the start of that section if it helps reading.
+-- **The notebook composes the workflow visibly:** load → prepare → run one sample → inspect → then the batch. The package provides the building blocks; don't hide a whole stage behind one call when its steps are worth seeing.
+-- **Sample run before the full run:** a tiny run (1 item / 1 batch) with checks, then the real run.
++- **The workflow stays visible:** the execution file runs load → prepare → sample → batch as named steps; the main notebook reads each saved result and shows it, one step per cell. The package provides the building blocks; don't hide a whole stage behind one call when its steps are worth seeing.
++- **Sample run before the full run:** a tiny run (1 item / 1 batch) with checks, then the real run. An execution file checks the sample and stops on failure before its batch; `scripts/mvp.py` does not, so run the sample first.
+ - **Checks:** at the end of a step, plain `assert` lines then `print(f"✓ <what> ...")`. A `[STAGE] <name>` print starts a step that runs model work. No check-registry helpers or summary tables.
+ - **Outputs** go to `ROOT / "execution_results" / ...`; never next to the notebook.
+ - **Figures:** planned in `docs/FIGURES.md`. A results notebook ends with its `Figure Fxx` steps: plot function from `adaloop.api`, show inline, `api.save_figure(...)`. No plotting logic in cells.
+@@ -56,7 +59,8 @@ To see old code: `git show cerebrus-v0:<path>`; do not restore old trees into `m
+ adaloop/ qafe/ utils/  packages, layered per docs/IMPLEMENTATION.md §4.2 (api → orchestration → core → schemas/utils)
+ tests/              optional pytest for pure CPU logic; notebooks are the main tests (see below)
+ configs/            YAML configs
+-notebooks/          one notebook per feature; they are the tests; no production logic
++notebooks/          one notebook per feature (hypothesis + analysis of saved results); they are the tests; no production logic
++  NN_<stage>/execution/  runs that build the saved data: .py batch runs, *_one_sample.ipynb try-outs
+ scripts/            thin CLI entry points
+ docs/               IMPLEMENTATION.md (master), README.md (index), decisions.md,
+                     01_research/ 02_loop/ 03_encoder/ 04_prompts/ notes/ ai_context/
+@@ -84,7 +88,7 @@ pyproject.toml, environment.yml
+ - **Comments teach:** short why-comments, `### Step-N:- ...` inside longer functions, tensor-shape comments (`# (B, T, D)`). Paper/HF names for things (`n_layer`, `q_proj`), `B, T` for shapes.
+ - **Asserts** for shape/sanity checks with a message; `try/except` only around network or file IO.
+ - **Notebooks** guard expensive runs with a flag (`RUN_GRID = False`).
+-- **Kept from this repo (differs from model_training):** notebooks import only `adaloop.api` (no deep paths); config values live in `configs/*.yaml` (not in cells or code). One exception: the first notebook cell runs `from utils.gpus import select_gpu_group` before `adaloop.api` is imported, because importing transformers model classes initializes CUDA and the GPU choice must come first. Notebooks and small runs use `gpu_groups` (0–3 on Inara); big runs (Pareto sweep, grid, full baseline, S8 cache, S9 training, S10) may use `full_gpu_groups` (0–7), per `docs/decisions.md`.
++- **Kept from this repo (differs from model_training):** notebooks import only `adaloop.api` (no deep paths); config values live in `configs/*.yaml` (not in cells or code). One exception: the first cell of a GPU notebook (and the top of an execution script) runs `from utils.gpus import select_gpu_group` before `adaloop.api` is imported, because importing transformers model classes initializes CUDA and the GPU choice must come first. Notebooks and small runs use `gpu_groups` (0–3 on Inara); big runs (Pareto sweep, grid, full baseline, S8 cache, S9 training, S10) may use `full_gpu_groups` (0–7), per `docs/decisions.md`.
+ - **Don't copy:** commented-out code, unused imports, empty files, hard-coded paths/URLs, mixed spacing.
+ 
+ ## Code rules

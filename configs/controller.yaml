@@ -63,7 +63,7 @@ patience: 10              # stop after this many epochs without a better ctrl_va
 seeds: [0, 1, 2]
 lambdas: [0.0, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2]  # reward = correct - lambda * cost / cost_ref
 
-# collapse diagnostic (nb11): a seed is "fixed" when one path takes more than this share of the items
+# collapse diagnostic (nb11, computed in execution/04_controller_run.py): a seed is "fixed" when one path takes more than this share of the items
 collapse_share: 0.95
 
 # cost caps (x cost_ref = mean FLOPs of k = 1, R = 3) for the dev choice of (k0, lambda); headline 0.5
@@ -89,5 +89,5 @@ claims: [best_fixed, heuristic, early_exit_only, tokens_only, upfront_15way]
 min_gain_pts: 1.0         # prereg decision rule on controller - best_fixed (hull mix) (DEC3 §1)
 bootstrap: {n_boot: 10000, seed: 0}
 
-# nb11 with SYNTHETIC = True: a made-up grid, written outside the real outputs
+# nb11 SYNTHETIC / 04_controller_run.py --synthetic: a made-up grid, written outside the real outputs
 synthetic: {out_dir: execution_results/synthetic_nb11, n_items: 40, epochs: 6, n_boot: 1000}

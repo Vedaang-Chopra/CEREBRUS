@@ -1,21 +1,21 @@
 # API reference: everything `adaloop.api` exports
 
-Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **386 names.** Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
+Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **391 names.** Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
 
 Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kinds: `def` function, `class`, `const` constant. "Used in" lists the notebooks that call it (none = used by scripts or other package code only).
 
 ## Contents
 
-- 1. Setup, config, GPUs, files (9)
+- 1. Setup, config, GPUs, files (11)
 - 2. Data contracts (4)
 - 3. Model: load, prompt, generate, loops, hooks (22)
 - 4. Datasets and splits (15)
 - 5. Answers, scoring, statistics, judge (18)
 - 6. Visual tokens, compression, key patches (33)
-- 7. Evaluation runs, grids, extra tasks (62)
+- 7. Evaluation runs, grids, extra tasks (64)
 - 8. Cost (FLOPs) and timing (23)
 - 9. Loop inspection, signals, grounding (41)
-- 10. Controller, stop gate, baselines (83)
+- 10. Controller, stop gate, baselines (84)
 - 11. Post-training (S8-S10) (44)
 - 12. Plots, figures, tables (32)
 
@@ -32,6 +32,8 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `load_config` | `(path) -> dict` | Read a YAML config file into a dict. | `utils/io.py` | 01_load_model, 05_full_baseline, 01_pruning_methods, 01_kr_grid, 02_loop_inspection, 03_loop_signals, 04_controller, 05_stop_gate, 01_post_training_data |
 | `is_gpu_host` | `() -> bool` | Whether this machine is Inara or a PACE node. | `utils/servers.py` | 02_data_and_scoring, 04_positions_and_loops, 05_full_baseline, 02_compression_pareto, 01_kr_grid, 02_loop_inspection, 03_loop_signals, 04_controller, 01_post_training_data, 02_teacher_cache, 03_post_training |
 | `server_name` | `() -> str` | ADALOOP_SERVER, else the hostname (provenance on result rows). | `utils/servers.py` | — |
+| `require_saved` | `(path, made_by) -> Path` | `path` if it exists; else stop with a message naming it and the file or command that makes it. | `utils/paths.py` | 02_data_and_scoring, 04_positions_and_loops, 05_full_baseline, 01_kr_grid, 04_controller, 01_post_training_data, 02_teacher_cache, 03_post_training |
+| `latest_saved` | `(folder, pattern, made_by) -> Path` | The newest file of `folder` matching `pattern` (names that carry a git hash); stops like `require_saved`. | `utils/paths.py` | 04_positions_and_loops, 05_full_baseline |
 
 ## 2. Data contracts
 
@@ -54,7 +56,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `generate_batch` | `(vlm, inputs_list, max_new_tokens, think_budget, stop_ids, return_logits) -> list[GenerationResult] \| tuple[list[GenerationResult], list[torch.Tensor]]` | Greedy-decode several single-item inputs as one left-padded batch; one result per item, in order. | `core/model/inference.py` | — |
 | `last_logits` | `(vlm, inputs) -> torch.Tensor` | Logits at the last input position, float32 on CPU. | `core/model/inference.py` | 04_positions_and_loops, 01_pruning_methods |
 | `measure_kv_bytes` | `(vlm, inputs, R) -> tuple[int, int]` | (bytes of cached keys and values, bytes of the convolution states) after the prefill of single-item `inputs`. | `core/model/kv_measure.py` | — |
-| `load_model` | `(cfg, force_reload) -> LoadedVLM` | Load the model frozen in eval mode, or reuse the one this process already holds. | `core/model/load.py` | 01_load_model, 02_data_and_scoring, 01_pruning_methods |
+| `load_model` | `(cfg, force_reload) -> LoadedVLM` | Load the model frozen in eval mode, or reuse the one this process already holds. | `core/model/load.py` | 01_load_model, 02_data_and_scoring, 04_positions_and_loops, 01_pruning_methods |
 | `load_models` | `(cfg, n_copies, force_reload) -> list[LoadedVLM]` | `n_copies` independent models; copy j lives entirely on the j-th gpu group. Loaded copies are reused. | `core/model/load.py` | 03_thinking_off, 04_positions_and_loops, 05_full_baseline, 02_compression_pareto, 01_kr_grid, 02_teacher_cache, 03_post_training |
 | `unload_model` | `() -> None` | Drop every cached copy and free GPU memory. | `core/model/load.py` | — |
 | `count_layer_calls` | `(vlm, inputs) -> list[int]` | Run one forward and count how often each decoder layer executes. | `core/model/loops.py` | 01_load_model, 04_positions_and_loops |
@@ -83,7 +85,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `load_gqa` | `(cfg, split, limit, root, shard, lazy) -> list[Item]` | Load the first `limit` questions of `split` (manifest order) as Items, images decoded as RGB. | `data/gqa.py` | 02_data_and_scoring, 03_thinking_off, 04_positions_and_loops, 05_full_baseline, 02_compression_pareto, 01_kr_grid, 03_post_training |
 | `load_multiimage` | `(cfg, eval_hashes, dedupe) -> list[Item]` | `multiimage.n_items` questions: eligible rows in a seeded order, skipping those with an image near an eval image. | `data/multiimage.py` | — |
 | `build_multiturn` | `(cfg, root) -> dict` | Create the multi-turn manifest if missing; return it. | `data/multiturn.py` | — |
-| `load_multiturn` | `(cfg, root, limit) -> list[list[Item]]` | The first `limit` conversations: per image its questions as Items, in turn order. | `data/multiturn.py` | 01_kr_grid |
+| `load_multiturn` | `(cfg, root, limit) -> list[list[Item]]` | The first `limit` conversations: per image its questions as Items, in turn order. | `data/multiturn.py` | — |
 | `load_manifest` | `(path) -> dict` | Read a manifest and check its stored hash. | `data/splits.py` | 02_data_and_scoring |
 | `make_splits` | `(question_ids, image_ids, sizes, image_fracs, seed) -> dict[str, list[str]]` | Assign whole images to splits by fraction, then sample `sizes[split]` questions per split. | `data/splits.py` | — |
 | `build_textvqa_splits` | `(cfg, root, grow) -> dict` | Create the image-disjoint TextVQA manifest if missing; return the manifest. | `data/textvqa.py` | 02_data_and_scoring |
@@ -160,7 +162,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `run_agentic` | `(vlm, units, cfg, out_dir) -> int` | Every call of `units` (episodes or questions) at every cell into <out_dir>/rows_<hash>.jsonl. | `orchestration/agentic.py` | — |
 | `android_calls` | `(episode, cfg) -> list[Call]` | One call per step: the goal, the gold actions so far as assistant turns, the current screenshot only. | `orchestration/agentic_calls.py` | — |
 | `vstar_calls` | `(item, cfg) -> list[Call]` | `direct` (no zoom offered), `zoom` step 1, and `zoom` step 2 after the gold zoom call with its crop. | `orchestration/agentic_calls.py` | — |
-| `batch_regime_table` | `(b1, bn, n_boot, seed) -> pd.DataFrame` | Batch 1 against the grid batch on the same items and cells, per k and benchmark (and `all`). | `orchestration/analysis.py` | 01_kr_grid |
+| `batch_regime_table` | `(b1, bn, n_boot, seed) -> pd.DataFrame` | Batch 1 against the grid batch on the same items and cells, per k and benchmark (and `all`). | `orchestration/analysis.py` | — |
 | `cell_table` | `(grid, splits, variant) -> pd.DataFrame` | Per benchmark and (k, R), main run only: n, accuracy (%) and mean gflops_total over the items of `splits`. | `orchestration/analysis.py` | 01_kr_grid |
 | `headroom_table` | `(grid, cfg, variant) -> pd.DataFrame` | T2: per benchmark and cost cap, best fixed, oracle, noise oracle and headroom (accuracy in %, gaps in points). | `orchestration/analysis.py` | 01_kr_grid |
 | `load_grid` | `(path) -> pd.DataFrame` | A saved grid.parquet; refuses a table that holds test rows. | `orchestration/analysis.py` | 01_kr_grid |
@@ -174,6 +176,8 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `evaluate_item` | `(vlm, item, cfg, R) -> dict` | Answer one item at loop count R under `cfg["compressor"]` and `cfg["k"]`; return its result row. | `orchestration/evaluate.py` | 03_thinking_off |
 | `read_answer` | `(gen, cfg) -> str \| None` | The graded answer of one generation under the config's prefill and answer format. | `orchestration/evaluate.py` | 03_thinking_off, 02_compression_pareto |
 | `read_results` | `(path) -> list[dict]` | Load the rows of a results JSONL file. | `orchestration/evaluate.py` | 02_data_and_scoring, 03_thinking_off, 05_full_baseline |
+| `save_preview` | `(items, folder, name) -> Path` | Write `<name>.json` (every item without its image) and `<name>.jpg` (the first item's image). | `orchestration/preview.py` | 02_data_and_scoring |
+| `load_preview` | `(folder, name) -> list[dict]` | The rows `save_preview` wrote; the first row also gets `image_path`. | `orchestration/preview.py` | 02_data_and_scoring |
 | `run_evaluation` | `(vlm, items, cfg, R, out_path, resume, batch_size, vlms) -> dict` | Evaluate `items` at loop count R, appending rows to `out_path`; return the summary. | `orchestration/evaluate.py` | 02_data_and_scoring, 03_thinking_off, 05_full_baseline |
 | `extra_dir` | `(cfg, root, base, tag) -> Path` | <out_dir>/<base>_b<size>[_padded][_<tag>]. | `orchestration/extra_grid.py` | — |
 | `extra_rerun_items` | `(items, cfg) -> list[Item]` | `extra_benchmarks.n_rerun` of one dataset's items, a seeded sample. | `orchestration/extra_grid.py` | — |
@@ -194,16 +198,16 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `grid_dir` | `(cfg, root, name) -> Path` | <out_dir>/<name>_b<grid batch size>, plus `_padded` when batches may mix prompt lengths. | `orchestration/grid.py` | 01_kr_grid, 04_controller |
 | `grid_items` | `(cfg, root) -> list[Item]` | All items of the grid splits and benchmarks, in a fixed order. | `orchestration/grid.py` | 01_kr_grid |
 | `grid_remaining` | `(vlm, items, cfg, out_dir, rerun_id, only) -> int` | Answers `run_grid` (one shard, default batch size) would still generate: every cell of every item of a batch | `orchestration/grid.py` | — |
-| `merge_grid` | `(out_dir, cfg, name, params) -> pd.DataFrame` | All result files of this config as one table (a repeated cell keeps its last row), written to <out_dir>/name. | `orchestration/grid.py` | 01_kr_grid |
-| `noise_items` | `(items, cfg) -> list[Item]` | The grid's noise re-run set: `rerun_batches.per_benchmark` items of each benchmark, seeded, in item order. | `orchestration/grid.py` | 01_kr_grid |
-| `rerun_items` | `(items, n, seed) -> list[Item]` | The `n` items that are run a second time (noise ceiling): a seeded sample, the same on every shard. | `orchestration/grid.py` | 01_kr_grid |
-| `run_grid` | `(vlms, items, cfg, out_dir, shard, rerun_id, variant, batch_size, only, ks, Rs, rerun_set) -> tuple[int, float]` | Run shard i of n of the batches of `items` over the model copies, one thread each; resumable. | `orchestration/grid.py` | 01_kr_grid |
+| `merge_grid` | `(out_dir, cfg, name, params) -> pd.DataFrame` | All result files of this config as one table (a repeated cell keeps its last row), written to <out_dir>/name. | `orchestration/grid.py` | — |
+| `noise_items` | `(items, cfg) -> list[Item]` | The grid's noise re-run set: `rerun_batches.per_benchmark` items of each benchmark, seeded, in item order. | `orchestration/grid.py` | — |
+| `rerun_items` | `(items, n, seed) -> list[Item]` | The `n` items that are run a second time (noise ceiling): a seeded sample, the same on every shard. | `orchestration/grid.py` | — |
+| `run_grid` | `(vlms, items, cfg, out_dir, shard, rerun_id, variant, batch_size, only, ks, Rs, rerun_set) -> tuple[int, float]` | Run shard i of n of the batches of `items` over the model copies, one thread each; resumable. | `orchestration/grid.py` | — |
 | `multiimage_table` | `(out_dir, cfg) -> pd.DataFrame` | Accuracy, mean kept visual tokens and mean FLOPs per (k, R); saved as multiimage_cells.csv. | `orchestration/multiimage.py` | — |
 | `run_multiimage` | `(vlm, items, cfg, out_dir, ks, Rs, rerun_id) -> int` | Every item x k_grid x R_grid into <out_dir>/rows_<hash>.jsonl; return the answers generated by this call. | `orchestration/multiimage.py` | — |
 | `multiturn_kv_check` | `(vlm, item, cfg) -> dict` | Measured against analytic KV bytes after one turn-1 prefill, at the largest k and R of the run. | `orchestration/multiturn.py` | — |
-| `run_multiturn` | `(vlm, conversations, cfg, root, out_dir, launch) -> int` | Every mode x `multiturn.ks` x `multiturn.Rs` over `conversations`, resumable, recorded in meta.json. | `orchestration/multiturn.py` | 01_kr_grid |
+| `run_multiturn` | `(vlm, conversations, cfg, root, out_dir, launch) -> int` | Every mode x `multiturn.ks` x `multiturn.Rs` over `conversations`, resumable, recorded in meta.json. | `orchestration/multiturn.py` | — |
 | `load_turns` | `(run_dir, cfg) -> pd.DataFrame` | Rows of this config in a multi-turn folder, only conversations with all turns in both modes of a cell. | `orchestration/multiturn_report.py` | 01_kr_grid |
-| `multiturn_report` | `(run_dir, cfg) -> tuple[pd.DataFrame, pd.DataFrame]` | (accuracy, cost) tables of a run folder, also saved there as CSV. | `orchestration/multiturn_report.py` | 01_kr_grid |
+| `multiturn_report` | `(run_dir, cfg) -> tuple[pd.DataFrame, pd.DataFrame]` | (accuracy, cost) tables of a run folder, also saved there as CSV. | `orchestration/multiturn_report.py` | — |
 | `first_run_rows` | `(cfg, settings, root, name) -> pd.DataFrame` | The saved rows (rerun_id 0) of one set under the grid's hash, from the first root that has them. | `orchestration/noise_check.py` | — |
 | `noise_report` | `(cfg, settings, root, out_dir) -> pd.DataFrame` | Per set: the R1 -> R3 gain of both runs against the items whose score flips between the runs at one cell. | `orchestration/noise_check.py` | — |
 | `noise_sets` | `(settings) -> list[str]` | Every set of the check, the grid control and MuirBench included. | `orchestration/noise_check.py` | — |
@@ -222,7 +226,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | Name | Signature | What it does | Source | Used in |
 |---|---|---|---|---|
 | `REF_R` | `const` |  | `core/cost/flops.py` | 05_full_baseline |
-| `cost_params` | `(model) -> CostParams` | Count active parameters per part from parameter shapes; works for sharded and meta-device models. | `core/cost/flops.py` | 05_full_baseline, 01_kr_grid |
+| `cost_params` | `(model) -> CostParams` | Count active parameters per part from parameter shapes; works for sharded and meta-device models. | `core/cost/flops.py` | 05_full_baseline |
 | `cost_ref` | `(params, n_tokens_full, n_out, image_grid_thw) -> int` | Total FLOPs with all visual tokens (k = 1.0) at R = 3. | `core/cost/flops.py` | 05_full_baseline |
 | `flops_decode` | `(params, n_out, ctx, R) -> int` | n_out cached steps after a prompt of ctx tokens; every step runs all R passes and lm_head. | `core/cost/flops.py` | — |
 | `flops_features` | `(params, n_tokens, n_vis, n_heads, hidden) -> dict[str, int]` | Extra cost of one pass's controller features on a prompt of n_tokens. | `core/cost/flops.py` | — |
@@ -233,7 +237,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `flops_vit` | `(params, image_grid_thw) -> int` | Vision tower and projector on the full image(s); independent of how many tokens are kept later. | `core/cost/flops.py` | 05_full_baseline |
 | `kv_cache_bytes` | `(params, n_tokens, R) -> int` | Bytes of the decoder's cached keys and values after the prefill of one n_tokens prompt at R passes. | `core/cost/flops.py` | — |
 | `row_flops` | `(params, row) -> dict[str, int \| float]` | `flops_total` of one result row plus its compression step (`flops_compression`, included in the total). | `core/cost/flops.py` | — |
-| `cost_params_from_config` | `(model_id) -> CostParams` | `cost_params` of `model_id` from its config.json only (no weights, no GPU). | `core/cost/meta.py` | 04_controller |
+| `cost_params_from_config` | `(model_id) -> CostParams` | `cost_params` of `model_id` from its config.json only (no weights, no GPU). | `core/cost/meta.py` | 05_full_baseline, 04_controller |
 | `cost_grid` | `(vlm, item, cfg, n_out) -> list[dict]` | Analytic FLOPs of one item at every k x R of the config under `cfg["compressor"]`; `n_out` held fixed. | `orchestration/cost_timing.py` | 05_full_baseline |
 | `estimate_grid_hours` | `(s_per_item, n_items, n_rerun, n_copies) -> float` | Hours for the grid: `n_items` items plus `n_rerun` re-run items, spread over `n_copies` model copies. | `orchestration/cost_timing.py` | 05_full_baseline |
 | `time_grid` | `(vlm, items, cfg, batch_size) -> tuple[list[dict], float]` | Run every cell on `items` as the grid does (features on) on one copy; return (rows, seconds per item). | `orchestration/cost_timing.py` | 05_full_baseline |
@@ -372,6 +376,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `build_tree` | `(grid, features, params, ctrl, k0s) -> pd.DataFrame` | tree.parquet rows: every leaf of every item at every k0 (default `ctrl["k0"]`; k0 = look.k: no look). | `orchestration/tree.py` | 04_controller |
 | `check_test_allowed` | `(splits) -> None` | The test split stays sealed until the preregistration file exists (DEC3 §1, §9). | `orchestration/tree.py` | — |
 | `controller_dir` | `(cfg, ctrl, root) -> Path` | <out_dir of mvp.yaml>/<out_dir of controller.yaml>; `pool.out_dir` instead while extra folders are pooled. | `orchestration/tree.py` | 04_controller |
+| `controller_settings` | `(cfg, ctrl, grid_padded, grid_file, synthetic) -> tuple[dict, dict]` | (cfg, ctrl) of one controller session: which grid folder and file it reads and where its outputs go. | `orchestration/tree.py` | 04_controller |
 | `load_controller_inputs` | `(cfg, ctrl, root) -> tuple[pd.DataFrame, dict]` | (grid rows of the variant, main run; features[benchmark, item_id][k, p]) from the grid folder. | `orchestration/tree.py` | 04_controller |
 | `run_tree` | `(cfg, ctrl, root, params) -> tuple[pd.DataFrame, dict]` | Load, build and write <controller_dir>/tree.parquet; returns (tree, features). | `orchestration/tree.py` | 04_controller |
 | `load_upfront` | `(grid, folder) -> dict \| None` | features[benchmark, item_id] for every item of `grid`; None (with a printed line) while files are missing. | `orchestration/upfront.py` | 04_controller |
@@ -392,7 +397,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `pairing_table` | `(cfg, rules) -> list[dict]` | The teacher depth of every (rule, k, student R) the schedule can draw. | `core/train/schedule.py` | 03_post_training |
 | `teacher_depth` | `(rule, R, k) -> int` | Teacher loop count of a student at (R, k). Full-token samples (k = 1) always use the student's R. | `core/train/schedule.py` | 03_post_training |
 | `variant_config` | `(cfg, key) -> dict` | The config of variant `key` of cfg["lora_variants"] (A, B). | `core/train/schedule.py` | 03_post_training |
-| `variant_name` | `(cfg) -> str` | Name of the variant, from its teacher rule; also its folder name. | `core/train/schedule.py` | 03_post_training |
+| `variant_name` | `(cfg) -> str` | Name of the variant, from its teacher rule; also its folder name. | `core/train/schedule.py` | — |
 | `answer_log_probs` | `(vlm, inputs, answer_ids) -> torch.Tensor` | Teacher-forced log-probs (n, V) of the n answer positions; keeps gradients. | `core/train/teacher.py` | — |
 | `split_top` | `(logp, top_n) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]` | (top ids (n, top_n), their log-probs, log of the remaining probability mass (n,)) of `logp` (n, V). | `core/train/teacher.py` | — |
 | `load_records` | `(folder, rows) -> list[dict]` | The tensors of these index lines, in order; each part file is read once. | `core/train/teacher_store.py` | — |
