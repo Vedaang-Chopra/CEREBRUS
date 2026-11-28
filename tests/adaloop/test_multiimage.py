@@ -129,6 +129,14 @@ def test_load_run_resume(tmp_path, monkeypatch):
     assert len(path.read_text().splitlines()) == 45
     assert len(api.multiimage_table(out, cfg)) == 15
 
+    # the repeat of validation-1: only k = 1, marked, under the same hash, first-run file untouched
+    before, again = path.read_text(), tmp_path / "again"
+    assert api.run_multiimage(_vlm(), items, cfg, again, ks=[1.0], Rs=[1, 3], rerun_id=1) == 6
+    repeat = [json.loads(line) for line in next(again.glob("rows_*.jsonl")).read_text().splitlines()]
+    assert next(again.glob("rows_*.jsonl")).name == path.name and path.read_text() == before
+    assert {(r["k"], r["rerun_id"]) for r in repeat} == {(1.0, 1)} and "rerun_id" not in rows[0]
+    assert api.run_multiimage(_vlm(), items, cfg, again, ks=[1.0], Rs=[1, 3], rerun_id=1) == 0
+
 
 def test_tiny_real_model_takes_two_pruned_images():
     transformers = pytest.importorskip("transformers")

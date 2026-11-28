@@ -249,6 +249,14 @@ from adaloop.orchestration.resolution import (
 )
 from adaloop.orchestration.run_check import check_run
 from adaloop.orchestration.run_meta import record_launch
+from adaloop.orchestration.noise_check import first_run_rows, noise_report, noise_sets, run_noise_check
+from adaloop.orchestration.keypatch import (
+    keypatch_item,
+    keypatch_item_list,
+    keypatch_items,
+    keypatch_report,
+    run_keypatch,
+)
 from adaloop.orchestration.synthetic_run import write_synthetic_grid
 from adaloop.orchestration.teacher_cache import (
     build_teacher_cache,
@@ -330,6 +338,15 @@ __all__ = [
     "no_h_rows",
     "random_rows",
     "record_launch",
+    "first_run_rows",
+    "noise_report",
+    "noise_sets",
+    "run_noise_check",
+    "keypatch_item",
+    "keypatch_item_list",
+    "keypatch_items",
+    "keypatch_report",
+    "run_keypatch",
     "save_baseline_rows",
     "tokens_only_rows",
     "upfront_15way_rows",

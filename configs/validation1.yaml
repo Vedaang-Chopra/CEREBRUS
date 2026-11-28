@@ -1,0 +1,33 @@
+# Validation track, small runs (scripts/validation1.py; scripts/pace/v1a_noise.sbatch, v1c_keypatch.sbatch).
+# Read on its own, never merged into mvp.yaml, so no config hash moves: rows carry the grid's hash.
+out: validation1  # folder under out_dir; every job writes its own subfolder of it
+
+# H1: the first-run items once more as rerun_id = 1, reshuffled into new batches (k = 1, R = 1..5)
+noise:
+  n_items: 32  # first dev items per set, in manifest order
+  k: 1.0
+  Rs: [1, 2, 3, 4, 5]
+  extra_config: configs/extra_datasets.yaml
+  extra_sets: [screenspot, mmstar, clevr, mathvista, realworldqa, pope]  # pope: control
+  grid_benchmark: gqa  # control, from the main grid
+  multiimage_config: configs/multiimage.yaml  # MuirBench, batch 1
+  # where the first-run rows are (under out_dir of each root; the first root that has them wins)
+  grid_roots: [../cerebrus, .]  # the main grid runs in the `cerebrus` checkout on PACE
+  extra_roots: [., ../cerebrus_extra]
+
+# H4: keep the top patches by the model's own attention and ask again
+keypatch:
+  items_file: configs/validation1_keypatch_items.json  # written by `validation1.py keypatch-items` (CPU)
+  sets: [screenspot, docvqa, textvqa]
+  n_per_set: 32  # at most; a set with fewer correct items gives what it has
+  correct_min: 0.5  # an item counts as correct at k = 1, R = 3 from this score
+  k: 0.25
+  R: 3
+  layer: 17  # the last shared layer (full attention); the map is the head mean at the last prompt token, last pass
+  # Sink rule: a patch is a sink if it is among the top `sink_top_frac` of the map under EVERY one of these questions,
+  # which have nothing to do with the image's own question. Sinks are never kept.
+  sink_top_frac: 0.05
+  sink_questions:
+    - "What color is the sky?"
+    - "How many people are there?"
+    - "What day of the week is it?"
