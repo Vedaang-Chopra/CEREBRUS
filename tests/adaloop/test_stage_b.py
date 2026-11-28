@@ -9,6 +9,7 @@ from PIL import Image
 from test_loop_inspect import IMAGE, _cfg, _vlm
 
 from adaloop import api
+from adaloop.core.model import load
 from adaloop.core.model.inference import generate_batch
 from adaloop.orchestration import gate_train, stage_b
 from adaloop.schemas.items import Item
@@ -255,3 +256,27 @@ def test_two_runs_claim_different_gpu_groups(tmp_path, monkeypatch):
         gpus.claim_gpu_group(cfg, tmp_path)
     for handle in gpus._CLAIMS:
         handle.close()
+
+
+def test_loading_the_model_leaves_the_config_hash(monkeypatch):
+    # accelerate rewrites the max_memory dict it is given ("35GiB" -> bytes), and max_memory is hashed
+    def from_pretrained(model_id, max_memory, **kwargs):
+        for gpu, budget in max_memory.items():
+            max_memory[gpu] = int(budget.removesuffix("GiB")) * 1024**3
+        model = SimpleNamespace(eval=lambda: None, requires_grad_=lambda flag: None, hf_device_map={"": 0},
+                                get_memory_footprint=lambda: 0, parameters=lambda: iter(()))
+        return model, {}
+
+    monkeypatch.delenv("ADALOOP_SERVER", raising=False)
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,1")  # one claimed Inara group
+    monkeypatch.setattr(load.AutoProcessor, "from_pretrained", lambda model_id: None)
+    monkeypatch.setattr(load.AutoModelForMultimodalLM, "from_pretrained", from_pretrained)
+    monkeypatch.setattr(load, "LOADED", {})
+    monkeypatch.setattr(load.LoadedVLM, "devices", [0])
+
+    cfg = api.grid_config(api.load_config(ROOT / "configs" / "mvp.yaml"))  # as scripts/stage_b_capture.py
+    gate = api.load_config(ROOT / _settings()["gate_config"])
+    before = api.config_hash(cfg)
+    api.load_model(cfg)
+    assert api.config_hash(cfg) == before
+    stage_b.single_image_config(cfg, gate, ROOT)  # run_stage_b's first check

@@ -88,7 +88,8 @@ def _copy_max_memory(cfg: dict, j: int) -> dict:
     groups = cfg.get("gpu_groups", [])
     budgets = _budgets(cfg)
     if not _all_groups_visible(groups):
-        return budgets
+        # a copy: from_pretrained rewrites the dict it gets ("35GiB" -> bytes), and `max_memory` is hashed
+        return dict(budgets)
     visible = [int(gpu) for gpu in os.environ["CUDA_VISIBLE_DEVICES"].split(",")]
     if len(budgets) != len(groups[j]):
         raise ValueError(f"max_memory {budgets} needs one entry per GPU of group {groups[j]}")
