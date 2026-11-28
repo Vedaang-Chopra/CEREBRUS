@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from adaloop import api
 from adaloop.core.controller.synthetic import SYNTHETIC_PARAMS
-from adaloop.data.extra_train_rows import TRAIN_ROWS
+from adaloop.data.extra_train_rows import KEEP, TRAIN_ROWS
 from adaloop.orchestration import grid
 from adaloop.orchestration.evaluate import result_row
 from adaloop.schemas.items import Item
@@ -83,6 +83,26 @@ def test_rows() -> None:
                   "category": "c"}
     for name, grader in graders.items():
         assert TRAIN_ROWS[name](probe_rows, 0)[4] == grader
+    mathv = {"id": "4", "question": "How many? <image1>", "options": [], "answer": "6", "subject": "counting"}
+    assert TRAIN_ROWS["mathvision"](mathv, 0) == ("4", "How many?", ("6",), "counting", "exact_num", None)
+    pictured = TRAIN_ROWS["mathvision"]({**mathv, "options": ["A", "B"], "answer": "B"}, 0)
+    assert pictured[2] == ("B", "B") and pictured[4] == "mc" and "\nA. A" not in pictured[1]
+    listed = TRAIN_ROWS["mathvision"]({**mathv, "options": ["3 cm", "4 cm"], "answer": "B"}, 0)
+    assert listed[2] == ("B", "4 cm") and "\nB. 4 cm" in listed[1]
+    pro = {"id": "t_1", "question": "<image 1> shows?", "options": str([f"o{n}" for n in range(10)]), "answer": "J",
+           "subject": "Art", "image_1": {"bytes": b"x"}, **{f"image_{n}": None for n in range(2, 8)}}
+    record = TRAIN_ROWS["mmmu_pro"](pro, 0)
+    assert record[2] == ("J", "o9") and "\nJ. o9" in record[1]
+    assert api.grade("mc", "J", list(record[2]), record[5]) == 1.0
+    assert KEEP["mmmu_pro"](pro) and not KEEP["mmmu_pro"]({**pro, "image_2": {"bytes": b"y"}})
+    pope = {"id": "0", "question": "Is there a dog?", "answer": "yes", "category": "adversarial"}
+    assert TRAIN_ROWS["pope"](pope, 0)[4] == "yesno"
+    ocr = {"dataset": "IIIT5K", "question": "q", "question_type": "Regular", "answer": ["CENTRE"]}
+    assert TRAIN_ROWS["ocrbench"](ocr, 3)[::2] == ("3", ("CENTRE",), "ocr")
+    assert TRAIN_ROWS["ocrbench"]({**ocr, "dataset": "HME100k"}, 3)[4] == "ocr_math"
+    assert api.grade("ocr", "The Centre.", ["CENTRE"]) == 1.0 and api.grade("ocr", "cent re", ["CENTRE"]) == 0.0
+    assert api.grade("ocr_math", "x^{2}=4", ["x ^ { 2 } = 4\n"]) == 1.0
+    assert api.grade("ocr_math", "X=4", ["x = 4"]) == 0.0 and api.grade("ocr", None, ["a"]) == 0.0
     print("✓ PASS extra: row mappers and graders")
 
 
@@ -126,6 +146,14 @@ def test_splits_and_loader() -> None:
         assert [item.item_id for item in items] == manifest["splits"]["ctrl_train"] + manifest["splits"]["dev"]
         assert items[0].meta == {"grader": "judge", "choices": None} and items[0].question == f"q{items[0].item_id}"
         assert len(api.load_extra_train(cfg, "visionthink", limit=3, root=tmp)) == 3
+        # per-set override: no ctrl_train, dev drawn from all images
+        cfg["extra_benchmarks"]["sets"]["visionthink"].update(
+            sizes={"ctrl_train": 0, "dev": 32}, image_fracs={"ctrl_train": 0.0, "dev": 1.0}, manifest="dev.json")
+        manifest = api.build_extra_train_splits(cfg, "visionthink", hashes, {"phash_max": 0, "dhash_max": 0}, tmp)
+        assert manifest["splits"]["ctrl_train"] == [] and len(manifest["splits"]["dev"]) == 32
+        items = api.load_extra_train(cfg, "visionthink", root=tmp)
+        assert len(items) == 32 and {item.split for item in items} == {"dev"}
+        assert not {"0", "1"} & {item.item_id for item in items}
     print("✓ PASS extra: splits image-disjoint, height and eval-overlap filters, loader (arrow shard)")
 
 

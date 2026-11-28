@@ -3,7 +3,9 @@
 `grader` names the rule of `core/eval/extra_scorers.grade`; "judge" rows are graded later. As in `extra_rows`, the
 question holds everything the model sees besides the shared `question_suffix` prompt.
 """
-from adaloop.data.extra_rows import ROWS
+import ast
+
+from adaloop.data.extra_rows import LETTER_REQUEST, ROWS, _options
 
 Record = tuple[str, str, tuple[str, ...], str, str, list[str] | None]
 NUMERIC_TYPES = ("integer", "float")  # MathVista `answer_type` values graded as numbers
@@ -30,6 +32,40 @@ def _mathvista(row: dict, index: int) -> Record:
     return item_id, question, (answer,), kind, grader, None
 
 
+def _mathvision(row: dict, index: int) -> Record:
+    question = row["question"].replace("<image1>", "").strip()
+    options, answer, kind = list(row["options"] or []), row["answer"].strip(), row["subject"]
+    if not options:
+        return str(row["id"]), question, (answer,), kind, "exact_num", None
+    letters = [chr(65 + n) for n in range(len(options))]
+    if options != letters:  # else the lettered options are drawn in the image
+        question += _options(options)
+    answers = (answer, options[letters.index(answer)]) if answer in letters else (answer,)
+    return str(row["id"]), question + LETTER_REQUEST, answers, kind, "mc", options
+
+
+def _mmmu_pro(row: dict, index: int) -> Record:
+    options = [str(option) for option in ast.literal_eval(row["options"])]
+    gold = row["answer"].strip()
+    question = row["question"] + _options(options) + LETTER_REQUEST
+    return row["id"], question, (gold, options[ord(gold) - 65]), row["subject"], "mc", options
+
+
+def _pope(row: dict, index: int) -> Record:
+    return str(row["id"]), row["question"], (row["answer"],), row["category"], "yesno", None
+
+
+def _ocrbench(row: dict, index: int) -> Record:
+    # the official eval treats the formula set (HME100k) differently: case kept, spaces ignored
+    grader = "ocr_math" if row["dataset"] == "HME100k" else "ocr"
+    return str(index), row["question"], tuple(row["answer"]), row["question_type"], grader, None
+
+
+def _one_image(row: dict) -> bool:
+    """MMMU-Pro: only `image_1` is set."""
+    return row.get("image_1") is not None and all(row.get(f"image_{n}") is None for n in range(2, 8))
+
+
 def _probe_row(name: str, grader: str):
     """A dataset the headroom probe already maps, under the given grader."""
     def mapper(row: dict, index: int) -> Record:
@@ -46,6 +82,13 @@ TRAIN_ROWS = {
     "mmstar": _probe_row("mmstar", "mc"),
     "clevr": _probe_row("clevr", "exact"),
     "realworldqa": _probe_row("realworldqa", "mc"),  # a gold word instead of a letter is compared as text by the grader
+    "mathvision": _mathvision,
+    "mmmu_pro": _mmmu_pro,
+    "pope": _pope,
+    "ocrbench": _ocrbench,
 }
+# source rows a dataset can use (default: all)
+KEEP = {"mmmu_pro": _one_image}
 # the image column, where it is not "image"
-IMAGE_COLUMNS = {"visionthink": "images", "mathvista": "decoded_image"}
+IMAGE_COLUMNS = {"visionthink": "images", "mathvista": "decoded_image", "mathvision": "decoded_image",
+                 "mmmu_pro": "image_1"}

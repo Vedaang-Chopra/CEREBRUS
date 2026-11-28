@@ -55,3 +55,32 @@ extra_benchmarks:
       files: [data/test-00000-of-00002.parquet, data/test-00001-of-00002.parquet]
       source_split: test
       manifest: configs/splits/extra_realworldqa.json
+    # 32-item task-variety sets: dev only (no ctrl_train), drawn from all images; run with `extra-grid --dev 32`
+    mathvision:
+      repo: MathLLMs/MathVision
+      files: [data/testmini-00000-of-00001-f8ff70fcb2f29b1d.parquet]
+      source_split: testmini
+      sizes: &variety_sizes {ctrl_train: 0, dev: 32}
+      image_fracs: &variety_fracs {ctrl_train: 0.0, dev: 1.0}
+      manifest: configs/splits/extra_mathvision.json
+    mmmu_pro:  # one of two shards; questions with one image only
+      repo: MMMU/MMMU_Pro
+      files: ["standard (10 options)/test-00001-of-00002.parquet"]
+      source_split: test
+      sizes: *variety_sizes
+      image_fracs: *variety_fracs
+      manifest: configs/splits/extra_mmmu_pro.json
+    pope:  # first of three shards: the adversarial questions
+      repo: lmms-lab-encoder/POPE
+      files: [data/test-00000-of-00003.parquet]
+      source_split: test
+      sizes: *variety_sizes
+      image_fracs: *variety_fracs
+      manifest: configs/splits/extra_pope.json
+    ocrbench:
+      repo: echo840/OCRBench
+      files: [data/test-00000-of-00001.parquet]
+      source_split: test
+      sizes: *variety_sizes
+      image_fracs: *variety_fracs
+      manifest: configs/splits/extra_ocrbench.json

@@ -164,7 +164,24 @@ def _yesno(prediction: str, answers: Sequence[str]) -> float:
     return float(pred is not None and pred.group(1).lower() == gold.group(1).lower())
 
 
+def _ocr(prediction: str, answers: Sequence[str]) -> float:
+    """OCRBench's rule (Yuliang-Liu/MultimodalOCR, OCRBench/example.py): a gold answer is contained in the prediction,
+    ignoring case; newlines count as spaces."""
+    pred = prediction.lower().strip().replace("\n", " ")
+    return float(any(answer.lower().strip().replace("\n", " ") in pred for answer in answers))
+
+
+def _ocr_math(prediction: str, answers: Sequence[str]) -> float:
+    """The same script's rule for formulas (HME100k): contained after removing spaces and newlines; case counts."""
+    def squeeze(text: str) -> str:
+        return text.strip().replace("\n", " ").replace(" ", "")
+
+    return float(any(squeeze(answer) in squeeze(prediction) for answer in answers))
+
+
 GRADERS = {
+    "ocr": _ocr,
+    "ocr_math": _ocr_math,
     "exact": _exact,
     "exact_num": _exact_num,
     "relaxed": lambda prediction, answers: max(score_chartqa(prediction, (answer,)) for answer in answers),
@@ -174,7 +191,8 @@ GRADERS = {
 
 
 def grade(grader: str, pred: str | None, answers: list[str], choices: list[str] | None = None) -> float | None:
-    """1.0 / 0.0 of one prediction under `grader` (exact, exact_num, relaxed, anls, mc, yesno); a missing or blank
+    """1.0 / 0.0 of one prediction under `grader` (exact, exact_num, relaxed, anls, mc, yesno, ocr,
+    ocr_math); a missing or blank
     prediction is 0.0. "judge" gives None: the LLM judge fills it later (`scripts/mvp.py judge`)."""
     if grader == "judge":
         return None

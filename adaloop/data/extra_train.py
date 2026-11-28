@@ -9,7 +9,7 @@ import datasets
 from huggingface_hub import hf_hub_download
 
 from adaloop.data.extra import _decode, _image_id, _raw, _source
-from adaloop.data.extra_train_rows import IMAGE_COLUMNS, TRAIN_ROWS
+from adaloop.data.extra_train_rows import IMAGE_COLUMNS, KEEP, TRAIN_ROWS
 from adaloop.data.post.images import dhash, near_eval, phash
 from adaloop.data.splits import build_manifest, check_sizes, load_manifest
 from adaloop.schemas.items import Item
@@ -27,8 +27,9 @@ def _table(bcfg: dict) -> datasets.Dataset:
 
 def _split_cfg(cfg: dict, name: str) -> dict:
     extra = cfg["extra_benchmarks"]
-    return {"seed": cfg["splits"]["seed"], "sizes": extra["sets"][name].get("sizes", extra["sizes"]),
-            "image_fracs": extra["image_fracs"]}
+    bcfg = extra["sets"][name]
+    return {"seed": cfg["splits"]["seed"], "sizes": bcfg.get("sizes", extra["sizes"]),
+            "image_fracs": bcfg.get("image_fracs", extra["image_fracs"])}
 
 
 def build_extra_train_splits(cfg: dict, name: str, eval_hashes: list[tuple[int, int]], dedupe: dict,
@@ -49,7 +50,11 @@ def build_extra_train_splits(cfg: dict, name: str, eval_hashes: list[tuple[int, 
     ### Step-1:- Question and image ids; each image is checked once (height limit, then closeness to an eval image)
     max_height = bcfg.get("max_height")
     question_ids, image_ids, why = [], [], {}
+    keep, n_unusable = KEEP.get(name), 0
     for index, row in enumerate(data):
+        if keep and not keep(row):
+            n_unusable += 1
+            continue
         image_id = _image_id(name, row, row[column])
         if image_id not in why:
             image = _decode(row[column])
@@ -67,6 +72,8 @@ def build_extra_train_splits(cfg: dict, name: str, eval_hashes: list[tuple[int, 
     tall = sum(reason == "tall" for reason in why.values())
     kept = [(q, i) for q, i in zip(question_ids, image_ids) if why[i] is None]
     n_near = sum(why[i] == "near_eval" for i in image_ids)
+    if keep:
+        print(f"{name}: {n_unusable} source rows not usable (several images)")
     print(f"{name}: {len(question_ids)} questions, {len(why)} images | {tall} images over the height limit | "
           f"{len(near)} images ({n_near} questions) near a GQA / TextVQA image | {len(kept)} questions left")
     meta = {"dataset": bcfg["repo"], "files": bcfg["files"], "source_split": bcfg["source_split"], "dedupe": dedupe,
