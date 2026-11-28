@@ -153,3 +153,56 @@ One entry per gate or design decision. Newest at the bottom. Format:
   data is pulled, and split into a one-sample viewer and a batch-analysis notebook.
 - Why: GPU time on PACE is short and interactive jobs die with the session; plots should not need a GPU.
 - Old notebooks (01/02 stage folders) stay as they are until after Dec 3.
+
+## Nov 27, 2026 · Compute: PACE is the main server while Inara is down
+- Inara is down (power cut). PACE-ICE H200/H100 jobs (8 h, Slurm) run everything; results are pulled to the Mac.
+  Every HF model, dataset and cache stays in `~/scratch` (never `~/.cache`). Nothing on PACE is deleted without Vedaang.
+- One model copy per GPU: two copies on one H200 ran at about 1/3 of single-copy throughput (measured).
+- Batch 8, left-padded to the batch max, for grids and probes (35/40 answers equal to batch 1; flips are counted as
+  batch noise by the reshuffled re-run).
+- Interactive jobs die with the ssh session; long queues go in unattended `sbatch` jobs (first: 7392663).
+  Slurm jobs are submitted only with Vedaang's yes.
+
+## Nov 27, 2026 · S7 · main grid done; nb07 done (GQA + TextVQA, H200, batch 8)
+- nb07 (git 5d55caa): 9,728/9,728 rows, dev 128 per benchmark; DivPrune best (mean 65.3 / 62.1 / 61.6 / 51.4 at
+  k = 100 / 75 / 50 / 25%). KV cache at R = 3: GQA 66 → 40 MB, TextVQA 88 → 46 MB from k = 100 to 25%.
+- Grid main pass (hash 9a2efe447ebd): 19,200/19,200 rows, 1,280 items × 15 cells, `check_run --partial` passed.
+  Noise re-run (256 items, reshuffled) is in batch job 7392663; headroom stays "pending" until it lands.
+
+## Nov 27, 2026 · S12 · controller v1 does not beat best_fixed; redesign step by step
+- v1 (GQA + TextVQA, dev n = 256, noise pending): at 0.5 × cost_ref controller 57.3 vs hull best_fixed 58.5
+  (−1.2, CI [−2.5, +0.07]); equal to random. 10/16 (k0, λ) settings collapsed to one action. Oracle 75.7.
+- Diagnosis: (1) the tree has no "start at k = 100%": full tokens cost a discarded low-k pass + LOOK (0.86 vs 0.58);
+  (2) feature readouts add cost per loop; (3) scalar signals are weak; (4) underfit: the best first action is EXIT for
+  88% of items, so the policy learns "always exit".
+- Item patterns at k = 100%: 57% always right, 29% never, 6% need looping, 3% hurt by looping, 5.5% flip.
+  Linear probe: layer-17 h_last predicts "correct now" at AUROC 0.76–0.82 vs 0.64–0.67 for scalars; pass-to-pass
+  differences add nothing. "Stop when the answer repeats": 64.8% at 2.33 passes vs R = 3 65.0% at 3 passes.
+- Decision (Vedaang): solve one problem at a time, `docs/notes/controller_roadmap.md`: task catalog + verifiers →
+  loops at 100% tokens → DivPrune k × R → inside-the-loop inspection → loop gate → vision tokens vs loops.
+
+## Nov 27, 2026 · Graders: rule verifiers first; judge-graded data stays out of training
+- Each dataset uses its official rule (exact, VQA accuracy, relaxed, ANLS, mc letter, yes/no, OCR contains,
+  point-in-box). Registry: `docs/notes/task_catalog.md`; spot-check: `docs/notes/grader_spotcheck.md`.
+- ChartQA: the standard relaxed rule rejected right answers with %, units or digit spaces (31% → 78–84% after
+  cleaning). Rows keep `correct`; the cleaned score is the extra column `correct_clean` (git 96b6699). Training uses
+  `correct_clean` for ChartQA.
+- LLM judge (Qwen3-4B-Instruct-2507) failed validation: 94.9% < 95% agreement, too lenient (accepts wrong names).
+  visionthink and judge-graded BabyVision items stay out of training until a stricter judge passes on hand labels.
+
+## Nov 27, 2026 · Task variety for the controller (probe n = 32, thinking off, 64 tokens)
+- Loops help pointing, reasoning, counting and multi-image (R1 → R3: ScreenSpot +34, MMStar +19, CLEVR +15,
+  MathVista +12, MuirBench +9; AndroidControl step accuracy +12); little on GQA/TextVQA/DocVQA/OCR; none on POPE and
+  ChartQA. Gains stop at R = 3 (V* with a gold crop is the exception: best at R = 4).
+- Image fraction matters more than loops on documents, charts and pointing (ScreenSpot 3% at k = 25%).
+- Cauldron variety pack (17 subsets) is wired; its items carry `s8_check: pending` (the post-training store hashes
+  are on Inara): base-model probes may use them, any post-trained adapter needs the hash re-filter first.
+- Agentic tasks run offline (recorded episodes, gold history, each step graded): AndroidControl-Star and V* zoom
+  wired; Mind2Web, OmniACT, CLEVR-Dialog, VisDial, GTA, WebLINX after Dec 3 (each needs a new grader). Live
+  environments (OSWorld, VisualWebArena, AndroidWorld, SWE-bench Multimodal) are out of scope before Dec 3.
+- Pointing has no native format in the model; we ask for (x, y) on 0–1000 (axis order and scale verified).
+
+## Nov 27, 2026 · Notebooks reorganised into stage folders (git 33965a6)
+- `notebooks/01_basic_load`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder`; numbered in
+  build order inside each. Loop inspection: `03_training_adaptor/02_loop_inspection` (one sample, no GPU) and
+  `03_loop_signals` (batch analysis). Capture: `scripts/loop_capture.py`, `scripts/pace/loop_capture.sbatch`.

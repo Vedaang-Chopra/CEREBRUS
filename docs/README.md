@@ -13,6 +13,9 @@
 | `ai_context/CODEBASE_MAP.md` | Public entry points and module ownership (kept current by the agent) | Before editing code |
 | `notes/` | Agent/Vedaang notes, e.g. `modeling_code.md` (Inkling2Loop internals) | When a step asks |
 | `notes/task_catalog.md` | Every dataset with its verifier, licence, size, status and wiring order | Before adding or running a task |
+| `notes/controller_roadmap.md` | Controller plan step by step (phases 1–6, grounding hypothesis, key-patch maps), status, open items | Before any controller work |
+| `notes/grader_spotcheck.md` | 10 wrong answers per dataset vs gold: which graders are safe for training | Before using a dataset's labels |
+| `notes/study_brief_s8_s14.md` | Self-contained study brief (post-training + controller) for a chat assistant | Learning background |
 | **01_research/** | | |
 | `01_research/vision_and_findings.md` | Vision, hypotheses, decision history, gap, prior-work map | Any new design session |
 | `01_research/reading_brief.md` | Paper cards with page anchors, novelty verdict, objections | Writing related work; checking a claim |

@@ -183,6 +183,12 @@ method, lam, seed, model_variant, item_id, benchmark, path, correct, flops_total
 
 > **Scope change (Vedaang, Nov 26):** build S11–S14 right after S7, on the frozen model (`base` variant only). S8–S10 (post-training) come after S14 and are redesigned (`docs/notes/post_training_data.md`, `docs/notes/post_training_open_questions.md`); the S8/S9 rows below are outdated. S11 trees and S12–S14 use `base` only until S10 exists.
 
+> **Controller redesign (Vedaang, Nov 27):** v1 (S12 on GQA/TextVQA) did not beat best_fixed. S11–S14 now follow
+> `docs/notes/controller_roadmap.md` (task catalog + verifiers → loops at 100% → DivPrune k × R → loop inspection
+> and grounding → loop gate → vision tokens vs loops). S7 is extended with complex, variety, Cauldron, multi-turn,
+> multi-image and offline agentic tasks (`docs/notes/task_catalog.md`). Runs are on PACE while Inara is down.
+> S13 gains a baseline: best fixed R per task. Current state: `docs/STATUS.md`.
+
 Owner columns match `docs/TEAM_PLAN.md` roles: **V** = Vedaang, **A** = data/eval teammate, **B** = experiments teammate.
 
 | Stage | Owner | What | Done when |

@@ -42,6 +42,20 @@ auxiliary target, and stop on predicted grounding + stability. Gold regions: Scr
 Visual-CoT (key-region boxes for TextVQA, DocVQA, GQA, VSR, ... train images), GQA scene graphs, TextOCR later.
 Attention sinks are removed before AIR is computed.
 
+## Phase 4c: key-patch ground truth (Vedaang, Nov 27; proposed, not approved to run)
+Goal: for every question, the patches the model needs. One dataset serves the gate (grounding label) and, after
+Dec 3, question-aware pruning / encoder training (which tokens to send to the decoder).
+1. Self-teacher map: for items Inkling answers right at k = 100% (R = 2 or 3), save the layer-17 (and 10/14)
+   attention over patches, sinks removed. Maps from wrong answers are kept but not used as ground truth.
+2. Cut test (the proof): keep only the top 25% of patches by the map and re-ask. Right answer kept = key patches
+   confirmed. Compare with DivPrune at the same k: map-guided > DivPrune is the question-aware pruning upper bound.
+3. Check against gold boxes (ScreenSpot, V*, AndroidControl; later Visual-CoT, CC BY-NC per its card): does the map
+   fall in the box (pointing game / IoU)?
+4. Only if self-maps fail: an external teacher (Qwen-VL 32B on one H200, 72B on two GPUs), maps moved to Inkling's
+   patch grid through pixel coordinates.
+Risk: circularity (map and test from the same model and pass): build maps at R = 3, test the gate at other passes,
+validate on independent gold boxes.
+
 ## Phase 5: the loop gate (the Ouro half)
 - A small gate after each pass of the shared block decides stop / loop, like an MoE router decides experts.
 - Train on the Phase-2 data at 100% tokens; inputs: the hidden state + "answer still changing".
@@ -54,3 +68,29 @@ Attention sinks are removed before AIR is computed.
 
 ## Then
 - Prereg sentence, freeze, test set once, paper.
+
+## Status (Nov 27, 22:30)
+| Phase | State | Where |
+|---|---|---|
+| 1 catalog + verifiers | 32 tasks have data + verifier; ChartQA cleaned grader; spot-check done (11 safe; visionthink, BabyVision not) | `task_catalog.md`, `grader_spotcheck.md` |
+| 2 loops at 100% | 32-item probes done for 08b, variety, MuirBench, AndroidControl, V*; Cauldron + multi-turn rest in job 7392663 | `execution_results/mvp/probe_extra_b8_padded.csv` |
+| 3 k × R | k = 25/50/100 done for probes; k = 10/75 cells not built | — |
+| 4 inspection | one needs-loop item per task (11) + 32-item summary captured; viewer + batch notebooks done | `notebooks/03_training_adaptor/02, 03` |
+| 4b grounding | capture script ready (`scripts/pace/loop_capture.sbatch`, 160 gold-box items + never/always items), not run | — |
+| 4c key patches | proposed | — |
+| 5 gate | waits for 1–4; v1 lesson: must be able to stay at k = 100%, read h_last, weight loop-sensitive tasks | — |
+| 6 vision vs loops | waits | — |
+
+Results so far (n = 32 per task, ±9 pts, thinking off): loops help pointing (ScreenSpot 19 → 53 at R1 → R3),
+reasoning (MMStar +19, CLEVR +15, MathVista +12), multi-image (MuirBench +9) and agents (AndroidControl step 15 → 27;
+R = 1 copies earlier actions 75% of the time); not yes/no, charts, documents. Gains stop at R = 3. Image fraction
+matters most for documents, charts and pointing. h_last predicts correctness (AUROC 0.76–0.82).
+
+## Open items
+- Vedaang: freeze ~13 tasks (proposed: ScreenSpot, MMStar, CLEVR, MathVista, RealWorldQA, MuirBench, multi-turn
+  GQA, AndroidControl, V*, DocVQA, ChartQA, GQA, TextVQA, POPE + 2–3 Cauldron sets after their table); add the
+  "best fixed R per task" baseline; approve the Phase 4b/4c GPU job; prereg sentence; git push.
+- Scale screening sets to 128 items on the frozen tasks; noise re-run before any headroom claim.
+- Action-match grader for AndroidControl (type / scroll); stricter judge validated on hand labels.
+- Cauldron: S8 hash re-filter when Inara is back.
+- Thinking-on loops: out of scope before Dec 3 (claims are for short answers, thinking off).
