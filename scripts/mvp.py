@@ -15,7 +15,7 @@
   python scripts/mvp.py probe --shard 0/1       # the probe into probe_b8, resumable; prints the report when complete
   python scripts/mvp.py probe-report            # the report again, from probe_b8/grid.parquet (CPU)
   python scripts/mvp.py extra-splits [--datasets a,b]   # controller-training data (configs/extra_datasets.yaml); no GPU
-  python scripts/mvp.py extra-grid [--datasets a,b] [--limit N] [--tag NAME]   # 15 cells per dataset, resumable
+  python scripts/mvp.py extra-grid [--datasets a,b] [--limit N | --dev N] [--tag NAME]   # 15 cells per dataset, resumable
   python scripts/mvp.py upfront --extra [--datasets a,b] [--limit N] [--tag NAME]   # their upfront features
   python scripts/mvp.py cross-gpu-check --tag h200      # the same items on one GPU type, into xgpu_b8_padded_h200
   python scripts/mvp.py cross-gpu-check --compare h200 a100   # agreement per cell (CPU)
@@ -354,8 +354,8 @@ def cmd_grid_merge(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
     print(f"merged {len(table)} rows -> {folder / 'grid.parquet'} (completeness: scripts/check_run.py)")
 
 
-def merge_folder(api: ModuleType, vlm, cfg: dict, folder: Path, n_rows: int) -> None:
-    """grid_partial.parquet always, grid.parquet once all `n_rows` rows are there."""
+def merge_folder(api: ModuleType, vlm, cfg: dict, folder: Path, n_rows: int | None) -> None:
+    """grid_partial.parquet always, grid.parquet once all `n_rows` rows are there (None: a part run, never)."""
     params = api.cost_params(vlm.model)
     table = api.merge_grid(folder, cfg, name="grid_partial.parquet", params=params)
     if len(table) == n_rows:
@@ -367,9 +367,13 @@ def cmd_extra_grid(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
     """All grid cells on the controller-training datasets, one folder per dataset; resumable.
 
     --limit writes only the first N items of each dataset, into the extra_sample folders.
+    --dev writes the first N dev items of each dataset first, into the normal folders: normal rows of the batches the
+    full run cuts, so it skips them later. No re-run.
     """
     if args.limit is not None and args.limit < 1:
         raise SystemExit("--limit must be at least 1")
+    if args.dev is not None and (args.dev < 1 or args.limit is not None):
+        raise SystemExit("--dev must be at least 1 and cannot be combined with --limit")
     cfg = api.grid_config(cfg)  # the grid's answer cap, so also its config hash
     names = extra_names(cfg, args)
     base = api.extra_dir(cfg, ROOT, "extra" if args.limit is None else "extra_sample", args.tag)
@@ -378,15 +382,18 @@ def cmd_extra_grid(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
     vlm = api.load_model(cfg)
     for name in names:
         items = api.load_extra_train(cfg, name, root=ROOT)  # all of them define the batches, also under --limit
-        only = items if args.limit is None else items[: args.limit]
-        again = api.extra_rerun_items(items, cfg) if args.limit is None else only[:1]
+        if args.dev is not None:
+            only, again = [item for item in items if item.split == "dev"][: args.dev], []
+        else:
+            only = items if args.limit is None else items[: args.limit]
+            again = api.extra_rerun_items(items, cfg) if args.limit is None else only[:1]
         folder = base / name
-        launch = {"command": "extra-grid", "dataset": name, "limit": args.limit}
+        launch = {"command": "extra-grid", "dataset": name, "limit": args.limit, "dev": args.dev}
         print(f"[STAGE] {name}: {len(only)} items + {len(again)} re-run")
         generated, seconds = api.run_folder(vlm, items, only, again, cfg, ROOT, folder, launch, dataset=name)
         print(f"{name}: {generated} answers generated"
               + (f" | {seconds / generated:.3f} s per answer" if generated else ""))
-        merge_folder(api, vlm, cfg, folder, (len(only) + len(again)) * n_cells)
+        merge_folder(api, vlm, cfg, folder, None if args.dev is not None else (len(only) + len(again)) * n_cells)
 
 
 def cmd_cross_gpu_check(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
@@ -619,6 +626,7 @@ def main() -> None:
     parser.add_argument("--split", default="dev")
     parser.add_argument("--loops", type=int, nargs="+", default=[3])
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--dev", type=int, default=None, help="extra-grid: only the first N dev items per dataset")
     parser.add_argument("--grow", action="store_true", help="splits: extend the manifests to splits.sizes")
     parser.add_argument("--per-split", type=int, default=None, help="grid: quick pass, first N items per benchmark x split")
     parser.add_argument("--only", choices=BENCHMARKS, help="pareto: one benchmark (two processes may share the GPU)")
