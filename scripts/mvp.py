@@ -343,7 +343,8 @@ def cmd_extra_splits(api: ModuleType, cfg: dict, args: argparse.Namespace) -> No
     print(f"{len(hashes)} GQA + TextVQA images hashed | distances {dedupe}")
     names = extra_names(cfg, args)
     cauldron = any("cauldron" in extra["sets"][name] for name in names)
-    post = api.post_store_hashes(ROOT / extra["post_store"]) if cauldron else None
+    missing = extra.get("post_store_missing", "error")
+    post = api.post_store_hashes(ROOT / extra["post_store"], missing) if cauldron else None
     for name in names:
         manifest = api.build_extra_train_splits(cfg, name, hashes, dedupe, ROOT, post_hashes=post)
         if manifest is None:  # too few items left: said by the builder
@@ -490,8 +491,10 @@ def cmd_multiimage(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
         unknown = [n for n in names if n not in settings["sets"]]
         if unknown:
             raise SystemExit(f"unknown datasets {unknown}; known: {list(settings['sets'])}")
-        hashes += api.post_store_hashes(ROOT / settings["post_store"])
-        common = {key: value for key, value in settings.items() if key != "sets"}
+        post = api.post_store_hashes(ROOT / settings["post_store"], settings.get("post_store_missing", "error"))
+        hashes += post
+        s8_check = "done" if post else "pending"
+        common = {**{key: value for key, value in settings.items() if key != "sets"}, "s8_check": s8_check}
         runs = [({**cfg, "multiimage": {**common, **settings["sets"][n]}}, f"{base}_{n}") for n in names]
     vlm = None
     for run_cfg, folder in runs:

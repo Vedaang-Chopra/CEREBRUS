@@ -85,7 +85,8 @@ def build_cauldron_splits(name: str, path: Path, bcfg: dict, split_cfg: dict, ev
         print(f"SKIPPED {name}: only {len(items)} of {wanted} items survive; no manifest written")
         return None
     meta = {"dataset": bcfg["repo"], "files": bcfg["files"], "source_split": bcfg["source_split"], "dedupe": dedupe,
-            "n_eval_images": len(eval_hashes), "n_post_images": len(post_hashes), "dropped_near_eval": sorted(near),
+            "n_eval_images": len(eval_hashes), "n_post_images": len(post_hashes),
+            "s8_check": "done" if post_hashes else "pending", "dropped_near_eval": sorted(near),
             "dropped_near_post": sorted(post), "n_dropped_tall_images": 0}
     return build_manifest(path, [q for q, _ in items], [i for _, i in items], split_cfg, meta)
 

@@ -12,6 +12,9 @@ extra_benchmarks:
   # Cauldron sets only: items are also kept `dedupe`-distance away from this post-training candidate store
   # (state/*.json + shards/*.parquet; relative to the repo root or absolute). extra-splits stops without it.
   post_store: execution_results/post_training_data
+  # store not on this server (it is on Inara, down): build anyway, manifests and meta say `s8_check: pending`.
+  # Re-filter those sets by hash before they train or evaluate a post-trained adapter.
+  post_store_missing: pending
   cross_gpu: {n_per_benchmark: 64}  # GQA + TextVQA dev items run on both GPU types
   sets:
     visionthink:  # one arrow shard of 21 (about 1700 rows, mixed sources); open-ended answers, graded by the LLM judge

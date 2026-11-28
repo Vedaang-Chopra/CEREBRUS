@@ -62,8 +62,14 @@ def load_post_data(folder: str | Path, columns: list[str] | None = None, ids: li
     return pa.concat_tables(tables)
 
 
-def post_store_hashes(folder: str | Path) -> list[tuple[int, int]]:
-    """(pHash, dHash) of every image of the store, from its finished shards."""
+def post_store_hashes(folder: str | Path, if_missing: str = "error") -> list[tuple[int, int]]:
+    """(pHash, dHash) of every image of the store, from its finished shards.
+
+    `if_missing` "pending": a missing store gives no hashes and a printed warning; the sets built so must be
+    re-filtered before they train or evaluate a post-trained adapter (their manifest says `s8_check: pending`)."""
+    if not shard_paths(folder) and if_missing == "pending":
+        print(f"WARNING: no post-training store at {folder}: S8 check pending (GQA / TextVQA check still applies)")
+        return []
     if not shard_paths(folder):
         raise ValueError(f"no post-training candidate store at {folder} (needs state/*.json and shards/*.parquet): copy "
                          "it from the server that built it, build it with `python scripts/build_post_data.py`, or set "

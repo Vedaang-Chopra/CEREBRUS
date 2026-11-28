@@ -7,6 +7,7 @@ multiimage:
   dedupe_config: configs/post_training_data.yaml  # its `dedupe` distances
   hash_cache: eval_image_hashes.json  # shared with extra-splits
   post_store: execution_results/post_training_data  # as in extra_datasets.yaml
+  post_store_missing: pending  # as in extra_datasets.yaml
   sets:
     nlvr2:
       cauldron: nlvr2

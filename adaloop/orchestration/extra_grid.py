@@ -67,7 +67,10 @@ def run_folder(vlm: LoadedVLM, items: Sequence[Item], only: Sequence[Item], agai
     sets = {dataset: extra["sets"][dataset]} if dataset else {}
     run_cfg = {**cfg, "extra_benchmarks": {**extra, "sets": sets}}
     notes = {"gpu_type": gpu, **({"kind": "extra", "dataset": dataset} if dataset else {})}
-    card = {"card": EXTRA_CARD + image_note(load_manifest(Path(root) / sets[dataset]["manifest"]))} if dataset else {}
+    manifest = load_manifest(Path(root) / sets[dataset]["manifest"]) if dataset else None
+    if manifest and "s8_check" in manifest:  # overlap with the post-training store: done or pending
+        notes["s8_check"] = manifest["s8_check"]
+    card = {"card": EXTRA_CARD + image_note(manifest)} if dataset else {}
     with record_launch(folder, run_cfg, root, only, again, launch, extra=notes, **card):
         generated, seconds = run_grid([vlm], items, cfg, folder, only=only)
         if again:
