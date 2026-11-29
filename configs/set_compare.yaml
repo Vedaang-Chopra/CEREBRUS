@@ -7,6 +7,6 @@ stage1:
   R: [1]
   include_full: true
 stage2:
-  top_methods: []
+  top_methods: [lowres, divprune]  # from 02_best_method stage 1, Nov 29 06:02 (overall: lowres 46.7%, then divprune)
   ks: [0.25, 0.5]
   R: [1, 2, 3, 4, 5]
