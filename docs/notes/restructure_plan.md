@@ -121,3 +121,27 @@ Implementation agent (`build-minimal-version-project`) supervises only. Code is 
 (profile `cerberus`): gpt-5.6-terra for medium and major work, a Sonnet subagent only for very hard work.
 gpt-6-luna audits every phase. One light Sonnet check at the end. Probe the Hermes model names first
 (the skill's `models.json` lists older targets; pass model and provider explicitly).
+
+## 7. Code on the Mac, runs on servers, results back to one place (rule from Vedaang, Nov 28)
+
+"All our code is always written in mac, then copied to inara or pace run there, results captured properly and then
+brought here for analysis."
+
+- **No edits on a server.** Code, configs and run scripts change only on the Mac. Flow: commit → `sync_server.sh` →
+  run → `pull_results.sh` → analysis on the Mac. A server checkout with local changes refuses to run: the run scripts
+  check `git status --porcelain` is empty and that the revision equals the synced one.
+- **Every run is labelled.** Each run folder's `meta.json` holds git revision, config hash, GPU type, server, batch
+  size and the command. Grid rows already carry `git_hash`, `config_hash`, `gpu_type`, `server`; scripts that write
+  other outputs (Stage B, gate data, validation) get the same `meta.json`.
+- **One fixed place on the Mac.** `scripts/pull_results.sh <inara|pace> <run…>` pulls into `execution_results/mvp/<run>/`,
+  the folder the `api` loaders and notebooks read. If a local run of the same name has a different revision or config
+  hash, it pulls to `execution_results/mvp/<run>__<server>_<rev>/` and prints a warning instead of mixing them.
+  `execution_results/pace_pull/` and `inara_pull/` are folded into `mvp/` once by copying (nothing deleted);
+  after that nothing new goes there.
+- **Sockets.** `sync_server.sh pace` and `pull_results.sh pace` accept the PACE login socket as well as the
+  compute-node one (scratch is the same filesystem); today only the login socket worked.
+- **PACE: one checkout.** Merge `~/scratch/projects/cerebrus_extra` into `~/scratch/projects/cerebrus`: its
+  `configs/splits` match the repo; only `execution_results/` differs (a Mac copy is in
+  `execution_results/pace_pull/cerebrus_extra/`, 260 MB). Repoint the job scripts in `scripts/pace/` to `cerebrus`.
+  Do the move on PACE only after batch 7392663 and t1a/t1b finish, and only on Vedaang's yes; never delete
+  `cerebrus_extra` without his yes.
