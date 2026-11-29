@@ -23,7 +23,17 @@
 - GPUs: 0,1 used by another process (pid 468297); 2-7 free at 04:00.
 - Vedaang's earlier run outputs: `execution_results/notebook_runs/pre_pull_20261129/` + `git stash` @{0}, @{1}.
 
-## In progress
+## Live runs on Inara (Nov 29, 04:31 EST) — tmux `cerebrus_runs`
+- PASS: all of 00 (sets A 64 rows, B), 01/01, 01/03 (set A live), 01/04, 01/05, 01/06.
+- Running: 01/02_thinking (GPUs 2-3) -> then 02/01_pruning_one_example (window gpu2).
+- Running: 02/execution/06_set_compare stage 1 (window stage1, GPUs [4,5],[6,7], 2 copies), 14,336 rows,
+  ~1.1 rows/s -> ~3.5-4 h (done ~08:00-08:30). Output `execution_results/02_pruning/set_compare/`; flagged copy
+  `execution_results/notebook_runs/20261129/notebooks/02_pruning_effects/execution/06_set_compare.ipynb`.
+- After stage 1: run 02/02_best_method -> put top-2 in `configs/set_compare.yaml` stage2.top_methods (commit) ->
+  stage 2 (`RUN_STAGE2=True`) -> 02/03, 02/04 -> fill `docs/STATUS.md` "Nov 29 set-B results".
+- Runner: `scripts/run_notebook.sh <nb> [NAME=VALUE ...]`; logs `execution_results/logs/notebook_runs/`.
+
+## In progress (older)
 - Hermes pp-x (set_compare package + execution/06), pp-01 (02/01 set-A pruning live), then pp-03 (needs pp-x).
 - Inara: `00_dataset_prep/01_set_a` running.
 
