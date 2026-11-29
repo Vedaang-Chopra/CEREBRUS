@@ -27,8 +27,8 @@ def full_run_config(cfg: dict, batch_size: int) -> dict:
     return {**cfg, "batch_size": batch_size}
 
 
-def result_path(cfg: dict, root: str | Path, benchmark: str, split: str, R: int,
-                batch_size: int, shard: tuple[int, int] | None = None) -> Path:
+def full_result_path(cfg: dict, root: str | Path, benchmark: str, split: str, R: int,
+                     batch_size: int, shard: tuple[int, int] | None = None) -> Path:
     """JSONL path of one benchmark x split x R (x shard) run; the name ends with the run config hash."""
     shard_tag = "" if shard is None else f"_shard{shard[0]}of{shard[1]}"
     digest = config_hash(full_run_config(cfg, batch_size))
@@ -74,7 +74,7 @@ def run_full(vlm: LoadedVLM | None, cfg: dict, root: str | Path, shard: tuple[in
         for split in cfg["run_splits"]:
             items = shard_items(LOADERS[benchmark](cfg, split, root=root), shard_i, n_shards)
             for R in cfg["R_grid"]:
-                out = result_path(cfg, root, benchmark, split, R, batch_size, shard)
+                out = full_result_path(cfg, root, benchmark, split, R, batch_size, shard)
                 elsewhere = _done_elsewhere(cfg, root, benchmark, split, R, n_shards)
                 todo = [item for item in items if item.item_id not in elsewhere]
                 print(f"[{benchmark} {split}] R={R} | shard {shard_i}/{n_shards} | {len(todo)} items "
@@ -91,7 +91,7 @@ def _remaining_items(cfg: dict, root: str | Path, shard: tuple[int, int]) -> dic
         for split in cfg["run_splits"]:
             ids = {item.item_id for item in shard_items(LOADERS[benchmark](cfg, split, root=root), *shard)}
             for R in cfg["R_grid"]:
-                out = result_path(cfg, root, benchmark, split, R, batch_size, shard)
+                out = full_result_path(cfg, root, benchmark, split, R, batch_size, shard)
                 done = {row["item_id"] for row in read_results(out)} if out.exists() else set()
                 remaining[R] += len(ids - done - _done_elsewhere(cfg, root, benchmark, split, R, shard[1]))
     return remaining

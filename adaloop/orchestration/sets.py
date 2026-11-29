@@ -9,6 +9,7 @@ from adaloop.core.eval.extra_scorers import grade
 from adaloop.core.eval.scorers import score
 from adaloop.data.splits import load_manifest
 from adaloop.orchestration.evaluate import read_results
+from adaloop.orchestration.results import result_path
 
 
 def _dataset_name(path: Path) -> str:
@@ -46,7 +47,8 @@ def _saved_rows(dataset: str, item_ids: list[str], roots: list[Path]) -> dict[st
         for path in _row_files(folder):
             for row in _file_rows(path):
                 item_id = str(row.get("item_id", ""))
-                if item_id in wanted and item_id not in found and row.get("benchmark") == dataset and row.get("split") == "dev":
+                if (item_id in wanted and item_id not in found and row.get("benchmark") == dataset
+                        and row.get("split") == "dev" and row.get("rerun_id", 0) == 0):
                     found[item_id] = row
             if len(found) == len(wanted):
                 return found
@@ -62,8 +64,10 @@ def load_set_a(settings: dict[str, Any], root: str | Path = ".") -> dict[str, An
         datasets.append(dataset)
         manifest = load_manifest(path)
         item_ids = [str(item_id) for item_id in manifest["splits"]["dev"][: settings["n_b"]][: settings["n_a"]]]
-        roots = [base / value for value in (settings["main_roots"] if dataset in ("gqa", "textvqa") else settings["extra_roots"])]
-        roots = [Path(str(path).format(dataset=dataset)) for path in roots]
+        if dataset in ("gqa", "textvqa"):
+            roots = [result_path(settings["main_result"], base)]
+        else:
+            roots = [result_path(settings["extra_result"], base, dataset)]
         found = _saved_rows(dataset, item_ids, roots)
         rows.extend(found[item_id] for item_id in item_ids if item_id in found)
         missing[dataset] = [item_id for item_id in item_ids if item_id not in found]

@@ -9,17 +9,22 @@ import pandas as pd
 
 from adaloop.core.controller.pool import EXTRA_DEV, check_graded, pooled
 from adaloop.orchestration.features import load_features
+from adaloop.orchestration.results import result_path
 from adaloop.orchestration.upfront import load_upfront
 
 ITEM = ["benchmark", "item_id"]
 
 
 def pool_folders(cfg: dict, ctrl: dict, root: str | Path) -> list[Path]:
-    """The folders of `pool.folders` (paths or globs under mvp.yaml's out_dir), sorted."""
+    """The folders of `pool.folders`, including `result:<name>/<glob>` saved-result globs."""
     base = Path(root) / cfg["out_dir"]
     out: list[Path] = []
     for pattern in ctrl.get("pool", {}).get("folders") or []:
-        found = sorted(path for path in base.glob(pattern) if path.is_dir())
+        if pattern.startswith("result:"):
+            name, _, glob = pattern.removeprefix("result:").partition("/")
+            found = sorted(path for path in result_path(name, root).glob(glob or "*") if path.is_dir())
+        else:
+            found = sorted(path for path in base.glob(pattern) if path.is_dir())
         if not found:
             raise ValueError(f"pool.folders: nothing matches {pattern!r} under {base}")
         out += [path for path in found if path not in out]

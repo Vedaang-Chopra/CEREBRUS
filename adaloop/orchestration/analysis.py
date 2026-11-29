@@ -33,11 +33,11 @@ def _variant_rows(grid: pd.DataFrame, variant: str) -> pd.DataFrame:
     return rows
 
 
-def load_grid(path: str | Path) -> pd.DataFrame:
-    """A saved grid.parquet; refuses a table that holds test rows."""
+def load_grid(path: str | Path, include_reruns: bool = False) -> pd.DataFrame:
+    """A saved grid.parquet; main-run rows by default, with optional re-runs for noise analysis."""
     grid = pd.read_parquet(path)
     _refuse_test(grid["split"])
-    return grid
+    return grid if include_reruns else grid[grid["rerun_id"] == 0].reset_index(drop=True)
 
 
 def cell_table(grid: pd.DataFrame, splits: Sequence[str], variant: str = "base") -> pd.DataFrame:

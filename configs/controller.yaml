@@ -7,7 +7,7 @@ out_dir: controller       # outputs go to <out_dir of mvp.yaml>/controller/
 # Extra grids pooled into TRAINING only (every learned method: controller, heuristic, early_exit_only, tokens_only,
 # upfront_15way, controller_no_h). folders: paths or globs under mvp.yaml's out_dir, each holding a finished, fully
 # graded grid.parquet and features/ (upfront/ too for the upfront baselines: `mvp.py upfront --extra`; without it they
-# train on the main grid only and are labelled so), e.g. ["extra_b8_padded/*"]. Empty: the main grid only. All their
+# train on the main grid only and are labelled so), e.g. ["result:grid_extra/*"]. Empty: the main grid only. All their
 # ctrl_train items train; ctrl_val, (k0, lambda), the architecture and the headline stay on the main benchmarks; their
 # dev is renamed extra_dev and reported apart (tables/T7_extra_dev.csv). best_fixed and best_fixed_cell are chosen on the
 # main ctrl_train. controller_main_only is the data ablation. out_dir replaces the one above while pooling.

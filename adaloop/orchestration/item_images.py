@@ -5,6 +5,7 @@ from pathlib import Path
 
 from adaloop.data.splits import load_manifest
 from adaloop.orchestration.grid import grid_dir
+from adaloop.orchestration.results import result_path
 
 FILE = "item_images.json"  # a grid folder may carry its own (the synthetic one does)
 ID_COLUMNS = {"gqa": ("id", "imageId"), "textvqa": ("question_id", "image_id")}
@@ -51,7 +52,8 @@ def build_item_images(cfg: dict, root: str | Path, path: str | Path,
 
 def load_item_images(cfg: dict, ctrl: dict, root: str | Path) -> dict[str, dict[str, str]]:
     """The pairing: <grid folder>/item_images.json if the folder has one, else `ctrl_val.item_images`."""
-    local = grid_dir(cfg, root, ctrl["grid_name"]) / FILE
+    local = (result_path(ctrl["result_name"], root) if "result_name" in ctrl
+             else grid_dir(cfg, root, ctrl["grid_name"])) / FILE
     path = local if local.is_file() else Path(root) / ctrl["ctrl_val"]["item_images"]
     if not path.is_file():
         raise ValueError(f"no item -> image file {path}: build it with `build_item_images`")

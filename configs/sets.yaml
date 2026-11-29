@@ -5,11 +5,6 @@ main_manifests:
   - mvp_gqa.json
   - mvp_textvqa.json
 extra_manifest_glob: extra_*.json
-main_roots:
-  - execution_results/pace_pull/cerebrus/mvp/grid_b8_padded
-  - execution_results/mvp/grid_b8_padded
-extra_roots:
-  - execution_results/pace_pull/cerebrus_extra/mvp/extra_b8_padded/{dataset}
-  - execution_results/pace_pull/cerebrus/mvp/extra_b8_padded/{dataset}
-  - execution_results/mvp/extra_b8_padded/{dataset}
+main_result: grid_main
+extra_result: grid_extra
 output: execution_results/sets/A.jsonl

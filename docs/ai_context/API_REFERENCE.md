@@ -1,6 +1,6 @@
 # API reference: everything `adaloop.api` exports
 
-Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **406 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
+Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **407 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
 
 Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kinds: `def` function, `class`, `const` constant. "Used in" lists the notebooks that call it (none = used by scripts or other package code only).
 
@@ -34,6 +34,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `server_name` | `() -> str` | ADALOOP_SERVER, else the hostname (provenance on result rows). | `utils/servers.py` | — |
 | `require_saved` | `(path, made_by) -> Path` | `path` if it exists; else stop with a message naming it and the file or command that makes it. | `utils/paths.py` | archived S1 workflow, archived S3/S3b workflow, archived baseline workflow, 06_kr_grid, 02_stop_loop_look, 01_post_training_data, 02_teacher_cache, 03_post_training |
 | `latest_saved` | `(folder, pattern, made_by) -> Path` | The newest file of `folder` matching `pattern` (names that carry a git hash); stops like `require_saved`. | `utils/paths.py` | archived S3/S3b workflow, archived baseline workflow |
+| `result_path` | `(name, root, subfolder) -> Path` | First existing read-only saved-result candidate from `configs/results.yaml`; `subfolder` falls back per dataset. | `orchestration/results.py` | 06_kr_grid, 02_best_method, 06_loop_signals, 02_stop_loop_look |
 
 ## 2. Data contracts
 
@@ -168,7 +169,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `batch_regime_table` | `(b1, bn, n_boot, seed) -> pd.DataFrame` | Batch 1 against the grid batch on the same items and cells, per k and benchmark (and `all`). | `orchestration/analysis.py` | — |
 | `cell_table` | `(grid, splits, variant) -> pd.DataFrame` | Per benchmark and (k, R), main run only: n, accuracy (%) and mean gflops_total over the items of `splits`. | `orchestration/analysis.py` | 06_kr_grid |
 | `headroom_table` | `(grid, cfg, variant) -> pd.DataFrame` | T2: per benchmark and cost cap, best fixed, oracle, noise oracle and headroom (accuracy in %, gaps in points). | `orchestration/analysis.py` | 06_kr_grid |
-| `load_grid` | `(path) -> pd.DataFrame` | A saved grid.parquet; refuses a table that holds test rows. | `orchestration/analysis.py` | 06_kr_grid |
+| `load_grid` | `(path, include_reruns) -> pd.DataFrame` | A saved grid.parquet; main-run rows by default, with optional re-runs for noise analysis. | `orchestration/analysis.py` | 06_kr_grid |
 | `noise_rate` | `(grid, variant) -> pd.DataFrame` | Run 0 against run 1 on the same item and cell, per benchmark and for all: how often results move on their own. | `orchestration/analysis.py` | 06_kr_grid |
 | `diagnose_batch` | `(vlm, items, cfg, cells, R, max_new_tokens) -> list[dict]` | One row per (method, k, item): batch 1 against two batches of size len(items). | `orchestration/batch_diagnostic.py` | 02_best_method |
 | `batchable_items` | `(vlm, pool, cfg, n) -> list[Item]` | Up to `n` items of `pool` that have the most partners of equal length (for the batch checks). | `orchestration/batching.py` | 02_best_method, 06_kr_grid |
@@ -194,7 +195,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `save_features` | `(features, folder, item_id) -> Path` | Write one item's {(k, p): features} to <folder>/<item_id>.pt. | `orchestration/features.py` | 02_best_method |
 | `estimate_full_run` | `(vlm, cfg, root, shard, vlms, n_items) -> dict` | Time `n_items` dev items at every R with the run's batch size and copies; estimate the time `run_full` needs. | `orchestration/full_run.py` | archived baseline workflow |
 | `full_run_config` | `(cfg, batch_size) -> dict` | The config a run is hashed and named by: batch size is part of it, placement is not. | `orchestration/full_run.py` | archived baseline workflow |
-| `result_path` | `(cfg, root, benchmark, split, R, batch_size, shard) -> Path` | JSONL path of one benchmark x split x R (x shard) run; the name ends with the run config hash. | `orchestration/full_run.py` | — |
+| `full_result_path` | `(cfg, root, benchmark, split, R, batch_size, shard) -> Path` | JSONL path of one benchmark x split x R (x shard) run; the name ends with the run config hash. | `orchestration/full_run.py` | — |
 | `run_full` | `(vlm, cfg, root, shard, vlms) -> None` | Run this shard's items for every benchmark x split x R in the config; resumable. | `orchestration/full_run.py` | — |
 | `shard_items` | `(items, shard, n_shards) -> list[Item]` | Every `n_shards`-th item starting at `shard` (0-based). | `orchestration/full_run.py` | — |
 | `summarize_full` | `(cfg, root) -> list[dict]` | One row per benchmark x split x R over all shard files of this run config, de-duplicated. | `orchestration/full_run.py` | archived baseline workflow |

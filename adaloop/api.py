@@ -169,12 +169,13 @@ from adaloop.orchestration.evaluate import (
 from adaloop.orchestration.features import load_features, run_item_cells, run_items_cells, save_features
 from adaloop.orchestration.full_run import (
     estimate_full_run,
+    full_result_path,
     full_run_config,
-    result_path,
     run_full,
     shard_items,
     summarize_full,
 )
+from adaloop.orchestration.results import result_path
 from adaloop.orchestration.grid import (
     cell_subset,
     count_done,
@@ -538,6 +539,7 @@ __all__ = [
     "flops_readout",
     "flops_total",
     "flops_vit",
+    "full_result_path",
     "full_run_config",
     "generate",
     "generate_answers",

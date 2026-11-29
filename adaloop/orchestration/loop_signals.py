@@ -7,6 +7,7 @@ import pandas as pd
 
 from adaloop.core.controller.pool import check_graded
 from adaloop.orchestration.features import load_features
+from adaloop.orchestration.results import result_path
 from adaloop.schemas.signals import SCALARS, LoopData
 
 ITEM = ["benchmark", "item_id"]
@@ -14,11 +15,12 @@ ITEM = ["benchmark", "item_id"]
 
 def load_loop_signals(cfg: dict, sig: dict, root: str | Path, folder: str | None = None,
                       benchmarks: Sequence[str] | None = None) -> LoopData:
-    """The main-run items of `folder` (default `sig["folder"]`, under mvp.yaml's out_dir) at k = `sig["k"]`.
+    """The main-run items of saved result `folder` (default `sig["folder"]`) at k = `sig["k"]`.
 
     benchmarks: keep only these (None: all in the folder). Refuses test rows and incomplete (item, R) grids.
     """
-    path = Path(root) / cfg["out_dir"] / (folder or sig["folder"])
+    name = folder or sig["folder"]
+    path = result_path(name, root) if name == sig["folder"] else Path(root) / cfg["out_dir"] / name
     rows = pd.read_parquet(path / "grid.parquet")
     rows = rows[(rows["model_variant"] == sig["variant"]) & (rows["rerun_id"] == 0) & (rows["k"] == sig["k"])]
     if benchmarks:

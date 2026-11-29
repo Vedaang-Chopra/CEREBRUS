@@ -1,6 +1,6 @@
 # nb14: can the pass state tell whether to stop or loop again? Saved grid features only, CPU, no model.
 # Read next to mvp.yaml (not part of the grid's config hash).
-folder: grid_b8_padded     # under mvp.yaml's out_dir: a grid folder with grid.parquet and features/
+folder: grid_main          # saved result with grid.parquet and features/
 variant: base
 k: 1.0                     # keep fraction studied
 splits: {fit: ctrl_train, eval: dev}  # test is refused

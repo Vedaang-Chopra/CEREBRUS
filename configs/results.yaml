@@ -1,0 +1,16 @@
+# Saved result folders, relative to execution_results/. Candidates are newest first.
+grid_main:
+  - pace_pull/cerebrus/mvp/grid_b8_padded
+  - mvp/grid_b8_padded
+grid_extra:
+  - pace_pull/cerebrus_extra/mvp/extra_b8_padded
+  - mvp/extra_b8_padded
+validation1:
+  - pace_pull/cerebrus_extra/mvp/validation1
+nb07:
+  - mvp/nb07
+timing:
+  - inara_pull/full_baseline
+  - full_baseline
+stage_b:
+  - inara_pull/stage_b

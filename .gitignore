@@ -15,6 +15,7 @@ __pycache__/
 .ipynb_checkpoints/
 # run outputs
 execution_results/
+execution_results
 checkpoints/
 *.pt
 *.safetensors

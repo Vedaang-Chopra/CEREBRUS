@@ -13,6 +13,7 @@ from adaloop.orchestration.features import load_features
 from adaloop.orchestration.grid import grid_dir
 from adaloop.orchestration.item_images import load_item_images
 from adaloop.orchestration.pool import load_pool
+from adaloop.orchestration.results import result_path
 from adaloop.schemas.cost import CostParams
 from adaloop.schemas.runs import TreeLeaf
 from utils.paths import find_repo_root
@@ -39,8 +40,11 @@ def controller_settings(cfg: dict, ctrl: dict, grid_padded: bool, grid_file: str
     `grid_padded`: the left-padded grid folder (grid_b8_padded). `synthetic`: read and write under the synthetic
     out_dir (`write_synthetic_grid` makes it). A partial `grid_file` writes to controller_partial[_pooled]/.
     """
+    ctrl = {key: value for key, value in ctrl.items() if key != "result_name"}
     if grid_padded:
         cfg = {**cfg, "batch_grouping": None}  # placement only (not hashed): it names the grid folder
+    if grid_padded and not synthetic and grid_file == "grid.parquet":
+        ctrl = {**ctrl, "result_name": "grid_main"}
     if synthetic:
         cfg = {**cfg, "out_dir": str(Path(ctrl["synthetic"]["out_dir"]))}
         ctrl = {**ctrl, "epochs": ctrl["synthetic"]["epochs"],
@@ -58,7 +62,7 @@ def load_controller_inputs(cfg: dict, ctrl: dict, root: str | Path) -> tuple[pd.
     With `splits.val` set, the rows get a `fit_split` column: `split` with the held-out train images renamed to val.
     `split` itself stays, so fixed-setting baselines still read the whole train split.
     """
-    folder = grid_dir(cfg, root, ctrl["grid_name"])
+    folder = result_path(ctrl["result_name"], root) if "result_name" in ctrl else grid_dir(cfg, root, ctrl["grid_name"])
     file = ctrl.get("grid_file", "grid.parquet")  # grid_partial.parquet: smoke test on a quick pass (nb11)
     grid = pd.read_parquet(folder / file)
     grid = grid[(grid["model_variant"] == ctrl["variant"]) & (grid["rerun_id"] == 0)]

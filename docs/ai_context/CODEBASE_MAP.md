@@ -116,7 +116,7 @@ docs/               IMPLEMENTATION.md (master), STATUS.md, decisions.md, notes/,
 graph LR
   NB[notebooks/NN_stage/*.ipynb] --> API[adaloop/api.py]
   CLI[scripts/*.py, scripts/pace/*.sbatch] --> API
-  API --> ORCH[orchestration: runs, grids, captures, analyses, controller, gates, post-training]
+  API --> ORCH[orchestration: runs, grids, captures, analyses, result-path lookup, controller, gates, post-training]
   ORCH --> CORE[core: model + hooks, tokens, eval, cost, inspect, signals, controller, train, plots]
   ORCH --> DATA[data: gqa, textvqa, extra, cauldron, multiimage, multiturn, agentic, gate_train, post]
   CORE --> SCHEMAS[schemas]
@@ -327,7 +327,8 @@ Run from the repo root on the GPU host unless marked CPU. Each script's header h
 | Folder | Holds | Read with |
 |---|---|---|
 | `mvp/grid_b8_padded/` | main k × R grid, GQA + TextVQA (1,280 items × 15 cells, hash `9a2efe447ebd`): `grid.parquet`, `features/` | `api.load_grid`, `api.load_features` |
-| `mvp/extra_b8_padded/<set>/` | extra sets (13+) grid folders, same layout | `api.load_pool`, `api.load_grid` |
+| `configs/results.yaml` | newest-first read-only candidates for saved run folders; `api.result_path(name, root, subfolder)` resolves them | grid / pool / notebook analysis loaders |
+| `mvp/extra_b8_padded/<set>/` | extra sets (13+) grid folders, same layout; `chartqa/grid_regraded.parquet` remains in the old fallback only | `api.load_pool`, `api.load_grid` |
 | `mvp/multiimage_b1/`, `multiturn_sample_b8_padded/` | MuirBench probe; multi-turn sample | `api.multiimage_table`, `api.multiturn_report` |
 | `mvp/agentic_androidcontrol/`, `agentic_vstar/` | agentic rows and tables | `api.agentic_table` |
 | `mvp/loop_inspect/` | loop-inspection captures (`summary.pt`, `items/`) | `api.load_loop_inspect` |
