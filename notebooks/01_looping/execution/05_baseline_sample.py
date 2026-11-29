@@ -1,7 +1,7 @@
-"""Sample run and batch check before the full baseline (notebooks/01_basic_load/05_full_baseline).
+"""Sample run and batch check before the full baseline (notebooks/01_looping/05_full_baseline).
 
 Run on the GPU host from the repo root:
-  python notebooks/01_basic_load/execution/05_baseline_sample.py [--estimate]
+  python notebooks/01_looping/execution/05_baseline_sample.py [--estimate]
 Run it before `python scripts/mvp.py full --shard i/n`: that command does not repeat these checks.
 Writes under <out_dir of full_baseline.yaml>/sample/: result files, sample_check.csv, estimate.csv. Resumable.
 """

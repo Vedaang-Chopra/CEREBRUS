@@ -5,7 +5,7 @@ v1 · Nov 24, 2026 · owner: Vedaang (lead) · companion to `docs/IMPLEMENTATION
 > **Status banner (Nov 27, 2026).** Roles below are unchanged. Current state: `docs/STATUS.md`; plan: `docs/IMPLEMENTATION.md` (current-state block), `docs/notes/controller_roadmap.md`.
 > - **Dec 3 scope:** S0-S7 + S11-S14 on the frozen model. Post-training (Phases 6-8, V) comes after Dec 3.
 > - **Compute:** PACE-ICE (Inara down). GPU work = scripts that save data; notebooks read saved data.
-> - **Notebooks:** `notebooks/01_basic_load`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder` (index `notebooks/README.md`).
+> - **Notebooks:** `notebooks/01_looping`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder` (index `notebooks/README.md`).
 >
 > | Step group | State (Nov 27) |
 > |---|---|

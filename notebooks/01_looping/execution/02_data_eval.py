@@ -1,6 +1,6 @@
-"""S1 model run for notebooks/01_basic_load/02_data_and_scoring: splits, item preview, GQA and TextVQA evaluation.
+"""S1 model run for notebooks/01_looping/02_data_and_scoring: splits, item preview, GQA and TextVQA evaluation.
 
-Run on the GPU host from the repo root: python notebooks/01_basic_load/execution/02_data_eval.py
+Run on the GPU host from the repo root: python notebooks/01_looping/execution/02_data_eval.py
 Writes under <out_dir>/nb03/: the result JSONL and .summary.json files, preview/, checks.json. Resumable.
 """
 import argparse

@@ -1,6 +1,6 @@
 """Model loading: one copy, or one copy per `gpu_groups` entry in the same process.
 
-Ported from notebooks/01_basic_load/01_load_model.ipynb.
+Ported from notebooks/01_looping/01_load_model.ipynb.
 """
 import gc
 import os

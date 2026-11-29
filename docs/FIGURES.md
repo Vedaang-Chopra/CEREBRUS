@@ -1,6 +1,6 @@
 # Figures and tables plan (Dec 3 paper)
 
-Updated Nov 27, 2026: F15-F20 and T7-T8 added for the controller redesign (`docs/notes/controller_roadmap.md`). Notebook paths are in the stage folders (`notebooks/01_basic_load` ... `04_post_training_encoder`). Plot functions that exist today: `plot_accuracy_vs_r`, `plot_kr_accuracy`, `plot_cell_pareto`, `plot_headroom`, `plot_iso_cost`, `plot_attention`, `plot_patch_change`, `plot_task_signals`, `plot_inspect_summary`; F16, F17, F19, F20 need new ones.
+Updated Nov 27, 2026: F15-F20 and T7-T8 added for the controller redesign (`docs/notes/controller_roadmap.md`). Notebook paths are in the stage folders (`notebooks/01_looping` ... `04_post_training_encoder`). Plot functions that exist today: `plot_accuracy_vs_r`, `plot_kr_accuracy`, `plot_cell_pareto`, `plot_headroom`, `plot_iso_cost`, `plot_attention`, `plot_patch_change`, `plot_task_signals`, `plot_inspect_summary`; F16, F17, F19, F20 need new ones.
 
 Every paper figure is made by a notebook, from saved results, through one plotting function in the package.
 Notebooks show the figure inline and save it. Small-sample runs save drafts; full runs save the paper version.
@@ -16,16 +16,16 @@ Notebooks show the figure inline and save it. Small-sample runs save drafts; ful
 | ID | Figure | Paper section | Made in | Data | Main / appendix |
 |---|---|---|---|---|---|
 | F01 | Method diagram: prelude → core pass → controller {exit, loop, look} → coda | Method | hand-made (not a notebook) | — | main |
-| F02 | Answer path: parse rate, accuracy, s/item for P (no thinking) vs T (thinking, budget 256); resolution panel from the resolution check | Setup | `01_basic_load/03_thinking_off` | nb04 results | appendix |
-| F03 | Pass-state check: cosine and answer agreement of pass p (in R=5) vs fresh R=p, per p | Setup (tree assumption) | `01_basic_load/04_positions_and_loops` | nb05 table | appendix |
-| F04 | Cost model: FLOPs per (k, R) heatmap; analytic vs measured time ratio | Cost | `01_basic_load/05_full_baseline` (S6; data: `execution/05_cost_timing.py`) | flops + timing | appendix |
-| F04b | Prefill time and decode time per step vs visual tokens (all tokens vs random at 0 / 16 / 32 / 64 / 126), per R and batch size | Cost | `01_basic_load/05_full_baseline` (step 7; data: `execution/05_profile.py`) | `execution_results/full_baseline/profile/token_scan_*.jsonl` | appendix |
-| F05 | Accuracy vs R at full tokens, per benchmark (the loop-depth sweep) | Measurement | `01_basic_load/05_full_baseline` | full baseline | main |
+| F02 | Answer path: parse rate, accuracy, s/item for P (no thinking) vs T (thinking, budget 256); resolution panel from the resolution check | Setup | `01_looping/03_thinking_off` | nb04 results | appendix |
+| F03 | Pass-state check: cosine and answer agreement of pass p (in R=5) vs fresh R=p, per p | Setup (tree assumption) | `01_looping/04_positions_and_loops` | nb05 table | appendix |
+| F04 | Cost model: FLOPs per (k, R) heatmap; analytic vs measured time ratio | Cost | `01_looping/05_full_baseline` (S6; data: `execution/05_cost_timing.py`) | flops + timing | appendix |
+| F04b | Prefill time and decode time per step vs visual tokens (all tokens vs random at 0 / 16 / 32 / 64 / 126), per R and batch size | Cost | `01_looping/05_full_baseline` (step 7; data: `execution/05_profile.py`) | `execution_results/full_baseline/profile/token_scan_*.jsonl` | appendix |
+| F05 | Accuracy vs R at full tokens, per benchmark (the loop-depth sweep) | Measurement | `01_looping/05_full_baseline` | full baseline | main |
 | F06 | Compression Pareto (S5b): accuracy vs GFLOPs, vs kept tokens, vs KV cache bytes (rows: GQA, TextVQA, both); one line per method (random, uniform, text_mean, lowres, crisp_lite, rediprune, divprune, visionzip at k ∈ {10, 25, 50, 75}% and full; `cls_iqr` = TRIM IQR rule on CLS attention at m ∈ {0, 0.5, 1, 1.5, 3}), R=3, Pareto front ringed (`plot_pareto`) | Measurement | `02_pruning_effects/02_compression_pareto` (step 7) | `execution_results/mvp/nb07/pareto*` + S5 25 / 50 / 100% rows | main |
 | F07 | k × R accuracy surface (heatmap) per benchmark | Measurement | `03_training_adaptor/01_kr_grid` (step 5) | `grid.parquet` | main |
 | F08 | Accuracy vs FLOPs for the 15 cells, with the Pareto front | Measurement | `03_training_adaptor/01_kr_grid` (step 5) | `grid.parquet` | main |
 | F09 | Headroom: oracle per cost cap vs best fixed vs noise oracle | Measurement | `03_training_adaptor/01_kr_grid` (step 7) | grid + reruns | main |
-| F09b | Resolution: accuracy vs visual tokens for 512 / 768 / 1024 px, full and DivPrune at matched tokens | Measurement | `01_basic_load/03_thinking_off` (step 5) | `execution_results/mvp/nb04/resolution*` + S5 512 px rows | main |
+| F09b | Resolution: accuracy vs visual tokens for 512 / 768 / 1024 px, full and DivPrune at matched tokens | Measurement | `01_looping/03_thinking_off` (step 5) | `execution_results/mvp/nb04/resolution*` + S5 512 px rows | main |
 | F10 | **Iso-cost curves**: controller, heuristic, 4 baselines, oracle (accuracy vs mean FLOPs), headline cost marked | Results (headline) | S14 analysis notebook | `policy_eval.parquet` | main |
 | F11 | Base vs LoRA: surface difference (LoRA − base) and controller curve on each | Post-training | S10/S14 notebooks | base + lora grids | main |
 | F12 | Policy behaviour: exit-pass and look-rate histograms per benchmark and GQA question type | Analysis | S12/S14 notebook | `policy_eval.parquet` | main |

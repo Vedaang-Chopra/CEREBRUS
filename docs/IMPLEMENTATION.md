@@ -20,7 +20,7 @@ Read first: `docs/simple.md` (project in simple words), `docs/STATUS.md` (state,
 - **New controller design:** actions stop / loop / look, with a root action that keeps k = 100% (no discarded low-k pass). Input = layer-17 last-token hidden state (`h_last`, AUROC 0.76–0.82 for "correct now") plus attention / grounding features. Training is weighted to loop-sensitive tasks. A wide task mix, not only GQA/TextVQA.
 - **New baseline:** best fixed R per task (added to the list in §8).
 - **Graders:** rule verifier per dataset; LLM judge failed validation (94.9% < 95%), so judge-graded data stays out of training.
-- **Notebooks:** `notebooks/01_basic_load`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder` (index: `notebooks/README.md`).
+- **Notebooks:** `notebooks/01_looping`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder` (index: `notebooks/README.md`).
 
 ---
 
@@ -80,7 +80,7 @@ flowchart LR
 
 ---
 
-## 2. Facts already established (from notebooks `01_basic_load/01_load_model` and `02_pruning_effects/01_pruning_methods`)
+## 2. Facts already established (from notebooks `01_looping/01_load_model` and `02_pruning_effects/01_pruning_methods`)
 
 (Historical, Nov 24. Thinking is now off, positions are fixed and the pins are done: S0–S3b. See the current-state block above.)
 
@@ -169,7 +169,7 @@ class Schedule:
   configs/  base.yaml  prereg.yaml  prompts.yaml  splits/  runs/*.yaml  train/*.yaml  qafe/...
   scripts/  thin CLIs calling adaloop.api / qafe.api only
   tests/    adaloop/  qafe/
-  notebooks/  01_basic_load/  02_pruning_effects/  03_training_adaptor/  04_post_training_encoder/  (NN_<stage>/NN_<feature>.ipynb, inspection only; index in notebooks/README.md)
+  notebooks/  01_looping/  02_pruning_effects/  03_training_adaptor/  04_post_training_encoder/  (NN_<stage>/NN_<feature>.ipynb, inspection only; index in notebooks/README.md)
   execution_results/  (git-ignored) runs/, trees/, features/, ckpt/, teacher/, figures/
   paper/      main.tex, figures/, tables/
 ```

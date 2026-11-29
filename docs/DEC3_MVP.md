@@ -54,7 +54,7 @@ changed_from_oct1_proposal: "<VEDAANG: one sentence on what changed and why>"
 
 ---
 
-## 2. Facts the agent must respect (from notebooks `01_basic_load/01_load_model` and `02_pruning_effects/01_pruning_methods`)
+## 2. Facts the agent must respect (from notebooks `01_looping/01_load_model` and `02_pruning_effects/01_pruning_methods`)
 
 | Fact | Action |
 |---|---|

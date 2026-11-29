@@ -102,7 +102,7 @@ best fixed setting, and the best R per task.
   `.env*`, secrets or keys.
 - **Secrets:** never print `HF_TOKEN` or any key.
 - **Test split:** stays sealed until `configs/prereg.yaml` exists and the controller is frozen.
-- **Vedaang's own files:** leave his uncommitted notebook edits alone (`notebooks/01_basic_load/*`,
+- **Vedaang's own files:** leave his uncommitted notebook edits alone (`notebooks/01_looping/*`,
   `02_pruning_effects/01_pruning_methods.ipynb`, `03_training_adaptor/02_loop_inspection.ipynb`), and also
   `docs/notes/inference_server_setup_generic.md`.
 - **Code:** GPU work = a script that saves to `execution_results/`; notebooks only read saved data.

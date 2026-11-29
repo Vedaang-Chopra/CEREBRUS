@@ -1,6 +1,6 @@
-"""S3b batch run for notebooks/01_basic_load/04_positions_and_loops: pass state of a long run against R = p runs.
+"""S3b batch run for notebooks/01_looping/04_positions_and_loops: pass state of a long run against R = p runs.
 
-Run on the GPU host from the repo root: python notebooks/01_basic_load/execution/04_pass_state.py
+Run on the GPU host from the repo root: python notebooks/01_looping/execution/04_pass_state.py
 Runs one item and checks it first, then all items. Writes <out_dir>/nb05/pass_state_n<n>_<hash>_<git>.jsonl.
 """
 import argparse

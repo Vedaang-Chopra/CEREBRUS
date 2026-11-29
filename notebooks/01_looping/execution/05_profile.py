@@ -1,6 +1,6 @@
-"""S5b part 4 profiling for notebooks/01_basic_load/05_full_baseline: stage times, token scan, torch.profiler trace.
+"""S5b part 4 profiling for notebooks/01_looping/05_full_baseline: stage times, token scan, torch.profiler trace.
 
-Run on the GPU host from the repo root: python notebooks/01_basic_load/execution/05_profile.py
+Run on the GPU host from the repo root: python notebooks/01_looping/execution/05_profile.py
 Profiles one item and checks it first, then all items (about 1.5-2 h on one model copy; the item part is resumable).
 Writes under <out_dir of full_baseline.yaml>/profile/.
 """

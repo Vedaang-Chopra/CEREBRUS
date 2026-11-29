@@ -6,9 +6,9 @@ A main notebook holds the hypothesis and the analysis of saved results. Code tha
 
 | Main notebook | Run first (GPU host unless marked CPU), from the repo root | Saves under `execution_results/` |
 |---|---|---|
-| `01_basic_load/02_data_and_scoring` | `01_basic_load/execution/02_data_eval.py` | `mvp/nb03/` (rows, `preview/`, `checks.json`) |
-| `01_basic_load/04_positions_and_loops` | `01_basic_load/execution/04_positions_one_sample.ipynb`, `04_pass_state.py` | `mvp/nb05/` |
-| `01_basic_load/05_full_baseline` | `01_basic_load/execution/05_baseline_sample.py`, then `scripts/mvp.py full --shard i/n`, `05_cost_timing.py`, `05_profile.py` | `full_baseline/` |
+| `01_looping/02_data_and_scoring` | `01_looping/execution/02_data_eval.py` | `mvp/nb03/` (rows, `preview/`, `checks.json`) |
+| `01_looping/04_positions_and_loops` | `01_looping/execution/04_positions_one_sample.ipynb`, `04_pass_state.py` | `mvp/nb05/` |
+| `01_looping/05_full_baseline` | `01_looping/execution/05_baseline_sample.py`, then `scripts/mvp.py full --shard i/n`, `05_cost_timing.py`, `05_profile.py` | `full_baseline/` |
 | `03_training_adaptor/01_kr_grid` | `03_training_adaptor/execution/01_grid_one_sample.ipynb`; `scripts/mvp.py grid --limit 20`, `grid`, `grid-check`, `multiturn --limit 2`, `multiturn` | `mvp/grid_b8[_padded]/`, `grid_sample_*`, `multiturn_*`, `nb08/` |
 | `03_training_adaptor/02_loop_inspection`, `03_loop_signals` | `scripts/loop_capture.py` (and the grid) | `mvp/loop_inspect/` |
 | `03_training_adaptor/04_controller` | `03_training_adaptor/execution/04_controller_run.py` (CPU) | `mvp/controller/` |
@@ -21,13 +21,13 @@ Two things differ from running everything in one notebook:
 - **Copies against shards.** The notebooks ran several model copies in threads in one process. `scripts/mvp.py` runs one copy per process, one process per `--shard i/n` (GPU group). Items, batches and file formats are the same. The execution files keep the threaded copies where the notebook had them (the one-sample files for the grid load one copy).
 - **Sample first.** `mvp.py full`, `grid` and `teacher` do not repeat the sample checks and do not stop on them. Run the sample first (`05_baseline_sample.py`, `grid --limit 20` plus Step-6 of `01_kr_grid`, `02_teacher_sample.py`) and look at the result before the full run.
 
-Not yet split (they still load the model themselves): `01_basic_load/01_load_model`, `03_thinking_off`, `02_pruning_effects/01_pruning_methods`, `02_compression_pareto`.
+Not yet split (they still load the model themselves): `01_looping/01_load_model`, `03_thinking_off`, `02_pruning_effects/01_pruning_methods`, `02_compression_pareto`.
 
 ## The notebooks
 
 Stages are from `docs/DEC3_MVP.md`. Notebooks live in four stage folders, `NN_<stage>/NN_<feature>.ipynb`; names below are relative to the section's folder. Notebooks and execution files import only `adaloop.api`, with one exception: the GPU choice from `utils.gpus`, called before `adaloop.api` is imported because it must precede CUDA init (`select_for_notebook`, `select_gpu_group`, and `full_gpu_overrides` in `02_pruning_effects/02`). The copy count and sample size are `n_copies` and `sample_items` in `configs/mvp.yaml`. The `api` columns below list what a main notebook and its execution files call together.
 
-## `01_basic_load/` : Basic load
+## `01_looping/` : Basic load
 
 | Notebook | DEC3 stage | `api` functions used |
 |---|---|---|

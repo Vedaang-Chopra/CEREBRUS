@@ -21,14 +21,14 @@ Contents: 1 how to build a notebook · 2 layout and layers · 3 package areas ·
    the notebook. Never import `adaloop.core...` or `adaloop.orchestration...` directly.
 2. **Find a model notebook.** Section 4 lists every notebook with its steps and `api` calls. Copy the closest one's
    structure. Style reference: `notebooks/03_training_adaptor/05_stop_gate.ipynb` (CPU) and
-   `notebooks/01_basic_load/execution/04_positions_one_sample.ipynb` (GPU one-sample).
+   `notebooks/01_looping/execution/04_positions_one_sample.ipynb` (GPU one-sample).
 3. **Split run from analysis.** Model or dataset-building work goes to `notebooks/NN_<stage>/execution/` (batch runs
    `NN_<feature>_<what>.py`, model try-outs `NN_<feature>_one_sample.ipynb`) or an existing `scripts/` command, and
    saves to `execution_results/`. The main notebook only reads the saved data: no GPU, no model, no dataset load;
    `api.require_saved(path, made_by)` stops it where data is missing, `api.save_preview` / `load_preview` carry items.
 4. **Settings come from `configs/*.yaml`.** Show the key ones near the top as UPPER_CASE names read from `cfg`; do not
    hard-code values in cells.
-5. **Place it** in `notebooks/NN_<stage>/NN_<feature>.ipynb` (stage folders: `01_basic_load`, `02_pruning_effects`,
+5. **Place it** in `notebooks/NN_<stage>/NN_<feature>.ipynb` (stage folders: `01_looping`, `02_pruning_effects`,
    `03_training_adaptor`, `04_post_training_encoder`) and add a row to `notebooks/README.md` and section 4 here.
 
 ### Header cells (copy these)
@@ -161,7 +161,7 @@ notebook loads the model. The purpose of each, in one line, is in
 
 | Folder | Notebook | What it is for | Runs on |
 |---|---|---|---|
-| `01_basic_load` | `01_load_model` | S0: load the model, loops change the output | GPU |
+| `01_looping` | `01_load_model` | S0: load the model, loops change the output | GPU |
 | | `02_data_and_scoring` | S1: GQA/TextVQA splits, items, answer extraction, scoring, evaluation runner, audit | CPU (run: `execution/02_*`) |
 | | `03_thinking_off` | S2: answer prefill vs thinking budget; resolution check (`RUN_RESOLUTION`) | GPU |
 | | `04_positions_and_loops` | S3/S3b: positions after pruning, loop control, pass states | CPU (runs: `execution/04_*`) |
@@ -181,31 +181,31 @@ notebook loads the model. The purpose of each, in one line, is in
 
 ### Per notebook: steps, flags, `api` calls
 
-#### `notebooks/01_basic_load/01_load_model.ipynb`
+#### `notebooks/01_looping/01_load_model.ipynb`
 - Runs on: **GPU host** (loads the model) · 30 cells
 - Steps: Step-1: - Setup Model · Step-3: - Variable number of Loops · Compare Output Distibutions
 - `api` used: `count_layer_calls`, `expected_layer_calls`, `generate`, `load_config`, `load_image`, `load_model`, `prepare_inputs`, `set_loops`
 
-#### `notebooks/01_basic_load/02_data_and_scoring.ipynb`
+#### `notebooks/01_looping/02_data_and_scoring.ipynb`
 - Runs on: CPU (reads saved data, no model) · 41 cells
 - Steps: Step-1:- GQA splits · Step-2:- GQA items · Step-3:- Answer extraction and scoring · Step-4:- TextVQA: splits, items, VQA accuracy · Step-5:- Evaluation runner (R=3, full tokens): the saved rows · Step-6:- Audit of wrong predictions
 - `api` used: `config_hash`, `extract_answer`, `git_hash`, `is_gpu_host`, `load_manifest`, `load_preview`, `read_results`, `require_saved`, `score_gqa`, `score_gqa_lmms`, `score_textvqa`, `setup_notebook`, `wrong_predictions`
 - `execution/02_data_eval.py` (GPU host) uses: `build_gqa_splits`, `build_textvqa_splits`, `config_hash`, `git_hash`, `load_gqa`, `load_manifest`, `load_model`, `load_textvqa`, `read_results`, `run_evaluation`, `save_preview`, `setup_notebook`
 
-#### `notebooks/01_basic_load/03_thinking_off.ipynb`
+#### `notebooks/01_looping/03_thinking_off.ipynb`
 - Runs on: **GPU host** (loads the model) · 61 cells
 - Flags: `RUN_RESOLUTION = False`, `RUN_VARIANTS = False`
 - Steps: Step-1:- Load the model · Step-2:- The prompt the model sees · Step-3:- One item per benchmark under both variants · Step-4:- P against T (done-when) · Step-5:- Resolution check: a sharper image plus DivPrune against 512 px · Step-6:- Decision to log · Step-7:- Figure F02
 - `api` used: `GenerationResult`, `compare_copies`, `config_hash`, `evaluate_item`, `extract_answer`, `git_hash`, `item_inputs`, `load_gqa`, `load_models`, `load_textvqa`, `n_keep_for`, `plot_resolution`, `plot_thinking_off`, `read_answer`, `read_results`, `resolution_cells`, `resolution_gain`, `resolution_memory`, `resolution_table`, `resolution_token_counts`, `run_evaluation`, `run_resolution`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`
 
-#### `notebooks/01_basic_load/04_positions_and_loops.ipynb`
+#### `notebooks/01_looping/04_positions_and_loops.ipynb`
 - Runs on: CPU (reads saved data, no model) · 26 cells
 - Steps: Steps 1-7:- One item: what the model checks found · Step-8:- Pass state on a batch · Step-9:- Decisions to log · Step-10:- Figure F03
 - `api` used: `config_hash`, `git_hash`, `is_gpu_host`, `latest_saved`, `plot_pass_state`, `require_saved`, `save_figure`, `set_paper_style`, `setup_notebook`
 - `execution/04_pass_state.py` (GPU host) uses: `check_pass_state`, `config_hash`, `git_hash`, `load_gqa`, `load_model`, `setup_notebook`
 - `execution/04_positions_one_sample.ipynb` (GPU host) uses: `config_hash`, `count_layer_calls`, `expected_layer_calls`, `extract_visual_tokens`, `generate`, `git_hash`, `is_gpu_host`, `item_inputs`, `last_logits`, `load_gqa`, `load_models`, `prune_inputs`, `question_embeddings`, `record_pass_states`, `resize_long_side`, `set_loops`, `setup_notebook`, `text_mean_selector`
 
-#### `notebooks/01_basic_load/05_full_baseline.ipynb`
+#### `notebooks/01_looping/05_full_baseline.ipynb`
 - Runs on: CPU (reads saved data, no model) · 65 cells
 - Steps: Step-1:- Sample run at every R, and the batch check · Step-2:- Full run, one terminal per GPU group · Step-3:- Summary per benchmark x split x R · Step-4:- Cost model (stage S6) · Step-5:- Figure F04 · Step-6:- Figure F05 · Step-7:- Profiling: where the time goes
 - `api` used: `REF_R`, `config_hash`, `cost_params_from_config`, `cost_ref`, `flops_prefill`, `flops_total`, `flops_vit`, `full_run_config`, `git_hash`, `is_gpu_host`, `latest_saved`, `load_config`, `plot_accuracy_vs_r`, `plot_cost_model`, `plot_token_scan`, `profile_cells`, `profile_table`, `read_results`, `require_saved`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`, `summarize_full`, `token_scan_table`
