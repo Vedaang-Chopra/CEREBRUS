@@ -7,7 +7,7 @@ Path: `docs/IMPLEMENTATION.md`. Background and detail: `docs/README.md` (index o
 
 ## Current state (Nov 27, 2026)
 
-Read first: `docs/simple.md` (project in simple words), `docs/STATUS.md` (state, compute, open decisions), `docs/notes/controller_roadmap.md` (controller plan). Decisions: `docs/decisions.md`.
+Read first: `docs/00_vision/simple.md` (project in simple words), `docs/STATUS.md` (state, compute, open decisions), `docs/03_training_adaptor/controller_roadmap.md` (controller plan). Decisions: `docs/decisions.md`.
 
 - **Dec 3 scope:** S0–S7 + S11–S14 on the frozen model. Post-training (PT-1/2/3 = S8–S10) comes after Dec 3 (this file's Phases 6–8).
 - **Done:** S0–S6; S7 main grid (1,280 items × 15 cells); DivPrune frozen as the selector.
@@ -165,7 +165,7 @@ class Schedule:
       safety/ gui_injection.py  typographic.py
     data/                      # L4: loaders per benchmark → Item; evidence.py; splits.py
     orchestration/             # L3: grid.py  tree.py  feasibility.py  train_pt1.py  train_pt3.py  final_eval.py  ablations.py
-  qafe/                        # encoder package — layout in docs/03_encoder/qafe_build_spec.md §1 (same layering)
+  qafe/                        # encoder package — layout in docs/04_post_training_encoder/qafe_build_spec.md §1 (same layering)
   configs/  base.yaml  prereg.yaml  prompts.yaml  splits/  runs/*.yaml  train/*.yaml  qafe/...
   scripts/  thin CLIs calling adaloop.api / qafe.api only
   tests/    adaloop/  qafe/
@@ -199,7 +199,7 @@ look_pass, look_type, exit_pass, correct, flops_total
 {"pass": [R_max], "h_last": [R_max, d], "delta_norm": [R_max], "entropy": [R_max], "kl_prev": [R_max],
  "vis_attn_mass": [R_max], "attn_mass_hidden_nbrs": [R_max], "branch": str}
 ```
-QAFE rows: `qafe_runs.parquet` per `docs/03_encoder/qafe_build_spec.md` §2.3.
+QAFE rows: `qafe_runs.parquet` per `docs/04_post_training_encoder/qafe_build_spec.md` §2.3.
 `tests/adaloop/test_schemas.py` validates every writer.
 
 ---
@@ -264,7 +264,7 @@ flowchart TD
   - Variant B (fallback): cap thinking at `T_MAX` and log `n_think_tokens` as a cost axis.
   - *Done when:* 20 GQA items → ≥ 95% parseable short answers (G0). Decision in `decisions.md`.
 - [ ] **1.2 Original positions (A+V).**
-  - Read `Inkling2LoopTextModel.forward` and the attention forward (`inspect.getsource`): how are `relative_distance` and `conv_mask` built from `position_ids` / `attention_mask`? Write it up in `docs/notes/modeling_code.md`.
+  - Read `Inkling2LoopTextModel.forward` and the attention forward (`inspect.getsource`): how are `relative_distance` and `conv_mask` built from `position_ids` / `attention_mask`? Write it up in `docs/01_looping/modeling_code.md`.
   - `core/tokens/compact.py`: real pruning that keeps original position ids (pass `position_ids` if the model accepts them).
   - **CORE (Vedaang):** `compact_inputs(inputs, vision_out, keep_idx) -> dict` with original positions.
   - *Done when:* at k = 50% on 50 dev items, packed vs positioned answers are compared and the decision is logged. Positioned is the default unless it is clearly broken.
@@ -274,7 +274,7 @@ flowchart TD
   - Note: attention weights need eager attention + `output_attentions`; check nb02 cell 46. If unavailable, compute attention in a pre-hook from q/k.
   - *Done when:* R=5 run returns 5 states; R=3 returns 3.
 - [ ] **1.5 Early readout (V).**
-  - From `docs/notes/modeling_code.md`: what goes into the coda (the `final_input` mix of passes?).
+  - From `docs/01_looping/modeling_code.md`: what goes into the coda (the `final_input` mix of passes?).
   - **CORE (Vedaang):** `readout(states, r) -> logits_last` that applies `final_input` + coda + norm + lm_head to the pass-r state, reusing kwargs captured by a pre-hook on layer 18.
   - *Done when:* `readout(states, R)` equals the model's own logits at R (atol 1e-3).
 - [ ] **1.6 Mask emulation (V) + tests (A).**
@@ -330,13 +330,13 @@ flowchart TD
 
 ### Phase 5 — Frozen-model controller and baselines
 
-- (Superseded Nov 27 for Phase 5: v1 of 5.1–5.4 ran on GQA/TextVQA and did not beat best_fixed. The controller is redone per `docs/notes/controller_roadmap.md`; the text below is the original plan.)
+- (Superseded Nov 27 for Phase 5: v1 of 5.1–5.4 ran on GQA/TextVQA and did not beat best_fixed. The controller is redone per `docs/03_training_adaptor/controller_roadmap.md`; the text below is the original plan.)
 - [ ] **5.1 Action tree (A).** `core/controller/tree.py` enumerates leaves (≤ 1 look; look types from G1 + 2.4). Each leaf = one `Schedule` → `run_scheduled`. With G1b passing, one run per branch gives all exit leaves. Output `trajectories.parquet` + features.
   - **Outcome-variance statistic** (decides PT-3): per benchmark, the fraction of items whose leaves are neither all-correct nor all-wrong, and the mean reward variance across leaves at λ ∈ `<LAMBDAS>`. Low fraction → most GRPO groups have zero advantage → PT-3 uses the full-information objective, with GRPO as an ablation.
 - [ ] **5.2 Heuristic (A).** (Nov 27: "stop when the answer repeats" matches R = 3 accuracy with 22% fewer passes.) Exit if `kl_prev < ε`; look if entropy > η and visual attention > ζ; tune on dev.
 - [ ] **5.3 Learned controller (A+V).**
   - Supervised: cheapest-correct action.
-  - **Full-information expected reward** (exact, no sampling): **CORE (Vedaang)** — the loss in `docs/02_loop/adaloop_build_spec.md` §5.3.
+  - **Full-information expected reward** (exact, no sampling): **CORE (Vedaang)** — the loss in `docs/adaloop_build_spec.md` §5.3.
   - MLP `[F] → 512 → 512 → 3`, masked softmax; λ sweep; 3 seeds.
 - [ ] **5.4 Baselines (A).** Fixed best cell per cost · upfront 15-way MLP · tokens-only (3-way k classifier at R=3) · early-exit-only · LoopZip-lite (selection from pass 1–2 instruction attention, no value correction, labelled) · heuristic · oracle. All tuned on dev with the same budget as ours.
 - [ ] **5.5 Dev results (A).** Iso-cost curves; action histograms. Writes the frozen part of the main table (dev only).
@@ -352,7 +352,7 @@ flowchart TD
 
 ### Phase 7 — PT-2: question-aware encoder (QAFE)
 
-Follow `docs/03_encoder/qafe_build_spec.md` steps; listed here as checkpoints.
+Follow `docs/04_post_training_encoder/qafe_build_spec.md` steps; listed here as checkpoints.
 
 - [ ] **7.1 Decision tests (A).** D1 foveation oracle · D2 merge vs drop (tolerance) · D4 relevance probe (which ViT layer). D3 was run in 4.6.
 - [ ] **7.2 Gate Q1** → `decisions.md`.
@@ -390,8 +390,8 @@ Follow `docs/03_encoder/qafe_build_spec.md` steps; listed here as checkpoints.
 
 ### Phase 11 — Writing (continuous)
 
-- [ ] **11.1 Now:** Proposal v3 (2 pages) from `docs/01_research/vision_and_findings.md` + this file → `paper/proposal_v3.md`.
-- [ ] **11.2 Now:** related work from `docs/01_research/reading_brief.md`; weekly arXiv check ("varloop", "looped VLM", "recurrent depth vision").
+- [ ] **11.1 Now:** Proposal v3 (2 pages) from `docs/00_vision/vision_and_findings.md` + this file → `paper/proposal_v3.md`.
+- [ ] **11.2 Now:** related work from `docs/00_vision/reading_brief.md`; weekly arXiv check ("varloop", "looped VLM", "recurrent depth vision").
 - [ ] **11.3 After G2:** measurement section (Phase 4).
 - [ ] **11.4 After P1 / Q3 / P3:** one method + results section each.
 - [ ] **11.5 Last:** intro, abstract, limitations (one checkpoint; emulated vs measured cost; short-answer mode).
@@ -472,7 +472,7 @@ Follow `docs/03_encoder/qafe_build_spec.md` steps; listed here as checkpoints.
 
 ## 11. Agent prompt (paste into the coding agent)
 
-> You are the implementation agent for AdaLoop-VLM in this repo. Read, in order: `docs/IMPLEMENTATION.md` (master reference; it wins on conflicts), `AGENTS.md`, `docs/ai_context/CODEBASE_MAP.md`, and, only when a step points to them, `docs/02_loop/adaloop_build_spec.md` and `docs/03_encoder/qafe_build_spec.md`.
+> You are the implementation agent for AdaLoop-VLM in this repo. Read, in order: `docs/IMPLEMENTATION.md` (master reference; it wins on conflicts), `AGENTS.md`, `docs/ai_context/CODEBASE_MAP.md`, and, only when a step points to them, `docs/adaloop_build_spec.md` and `docs/04_post_training_encoder/qafe_build_spec.md`.
 >
 > Rules:
 > 1. Work on exactly one step of §6 at a time, in order. Tell me which step you are on and check its **Depends on** and **Done when**.

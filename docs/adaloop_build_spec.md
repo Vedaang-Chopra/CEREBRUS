@@ -1,7 +1,7 @@
 # AdaLoop-VLM — Low-Level Execution Spec
 
 v1 · Nov 24, 2026 · owner: Vedaang (training) + inference team
-Companion docs: `docs/01_research/vision_and_findings.md` (why), `docs/02_loop/adaloop_execution_plan.md` (phases A–C, step IDs), `docs/02_loop/sprint_plan_nov30.md` (who/when).
+Companion docs: `docs/00_vision/vision_and_findings.md` (why), `archive/2026-11/docs/02_loop/adaloop_execution_plan.md` (phases A–C, step IDs), `archive/2026-11/docs/02_loop/sprint_plan_nov30.md` (who/when).
 This doc is the **how**: models, evaluations, agentic tests, training recipes, reward, controller and gates, and the code architecture.
 
 Placeholders: `<REPO>`, `<MODEL_DIR>`, `<DATA_DIR>`, `<RESULTS_DIR>`, `<CKPT_DIR>`. Thresholds in `<ANGLE_BRACKETS>` are pre-registered in `configs/prereg.yaml` **before** any test-split run.
@@ -154,7 +154,7 @@ r(x, path) = 1[correct(x, path)]                      # benchmark scorer
 
 ### 5.0 Controller redesign (Nov 27, 2026; supersedes §5.1–5.3 for the frozen-model controller)
 
-v1 (this section's original design, trained on GQA + TextVQA) did not beat best_fixed: 57.3 vs 58.5 at 0.5 x cost. The redesign follows `docs/notes/controller_roadmap.md`; read that file for the phases and status.
+v1 (this section's original design, trained on GQA + TextVQA) did not beat best_fixed: 57.3 vs 58.5 at 0.5 x cost. The redesign follows `docs/03_training_adaptor/controller_roadmap.md`; read that file for the phases and status.
 
 - **Order (one problem at a time):** tasks + verifiers (Phase 1) -> loops at full tokens (2) -> DivPrune k x R grid (3) -> inspection inside the loop (4, 4b grounding, 4c key patches) -> **loop gate at k = 100% first** (5, the Ouro half) -> ask for more image vs loop (6, the AdaptVision half).
 - **Root action keeps k = 100%.** The v1 tree had no "start at full tokens": it cost a discarded low-k pass plus LOOK (0.86 vs 0.58). The new tree lets the first action be "stay at k = 100%".
@@ -302,7 +302,7 @@ def run_episode(runner, policy, image, prompt, k0, R_max, n_look_max):
 |---|---|---|
 | Loop count control | load-time override ignored | per-layer call counter (test_loop_control) |
 | Position handling after pruning | relative-position bias + short causal convs; contiguous packing changes neighbours | keep original positions; compare packed vs positioned at k=50% on dev |
-| Per-pass gated message / KV layout | determines whether a pass can be run standalone and what decode attends to | read `inkling2_loop` modeling code; document in `docs/notes/modeling_code.md` |
+| Per-pass gated message / KV layout | determines whether a pass can be run standalone and what decode attends to | read `inkling2_loop` modeling code; document in `docs/01_looping/modeling_code.md` |
 | Inserting tokens mid-loop | new tokens lack pass-1..r history; decode KV from earlier passes lacks them | A3 test 3 (insert vs restart); decode KV rebuilt from final pass if needed |
 | Early readout ≠ fixed R | the loop may depend on total R | A3 test 1 |
 | Thinking | dominates cost; changes with k, R | A2 decision |
@@ -315,7 +315,7 @@ def run_episode(runner, policy, image, prompt, k0, R_max, n_look_max):
 
 ### 6.5 Data contracts
 
-`runs.parquet`, `trajectories.parquet`, `features/<item>.pt` — schemas in `docs/02_loop/sprint_plan_nov30.md` §2 (authoritative). `tests/test_schemas.py` validates every writer.
+`runs.parquet`, `trajectories.parquet`, `features/<item>.pt` — schemas in `archive/2026-11/docs/02_loop/sprint_plan_nov30.md` §2 (authoritative). `tests/test_schemas.py` validates every writer.
 
 ### 6.6 Config example
 

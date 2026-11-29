@@ -108,7 +108,7 @@ notebooks/          13 main notebooks: dataset preparation plus 4 stage folders 
   NN_<stage>/execution/   runs that build the saved data (6 .py, 1 one-sample notebook)
 tests/              optional pytest for CPU logic
 execution_results/  all run outputs (git-ignored)
-docs/               IMPLEMENTATION.md (master), STATUS.md, decisions.md, notes/, ai_context/
+docs/               IMPLEMENTATION.md (master), STATUS.md, decisions.md, 00_vision/ through 04_post_training_encoder/, operations/, prompts/, ai_context/
 ```
 `qafe/` (question-aware encoder, PT-2) is planned in `docs/IMPLEMENTATION.md` but **not created**.
 
@@ -205,7 +205,7 @@ Run from the repo root on the GPU host unless marked CPU. Each script's header h
 | `scripts/loop_capture.py` | save per-pass tensors for loop inspection; `--grounding` for gold-box items | GPU |
 | `scripts/validation1.py` | validation track: H1 noise re-run, H4 key patches (`configs/validation1.yaml`) | GPU |
 | `scripts/gate_train.py` | t1 gate training data (`configs/gate_train.yaml`) | GPU |
-| `scripts/stage_b_capture.py` | Stage B capture: labels, features, internals, gold NLL of R = 1..5 → `execution_results/stage_b/` (`configs/stage_b.yaml`, `docs/notes/stage_b.md`) | GPU |
+| `scripts/stage_b_capture.py` | Stage B capture: labels, features, internals, gold NLL of R = 1..5 → `execution_results/stage_b/` (`configs/stage_b.yaml`, `docs/03_training_adaptor/stage_b.md`) | GPU |
 | `scripts/check_padding.py` | one left-padded batch of 8 vs batch 1 through the grid path | GPU |
 | `scripts/stop_gate.py` | stop/loop gate on saved grids → `execution_results/mvp/stop_gate/` | CPU |
 | `scripts/hypothesis_checks.py` | H2, H5, H6 on saved rows | CPU |
@@ -278,14 +278,14 @@ Test rows are sealed: `api.load_grid` refuses a table that holds test rows.
 | Topic | File |
 |---|---|
 | current state of every stage | `docs/STATUS.md` |
-| all controller results, papers, stop-signal plan | `docs/notes/gate_signal_review.md` |
-| controller plan, phases, status | `docs/notes/controller_roadmap.md` |
-| H2/H5/H6 | `docs/notes/hypothesis_checks.md` |
-| stop gate | `docs/notes/stop_gate.md` |
-| Stage B capture | `docs/notes/stage_b.md` |
-| grounding (H3) | `docs/notes/grounding.md` |
-| datasets and graders | `docs/notes/task_catalog.md`, `grader_spotcheck.md`, `evaluation.md` |
-| model internals (Inkling2Loop) | `docs/notes/modeling_code.md` |
+| all controller results, papers, stop-signal plan | `docs/03_training_adaptor/gate_signal_review.md` |
+| controller plan, phases, status | `docs/03_training_adaptor/controller_roadmap.md` |
+| H2/H5/H6 | `docs/03_training_adaptor/hypothesis_checks.md` |
+| stop gate | `docs/03_training_adaptor/stop_gate.md` |
+| Stage B capture | `docs/03_training_adaptor/stage_b.md` |
+| grounding (H3) | `docs/03_training_adaptor/grounding.md` |
+| datasets and graders | `docs/00_datasets/task_catalog.md`, `docs/00_datasets/grader_spotcheck.md`, `docs/00_datasets/evaluation.md` |
+| model internals (Inkling2Loop) | `docs/01_looping/modeling_code.md` |
 | decisions with reasons | `docs/decisions.md` |
 | what agents tried before | `docs/ai_context/AGENT_EXECUTION_LOG.md` (not created yet; history is in `docs/decisions.md` and git log) |
 

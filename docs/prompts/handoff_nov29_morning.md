@@ -11,7 +11,7 @@ Use the `clear-answers` skill for every reply.
 ## Read first (in order)
 1. `docs/STATUS.md` (branch `agent/restructure`) — vision, phases, work done, ALL set-B results, next decisions.
 2. `docs/session_state.md` — verified facts, live-run history, open issues.
-3. `docs/notes/adaptor_readiness.md` — what the adaptor is, data/training paths, ordered GPU steps.
+3. `docs/04_post_training_encoder/adaptor_readiness.md` — what the adaptor is, data/training paths, ordered GPU steps.
 4. `AGENTS.md` — project rules (one new exception: set-A quick tests may run the model live behind `RUN_LIVE`).
 
 ## Where things are

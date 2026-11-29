@@ -2,7 +2,7 @@
 
 > **Nov 27, 2026: this work starts after Dec 3.** Dec 3 scope is S0-S7 + S11-S14 on the frozen model (`docs/STATUS.md`). Body below is unchanged (Nov 24).
 
-v1 · Nov 24, 2026 · companion to `docs/03_encoder/qafe_spec.md` (the why and the phases)
+v1 · Nov 24, 2026 · companion to `docs/04_post_training_encoder/qafe_spec.md` (the why and the phases)
 Follow the steps **in order**. Each step lists: **Goal · Depends on · Do · Interface · Tests · Output · Feeds decision**. Do not start a step until its dependencies' tests pass.
 
 Placeholders: `<REPO>`, `<MODEL_DIR>`, `<DATA_DIR>`, `<RESULTS_DIR>`, `<CKPT_DIR>`, `<HOST>` ∈ {`varloop`, `qwen3vl`}. Thresholds in `<ANGLE_BRACKETS>` go in `configs/prereg.yaml` **before** any test-split run.
@@ -172,7 +172,7 @@ class HostAdapter(Protocol):
     def embed_text(self, ids: Tensor) -> Tensor: ...                                 # decoder input embeddings (frozen)
 ```
 
-**Host notes the agent must resolve in step S0.1 and record in `docs/notes/qafe_hosts.md`:**
+**Host notes the agent must resolve in step S0.1 and record in `docs/04_post_training_encoder/qafe_hosts.md`:**
 
 | Item | varloop | qwen3vl |
 |---|---|---|
@@ -212,7 +212,7 @@ def evidence_units(boxes, image_hw, Hu, Wu, patch_px, merge) -> Tensor: ...     
 - **Goal:** both hosts runnable through `HostAdapter`.
 - **Do:** implement `VarloopHost` (reuse `adaloop/load.py` handles; R fixed at 3) and `Qwen3VLHost`. Fill the §3 table.
 - **Tests:** `test_identity.py::host_passthrough` — `build_inputs` + `generate` with the unmodified token set equals the host's own `generate` (token-exact, 20 items per host).
-- **Output:** `qafe/hosts/*.py`, `docs/notes/qafe_hosts.md`.
+- **Output:** `qafe/hosts/*.py`, `docs/04_post_training_encoder/qafe_hosts.md`.
 
 **S0.2 Data + evidence + strata**
 - **Do:** loaders for V*, HR-Bench, TextVQA (OCR boxes), DocVQA, ChartQA, OCRBench, GQA (scene-graph boxes for objects named in the question), MMBench, MMStar, POPE, HallusionBench, MMMU, RefCOCO; training sources (Visual-CoT boxes, LLaVA-665K subset, TextVQA/DocVQA/ChartQA train, GQA train, RefCOCO train). Compute `evidence_area_ratio` and `stratum`. Freeze splits: dev 200, test 500 per benchmark.
@@ -535,4 +535,4 @@ Every sample is converted to **short-answer form**. Drop items whose image hash 
 ## Training signal from Phase 4c (added Nov 27, 2026)
 - Key-patch maps: the model's own attention over image patches (layer 17, also 10 and 14, sinks removed) on items it answers correctly, a self-teacher.
 - The cut test confirms them: keep only the top 25% of patches by the map and re-ask; right answer kept = key patches confirmed. Compare with DivPrune at the same k.
-- Use: target for question-aware token selection (which tokens go to the decoder). Source and risks: `docs/notes/controller_roadmap.md`, Phase 4c (proposed, not run).
+- Use: target for question-aware token selection (which tokens go to the decoder). Source and risks: `docs/03_training_adaptor/controller_roadmap.md`, Phase 4c (proposed, not run).

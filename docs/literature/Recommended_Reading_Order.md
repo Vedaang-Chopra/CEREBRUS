@@ -1,6 +1,6 @@
 # Recommended reading order
 
-> Nov 2026 review; known errors per `01_research/reading_brief.md` §4; current gap in `01_research/vision_and_findings.md`.
+> Nov 2026 review; known errors per `../00_vision/reading_brief.md` §4; current gap in `../00_vision/vision_and_findings.md`.
 
 **Hand-off rule after receiving the proposal:** give Claude `Project_Proposal_Reference.txt`, `Research_Strategy.md`, and `Research_Gap_Analysis.md` **first**. For the December 3 Version B work, attach the five Pass-1 P0 papers relevant to token×loop novelty **plus SparseVLM [050] and CRISP [052] from P1 when selecting the frozen text-guided pruner**; add the other P0 papers only when discussing their methods. The 15-paper P0 set covers the *full research arc*, including January Version C, and is **not** a request to preload 15 long PDFs into one context. The 12 P1 PDFs are optional implementation/baseline references; the CSV indexes all 77 files. Each P0 appears once below.
 

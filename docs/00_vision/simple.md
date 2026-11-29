@@ -32,7 +32,7 @@ Running example: a photo of a shop, question "What does the sign say?"
 | S16 Results notebook | Paper tables + figures from saved data | — | Later |
 | S17 Reproduction | Clean package to rerun the headline | — | Later |
 
-## How S11–S14 are done now (`notes/controller_roadmap.md`)
+## How S11–S14 are done now (`docs/03_training_adaptor/controller_roadmap.md`)
 v1 failed: it saw only easy questions and could not start at full image. One problem at a time:
 
 | Phase | What | Example | State |

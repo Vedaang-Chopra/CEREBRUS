@@ -1,4 +1,4 @@
-"""Forward hooks that read the loop state. Module path and loop structure: docs/notes/modeling_code.md."""
+"""Forward hooks that read the loop state. Module path and loop structure: docs/01_looping/modeling_code.md."""
 from collections.abc import Iterator
 from contextlib import contextmanager
 

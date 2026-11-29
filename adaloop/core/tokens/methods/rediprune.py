@@ -5,7 +5,7 @@
 #   - token embeddings are cast to float32 (our embeddings are bfloat16)
 #   - the attention mask must be boolean (as upstream passes it); the caller converts it
 # Not ported: environment variables (alpha, tau come from the config; keep_ratio from k), the video/frame loop.
-# Deviation (docs/notes/compression_baselines.md): upstream scores before the projector. Here the features are the
+# Deviation (docs/02_pruning/compression_baselines.md): upstream scores before the projector. Here the features are the
 # projected tokens (N, 2304): our pre-merger features are 1024-d and the 2304-d question embedding could only be
 # matched to them by pooling. With equal widths upstream's dimension-matching branch does not run.
 import torch

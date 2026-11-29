@@ -12,7 +12,7 @@ One entry per gate or design decision. Newest at the bottom. Format:
 ---
 
 ## 2026-11-24 · Planning · Docs reorganized; IMPLEMENTATION.md is the master reference
-- Decision: one master doc (`docs/IMPLEMENTATION.md`); older plans kept as background in `02_loop/` and `03_encoder/`.
+- Decision: one master doc (`docs/IMPLEMENTATION.md`); older plans kept as background in phase folders and `archive/2026-11/docs/`.
 - Decision: post-training (PT-1 LoRA-insert, PT-2 QAFE, PT-3 joint RL) is part of the paper's method; the frozen-model controller is the first system and a baseline.
 - Decision: all mid-loop operations are implemented as schedules via mask emulation on HF modules (no reimplementation of Inkling2Loop); measured latency comes from compacted runs.
 - Decision: TRL is not used for the per-pass controller RL (actions are not tokens); custom GRPO loop. TRL only for the optional answer-level GRPO.
@@ -34,7 +34,7 @@ One entry per gate or design decision. Newest at the bottom. Format:
 - Decision: the test split stays sealed until the LoRA, selector, controller, λ and thresholds are frozen. S7 and S10 grids run on ctrl_train + dev only; test rows are added once, after that freeze, before S12–S14 report on test. Reason: DEC3 S7/S10 ran on test, which conflicts with §9 rule 2 and would let test results steer choices. `configs/full_baseline.yaml` already uses `run_splits: [dev, ctrl_train]` and `full_run` refuses test.
 
 ## Nov 25, 2026 — S4/S5 revised: compression baselines from official code
-- Decision: S4 integrates official code of CDPruner, ReDiPrune, TRIM, ToMe (+ DivPrune) instead of crisp_lite; S5 compares them at R = 3, k ∈ {25, 50, 100}% on dev with accuracy, FLOPs, latency, compression time and token count. Details, commits, licenses, glue and blockers: `docs/notes/compression_baselines.md`.
+- Decision: S4 integrates official code of CDPruner, ReDiPrune, TRIM, ToMe (+ DivPrune) instead of crisp_lite; S5 compares them at R = 3, k ∈ {25, 50, 100}% on dev with accuracy, FLOPs, latency, compression time and token count. Details, commits, licenses, glue and blockers: `docs/02_pruning/compression_baselines.md`.
 - Blockers: faithful TRIM and CDPruner relevance need a CLIP text tower our model lacks → `TRIM-style`, `CDPruner-style`. ToMe merges 2×2 units (the merger needs 2×2 groups). CRISP and HQAP have no official code → excluded.
 
 ## Nov 25, 2026 · S2 · answer path: no thinking for the POC (git 1e456ae, nb04)
@@ -43,7 +43,7 @@ One entry per gate or design decision. Newest at the bottom. Format:
 - Open for the final runs: think budget size; LoRA is trained without thinking, so base vs LoRA under thinking must be compared in the same format; thinking costs ~50x time per item. res_px stays 512 (768/1024 not compared).
 
 ## Nov 25, 2026 · S3 · token positions after pruning (git 3600fa8, nb05)
-- Decision: pruning stays packed. Inkling2Loop builds token distances, masks and convolutions from the token index, so original positions are not supported (`docs/notes/modeling_code.md`). On real weights: k=100% packed pruning is bit-exact; original position_ids change nothing at k=50%.
+- Decision: pruning stays packed. Inkling2Loop builds token distances, masks and convolutions from the token index, so original positions are not supported (`docs/01_looping/modeling_code.md`). On real weights: k=100% packed pruning is bit-exact; original position_ids change nothing at k=50%.
 
 ## Nov 25, 2026 · S3b · loop control and pass state (git 3600fa8, nb05)
 - Layer calls = 6 + 12R + 6 for R=1..5; logits differ between R=1 and R=3.
@@ -61,7 +61,7 @@ One entry per gate or design decision. Newest at the bottom. Format:
 - Cost: measured R5/R1 prefill time ratio 3.41 vs analytic 3.05 (within ±25%): the FLOPs model holds. Throughput at R=3: batch 1 1.08 s/item, batch 8 0.37 s/item per copy (2x A40).
 
 ## Nov 25, 2026 · S8 · multi-depth teacher cache approved
-- Decision (Vedaang): S8 caches the frozen full-token teacher at R = 1..5 for all 8,549 lora_train items (42,745 records), schema and checks in DEC3 S8 and `docs/04_prompts/s8_build.md`. GPUs 0–7 may be used for the S8 cache run (exception to the 0–3 rule, S8 only). Estimate from nb06 throughput (0.37 s/item at R=3, batch 8): ~2 h on 2 copies, ~1 h on 4.
+- Decision (Vedaang): S8 caches the frozen full-token teacher at R = 1..5 for all 8,549 lora_train items (42,745 records), schema and checks in DEC3 S8 and `archive/2026-11/docs/04_prompts/s8_build.md`. GPUs 0–7 may be used for the S8 cache run (exception to the 0–3 rule, S8 only). Estimate from nb06 throughput (0.37 s/item at R=3, batch 8): ~2 h on 2 copies, ~1 h on 4.
 - S9 (not started until S8 is validated and Vedaang approves): A = depth-matched (teacher R = student R), B = fixed R=3 teacher; 10% full-token samples depth-matched in both; forward KL top-32 + tail bucket; identical training settings. S10 compares base, A, B on the 15-cell grid.
 
 ## Nov 25, 2026 · S5 · batching off for compressed runs
@@ -139,7 +139,7 @@ One entry per gate or design decision. Newest at the bottom. Format:
 ## Nov 26, 2026 · Scope for Dec 3: controller first, post-training after
 - Decision (Vedaang): the Dec 3 paper = S0–S7 + S11–S14 (controller on the frozen model, baselines, headline). S8–S10 (post-training) is the next step after S11–S14, added to the paper if time allows, otherwise future work.
 - Reason: S11–S14 needs only the S7 grid (features saved per item) and little GPU; S8–S10 needs a new data/teacher/training stack on a 26.4B MoE model (whole-model fine-tuning does not fit on Inara) plus 3 more grids.
-- Post-training prep continues on CPU only: FineVision data build (`docs/notes/post_training_data.md`), open design questions (`docs/notes/post_training_open_questions.md`) sent for external review.
+- Post-training prep continues on CPU only: FineVision data build (`docs/04_post_training_encoder/post_training_data.md`), open design questions (`docs/04_post_training_encoder/post_training_open_questions.md`) sent for external review.
 
 ## Nov 27, 2026 · PACE runs: noise re-run reshuffles batches; 256 noise items
 - Finding: at fixed batch composition the H200 kernels are run-to-run deterministic (smoke: 15/15 answers, token ids and all 45 saved feature tensors bit-identical). A re-run with the same batches gives 0 flips, so noise_oracle = 0 and the headroom gate would be overstated.
@@ -178,12 +178,12 @@ One entry per gate or design decision. Newest at the bottom. Format:
 - Item patterns at k = 100%: 57% always right, 29% never, 6% need looping, 3% hurt by looping, 5.5% flip.
   Linear probe: layer-17 h_last predicts "correct now" at AUROC 0.76–0.82 vs 0.64–0.67 for scalars; pass-to-pass
   differences add nothing. "Stop when the answer repeats": 64.8% at 2.33 passes vs R = 3 65.0% at 3 passes.
-- Decision (Vedaang): solve one problem at a time, `docs/notes/controller_roadmap.md`: task catalog + verifiers →
+- Decision (Vedaang): solve one problem at a time, `docs/03_training_adaptor/controller_roadmap.md`: task catalog + verifiers →
   loops at 100% tokens → DivPrune k × R → inside-the-loop inspection → loop gate → vision tokens vs loops.
 
 ## Nov 27, 2026 · Graders: rule verifiers first; judge-graded data stays out of training
 - Each dataset uses its official rule (exact, VQA accuracy, relaxed, ANLS, mc letter, yes/no, OCR contains,
-  point-in-box). Registry: `docs/notes/task_catalog.md`; spot-check: `docs/notes/grader_spotcheck.md`.
+  point-in-box). Registry: `docs/00_datasets/task_catalog.md`; spot-check: `docs/00_datasets/grader_spotcheck.md`.
 - ChartQA: the standard relaxed rule rejected right answers with %, units or digit spaces (31% → 78–84% after
   cleaning). Rows keep `correct`; the cleaned score is the extra column `correct_clean` (git 96b6699). Training uses
   `correct_clean` for ChartQA.

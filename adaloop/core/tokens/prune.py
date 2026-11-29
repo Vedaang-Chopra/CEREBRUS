@@ -29,7 +29,7 @@ def prune_inputs(
 ) -> dict:
     """Keep only the visual tokens at `indices` (sorted, unique). Kept positions are packed."""
     # Packed is the only option: the model builds token distances, masks and convolutions from the token index,
-    # not from position_ids (docs/notes/modeling_code.md).
+    # not from position_ids (docs/01_looping/modeling_code.md).
     input_ids = inputs["input_ids"]  # (1, T)
     if input_ids.shape[0] != 1 or len(vision_outputs.pooler_output) != 1:
         raise ValueError("prune_inputs supports one item with one image")

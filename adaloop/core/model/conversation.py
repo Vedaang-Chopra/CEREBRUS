@@ -1,7 +1,7 @@
 """Multi-turn inputs by re-feeding: every turn is a fresh prompt of the whole history.
 
 No KV cache is carried across turns. In a left-padded batch, rows that finish early are stepped on until the longest row
-ends, and the model measures token distances and short convolutions by cache index (docs/notes/modeling_code.md): a
+ends, and the model measures token distances and short convolutions by cache index (docs/01_looping/modeling_code.md): a
 carried cache would hold those pad steps inside the history, and an attention mask does not take them out of the index.
 
 The chat template renders an earlier assistant turn as `<|message_model|><|content_text|>{content}<|end_message|>

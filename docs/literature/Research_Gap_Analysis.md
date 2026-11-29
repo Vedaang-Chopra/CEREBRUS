@@ -1,6 +1,6 @@
 # Research gap analysis — adversarial novelty assessment
 
-> Nov 2026 review; known errors per `01_research/reading_brief.md` §4; current gap in `01_research/vision_and_findings.md`.
+> Nov 2026 review; known errors per `../00_vision/reading_brief.md` §4; current gap in `../00_vision/vision_and_findings.md`.
 
 **Evidence boundary (November 24, 2026):** “In corpus” means only the 77 supplied PDFs (74 distinct byte streams). “External check” refers to a targeted, non-exhaustive check of four additional primary research papers, cited as [1]–[4]. Absence from this set **cannot establish** field-wide novelty. Do not pitch the project as the first adaptive or question-conditioned visual compression method.
 
@@ -52,4 +52,4 @@ The supplied `2026_TML-d24-varloop-research-model-card.txt` is also important no
 [4] https://arxiv.org/html/2609.38426v2 — LoopVL: Recurrent Visual Intelligence
 
 
-Nov 27, 2026: the project now targets loop-count gating on a looped VLM (stop looping, ask for more image), with task-dependent evidence (`01_research/vision_and_findings.md` §4.4).
+Nov 27, 2026: the project now targets loop-count gating on a looped VLM (stop looping, ask for more image), with task-dependent evidence (`../00_vision/vision_and_findings.md` §4.4).

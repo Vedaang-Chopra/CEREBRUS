@@ -2,7 +2,7 @@
 
 > **Nov 27, 2026: post-training (S8-S10) comes after Dec 3.** Cauldron/FineVision overlap re-filter (S8 hash check) is pending. Phase 4c key-patch maps are a possible distillation target (`controller_roadmap.md`).
 
-> **Nov 26 update:** after this review Vedaang set GQA/TextVQA as evaluation-only and asked for a varied training mix, possibly on-policy distillation and KL + CE. The current state of that discussion is in `docs/04_prompts/main_discussion_handoff.md` §5; parts of this document (data §1, trajectory choice) are superseded.
+> **Nov 26 update:** after this review Vedaang set GQA/TextVQA as evaluation-only and asked for a varied training mix, possibly on-policy distillation and KL + CE. The current state of that discussion is in `archive/2026-11/docs/04_prompts/main_discussion_handoff.md` §5; parts of this document (data §1, trajectory choice) are superseded.
 
 Status: **proposal for Vedaang's approval** (Nov 26, 2026). Nothing is generated or trained until approved.
 Sources: three literature/data reviews (Nov 26), the S8 code on main (`adaloop/core/train/teacher.py`,

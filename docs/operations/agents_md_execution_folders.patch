@@ -38,7 +38,7 @@ index b228ef7..5665238 100644
 +  NN_<stage>/execution/  runs that build the saved data: .py batch runs, *_one_sample.ipynb try-outs
  scripts/            thin CLI entry points
  docs/               IMPLEMENTATION.md (master), README.md (index), decisions.md,
-                     01_research/ 02_loop/ 03_encoder/ 04_prompts/ notes/ ai_context/
+                     00_vision/ 00_datasets/ 01_looping/ 02_pruning/ 03_training_adaptor/ 04_post_training_encoder/ operations/ prompts/ ai_context/
 @@ -84,7 +88,7 @@ pyproject.toml, environment.yml
  - **Comments teach:** short why-comments, `### Step-N:- ...` inside longer functions, tensor-shape comments (`# (B, T, D)`). Paper/HF names for things (`n_layer`, `q_proj`), `B, T` for shapes.
  - **Asserts** for shape/sanity checks with a message; `try/except` only around network or file IO.

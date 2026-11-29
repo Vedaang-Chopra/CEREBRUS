@@ -2,7 +2,7 @@
 
 v1 · Nov 24, 2026 · owner: Vedaang (lead) · companion to `docs/IMPLEMENTATION.md` (step IDs refer to its §6)
 
-> **Status banner (Nov 27, 2026).** Roles below are unchanged. Current state: `docs/STATUS.md`; plan: `docs/IMPLEMENTATION.md` (current-state block), `docs/notes/controller_roadmap.md`.
+> **Status banner (Nov 27, 2026).** Roles below are unchanged. Current state: `docs/STATUS.md`; plan: `docs/IMPLEMENTATION.md` (current-state block), `docs/03_training_adaptor/controller_roadmap.md`.
 > - **Dec 3 scope:** S0-S7 + S11-S14 on the frozen model. Post-training (Phases 6-8, V) comes after Dec 3.
 > - **Compute:** PACE-ICE (Inara down). GPU work = scripts that save data; notebooks read saved data.
 > - **Notebooks:** `notebooks/01_looping`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder` (index `notebooks/README.md`).
@@ -55,7 +55,7 @@ V needs a few answers **early** to start training. V gets them with **quick POCs
 | 0.4 | `prereg.yaml`, `decisions.md` | **V** | all |
 | **Phase 1** | | | |
 | 1.1 | Thinking off | A (**day 1**) | V, B |
-| 1.2 | Original positions + `docs/notes/modeling_code.md` | B | V |
+| 1.2 | Original positions + `docs/01_looping/modeling_code.md` | B | V |
 | 1.3 | Loop control test | A | — |
 | 1.4 | Per-pass hooks | B | V, B |
 | 1.5 | Early readout | **V** | B |
@@ -134,7 +134,7 @@ V needs a few answers **early** to start training. V gets them with **quick POCs
 |---|---|---|---|
 | A → all | Working env + loaders + scorers | `adaloop.api.load()`, `data.load_items(bench, split)`, `eval.score(item, pred)` | end of week 1 |
 | A → V | Thinking-off prompt | `configs/prompts.yaml` + `decisions.md` entry | **day 1** |
-| B → V | Modeling-code notes (positions, masks, `final_input`, `message_input`) | `docs/notes/modeling_code.md` | day 2 |
+| B → V | Modeling-code notes (positions, masks, `final_input`, `message_input`) | `docs/01_looping/modeling_code.md` | day 2 |
 | V → B | `run_scheduled` + tests | `adaloop.api.run_scheduled(item, schedule)` | end of week 1 |
 | B → V | G1 / G1b numbers + restore curve | `execution_results/feasibility/*.parquet` | week 2 |
 | A → V | Best-R table per benchmark | `runs.parquet` (4.1) | week 2 |
@@ -211,7 +211,7 @@ gantt
 > You are the agent for `<TEAMMATE_A>` on AdaLoop-VLM. Read `docs/IMPLEMENTATION.md`, `docs/TEAM_PLAN.md`, `AGENTS.md`, `docs/ai_context/CODEBASE_MAP.md`. You work only on steps owned by **A** in TEAM_PLAN §3 and only in paths A owns (§4). Start with Step 0.1, then 1.1 (deadline day 1). One step at a time: layer plan first, wait for approval, then code + tests + exact GPU-host commands. Never touch the `test` split, schemas or prompts without the lead's approval. Branch `a/<step-id>`, PR to `main`.
 
 **B — Experiments & Baselines**
-> You are the agent for `<TEAMMATE_B>` on AdaLoop-VLM. Read `docs/IMPLEMENTATION.md`, `docs/TEAM_PLAN.md`, `AGENTS.md`, `docs/ai_context/CODEBASE_MAP.md`. You work only on steps owned by **B** in TEAM_PLAN §3 and only in paths B owns (§4). Start with Step 1.2 (read the Inkling2Loop modeling code; write `docs/notes/modeling_code.md`), then 1.4. Mid-loop experiments use `adaloop.api.run_scheduled` from the lead; do not build your own masking. One step at a time: layer plan first, wait for approval. Branch `b/<step-id>`, PR to `main`.
+> You are the agent for `<TEAMMATE_B>` on AdaLoop-VLM. Read `docs/IMPLEMENTATION.md`, `docs/TEAM_PLAN.md`, `AGENTS.md`, `docs/ai_context/CODEBASE_MAP.md`. You work only on steps owned by **B** in TEAM_PLAN §3 and only in paths B owns (§4). Start with Step 1.2 (read the Inkling2Loop modeling code; write `docs/01_looping/modeling_code.md`), then 1.4. Mid-loop experiments use `adaloop.api.run_scheduled` from the lead; do not build your own masking. One step at a time: layer plan first, wait for approval. Branch `b/<step-id>`, PR to `main`.
 
 **V — Lead / post-training**
 > You are the agent for the lead on AdaLoop-VLM. Read `docs/IMPLEMENTATION.md`, `docs/TEAM_PLAN.md`, `AGENTS.md`. You work on steps owned by **V** in TEAM_PLAN §3. Start with POC-2 (mask ≡ prune, 20 items) and Step 1.5–1.6. Leave CORE (Vedaang) items as typed signatures + docstrings + `TODO(vedaang)` + failing tests. Then POC-4 (backward through a scheduled forward with LoRA) and POC-5 (KL to teacher on 50 items). Branch `v/<step-id>`.

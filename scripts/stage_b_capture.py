@@ -6,7 +6,7 @@
 
 Writes only <out>/<task> (execution_results/stage_b, or stage_b_sample with --limit); resumable. The process locks its
 gpu_group (GPUs 0-3 on Inara) and each task folder. Item choice may also write the shared image-hash cache under
-out_dir (mvp.yaml). Details: docs/notes/stage_b.md.
+out_dir (mvp.yaml). Details: docs/03_training_adaptor/stage_b.md.
 
 Read before using the data:
 - Everything is batch 1. Batch size changes outputs: the batch-8 rows (grid, t1) differ from batch 1 on about 6% of

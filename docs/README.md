@@ -11,15 +11,15 @@ Start with `STATUS.md` for the vision, current phases, verified work, results, c
 | `IMPLEMENTATION.md` | Full-project master reference, architecture, gates, and stages |
 | `decisions.md` | Recorded design and gate decisions |
 | `FIGURES.md` | Paper figures, tables, and plotting rules |
-| `simple.md` | Plain-language project and stage overview; background snapshot |
+| `00_vision/simple.md` | Plain-language project and stage overview; background snapshot |
 | `TEAM_PLAN.md` | Roles, ownership, and handoffs |
 | `session_state.md` | Latest working-session state and verified run/host facts |
-| `notes/task_catalog.md` | Dataset tasks, verifiers, licences, and status |
-| `notes/gate_signal_review.md` | Controller evidence and the review plan |
-| `notes/restructure_plan.md` | Dataset and notebook restructure plan |
-| `notes/evaluation.md` | Scoring, grading, and evaluation protocol |
-| `notes/compression_baselines.md` | Pruning-method reference and prior comparison record |
-| `notes/controller_roadmap.md` | Controller work sequence and progress |
+| `00_datasets/task_catalog.md` | Dataset tasks, verifiers, licences, and status |
+| `03_training_adaptor/gate_signal_review.md` | Controller evidence and the review plan |
+| `operations/restructure_plan.md` | Dataset and notebook restructure plan |
+| `00_datasets/evaluation.md` | Scoring, grading, and evaluation protocol |
+| `02_pruning/compression_baselines.md` | Pruning-method reference and prior comparison record |
+| `03_training_adaptor/controller_roadmap.md` | Controller work sequence and progress |
 | `notebooks/README.md` | Notebook index, execution instructions, and output locations |
 
 ## Notebook phases
@@ -39,10 +39,13 @@ GPU/model runs use the phase's `execution/` notebooks or approved scripts; analy
 
 | Folder | Current references |
 |---|---|
-| `01_research/` | `vision_and_findings.md`, `reading_brief.md` |
-| `02_loop/` | `adaloop_build_spec.md` |
-| `03_encoder/` | `qafe_spec.md`, `qafe_build_spec.md` |
-| `04_prompts/` | `handoff_three_sessions.md`, `session_starters.md` |
+| `00_vision/` | `vision_and_findings.md`, `reading_brief.md`, `simple.md` |
+| `01_looping/` | `modeling_code.md`, `model_abstractions_design.md` |
+| `02_pruning/` | `compression_baselines.md` |
+| `03_training_adaptor/` | Controller evidence and design docs |
+| `04_post_training_encoder/` | Post-training and QAFE specs |
+| `operations/` | Host, run, and repository plans |
+| `prompts/` | Current handoff prompt |
 | `literature/model_cards/` | Backbone model cards |
 
 ## History and background
@@ -51,10 +54,10 @@ These documents are useful for context, but are not the current execution author
 
 | Path | Status |
 |---|---|
-| `02_loop/adaloop_execution_plan.md` | History; superseded by `IMPLEMENTATION.md` |
-| `02_loop/sprint_plan_nov30.md` | History; sprint snapshot |
-| `notes/study_brief_s8_s14.md` | History; Nov 27 snapshot, controller design has since changed |
-| `notes/s8_design.md`, `notes/post_training_data.md`, `notes/post_training_open_questions.md` | Background/design notes; use current stage guidance in `IMPLEMENTATION.md` and `DEC3_MVP.md` |
+| `archive/2026-11/docs/02_loop/adaloop_execution_plan.md` | History; superseded by `IMPLEMENTATION.md` |
+| `archive/2026-11/docs/02_loop/sprint_plan_nov30.md` | History; sprint snapshot |
+| `archive/2026-11/docs/notes/study_brief_s8_s14.md` | History; Nov 27 snapshot, controller design has since changed |
+| `04_post_training_encoder/s8_design.md`, `04_post_training_encoder/post_training_data.md`, `04_post_training_encoder/post_training_open_questions.md` | Background/design notes; use current stage guidance in `IMPLEMENTATION.md` and `DEC3_MVP.md` |
 | `literature/` | Earlier literature review and paper index; use `reading_brief.md` for current paper claims |
 | `proposal/` | Superseded proposal and GRA research questions |
 | `cerebrus/`, `OLD_CODE_REFERENCE.md` | Pre-reset CEREBRUS history; consult only for approved porting work |

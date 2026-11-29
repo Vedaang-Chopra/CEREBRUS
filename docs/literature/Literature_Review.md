@@ -1,6 +1,6 @@
 # Literature review and complete paper checklist
 
-> Nov 2026 review; known errors per `01_research/reading_brief.md` §4; current gap in `01_research/vision_and_findings.md`.
+> Nov 2026 review; known errors per `../00_vision/reading_brief.md` §4; current gap in `../00_vision/vision_and_findings.md`.
 
 ## Scope and provenance
 

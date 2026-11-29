@@ -1,7 +1,7 @@
 # AdaLoop-VLM — Vision, Discussion and Findings
 
 v1 · Nov 24, 2026 · living document — update after each design session
-Read this first in any new session. Details: `docs/01_research/reading_brief.md` (paper cards with page anchors), `docs/02_loop/adaloop_build_spec.md` (how), `docs/02_loop/adaloop_execution_plan.md` + `docs/02_loop/sprint_plan_nov30.md` (when, who).
+Read this first in any new session. Details: `docs/00_vision/reading_brief.md` (paper cards with page anchors), `docs/adaloop_build_spec.md` (how), `archive/2026-11/docs/02_loop/adaloop_execution_plan.md` + `archive/2026-11/docs/02_loop/sprint_plan_nov30.md` (when, who).
 
 ---
 
@@ -34,7 +34,7 @@ flowchart LR
 | H2 | Extra loops help only when the evidence survived pruning (loops can re-read, not add pixels) | evidence-retention label from annotated answer regions × Δacc from loops | to test (A7) |
 | H3 | A per-pass controller (exit / loop / look) beats fixed, upfront-15-way, tokens-only, early-exit-only, LoopZip-lite | Phase B, matched measured cost | to test (B7) |
 | H4 | Attack success changes with tokens, loops and early exit, conditional on clean capability | GUI injection + typographic jailbreak on the grid and policy | to test (B7) |
-| H-noise | Question-relevant pruning *raises* accuracy over full tokens on clutter/hallucination-prone items, and lowers it on detail-heavy items | dedicated vision-encoder session (`docs/04_prompts/vision_encoder_session.md`) | to design |
+| H-noise | Question-relevant pruning *raises* accuracy over full tokens on clutter/hallucination-prone items, and lowers it on detail-heavy items | dedicated vision-encoder session (`archive/2026-11/docs/04_prompts/vision_encoder_session.md`) | to design |
 
 Update Nov 27, 2026: H1 and H3 as written above are superseded by the redesign below (§2b). H3 "per-pass exit / loop / look" stays the long-term goal; v1 of the controller failed (decisions.md, Nov 27). History above is kept.
 
@@ -73,7 +73,7 @@ Update Nov 27, 2026: H1 and H3 as written above are superseded by the redesign b
 - Safety on the card is **flat across R**: StrongREJECT 98.2–99.4 (98.8 at R=1), FORTRESS-adversarial 89.0–90.4.
 - Engineering facts (Nov 24 notebooks): loads in BF16 on 2 A40s (~49 GB); runtime R works, load-time override ignored; thinking not disabled by `reasoning_effort="none"` (100–400 tokens); post-projector pruning exact at k=100%; 512 px → 130 tokens, 4032×3024 → 7,676; HF eager ≈ 0.13 s per decoded token.
 
-### 4.2 About the literature (numbers and pages in `docs/01_research/reading_brief.md`)
+### 4.2 About the literature (numbers and pages in `docs/00_vision/reading_brief.md`)
 - **Learned per-input token count with a frozen decoder exists** (StepPrune). Its adaptive-vs-fixed gain at matched mean K is only −0.57 to +0.90 pp (Fig. 3c).
 - **Joint token + compute control exists** (SmartVL), but in a non-recurrent model, with a supplied budget, and its token mask does **not** see the question. Its Fig. 6 grid already shows "no single token/compute configuration is optimal across tasks."
 - **Compression inside a looped VLM exists** (LoopZip): training-free, fixed loop schedule, only removes tokens. Token importance shifts across calls.
@@ -93,7 +93,7 @@ Update Nov 27, 2026: H1 and H3 as written above are superseded by the redesign b
 
 ## 4.4 Findings and hypotheses, Nov 27, 2026
 
-Source: `docs/notes/controller_roadmap.md`, `docs/decisions.md` (Nov 27), `docs/simple.md`. Probes: n = 32 per task, +-9 pts, thinking off.
+Source: `docs/03_training_adaptor/controller_roadmap.md`, `docs/decisions.md` (Nov 27), `docs/00_vision/simple.md`. Probes: n = 32 per task, +-9 pts, thinking off.
 
 **Setup now**
 - Inara is down; PACE-ICE runs everything. Dec 3 scope = S0-S7 + S11-S14 on the frozen model. Post-training (S8-S10) comes after Dec 3.

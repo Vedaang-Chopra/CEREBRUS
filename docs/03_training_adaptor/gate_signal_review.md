@@ -375,11 +375,11 @@ image.
 
 | What | File |
 |---|---|
-| Phase 2 loop results, status | `docs/notes/controller_roadmap.md` |
-| H2 / H5 / H6 | `docs/notes/hypothesis_checks.md`, `scripts/hypothesis_checks.py`, `configs/hypothesis_checks.yaml` |
-| Stop gate steps 1-3 | `docs/notes/stop_gate.md` |
-| Grounding (H3) | `docs/notes/grounding.md`, `execution_results/mvp/validation1_analysis/` |
+| Phase 2 loop results, status | `docs/03_training_adaptor/controller_roadmap.md` |
+| H2 / H5 / H6 | `docs/03_training_adaptor/hypothesis_checks.md`, `scripts/hypothesis_checks.py`, `configs/hypothesis_checks.yaml` |
+| Stop gate steps 1-3 | `docs/03_training_adaptor/stop_gate.md` |
+| Grounding (H3) | `docs/03_training_adaptor/grounding.md`, `execution_results/mvp/validation1_analysis/` |
 | v1a, v1b, v1c logs | `execution_results/pace_pull/cerebrus_extra/logs/v1{a_noise,b_grounding,c_keypatch}_7360966.log` |
 | t1 contents | `configs/gate_train.yaml`, `adaloop/orchestration/gate_train.py`, `adaloop/orchestration/features.py`, `adaloop/core/controller/features.py` |
-| Batch effect | `docs/decisions.md:161`, `docs/notes/grounding.md` (labels section) |
+| Batch effect | `docs/decisions.md:161`, `docs/03_training_adaptor/grounding.md` (labels section) |
 | Papers | arXiv 2510.25741 (§3.2-3.4, §5.4.1); arXiv 2607.20519; PMLR 306 kubaty26a (§4); arXiv 2509.23314 (§3-4) |
