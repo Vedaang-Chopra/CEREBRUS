@@ -1,4 +1,5 @@
 # AdaLoop-VLM in simple words (Nov 27, 2026)
+> Status (Nov 29, 2026): history / plain-language snapshot. Since Nov 27, Set-B comparisons are complete and the current next decisions are in `../STATUS.md`; this stage table is not a live tracker.
 
 ## The idea
 We use a vision-language model (TML-d24-varloop, "Inkling varloop") whose middle 12 layers can run **1 to 5 times**

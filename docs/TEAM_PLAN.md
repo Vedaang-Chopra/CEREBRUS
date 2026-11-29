@@ -1,6 +1,7 @@
 # AdaLoop-VLM — Team Plan (who does what)
 
 v1 · Nov 24, 2026 · owner: Vedaang (lead) · companion to `docs/IMPLEMENTATION.md` (step IDs refer to its §6)
+> Status (Nov 29, 2026): roles remain reference; schedule and compute lines below are a historical plan. Current project state: `docs/STATUS.md`; current build guides: `docs/IMPLEMENTATION.md` and `docs/DEC3_MVP.md`.
 
 > **Status banner (Nov 27, 2026).** Roles below are unchanged. Current state: `docs/STATUS.md`; plan: `docs/IMPLEMENTATION.md` (current-state block), `docs/03_training_adaptor/controller_roadmap.md`.
 > - **Dec 3 scope:** S0-S7 + S11-S14 on the frozen model. Post-training (Phases 6-8, V) comes after Dec 3.

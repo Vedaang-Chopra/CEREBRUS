@@ -1,53 +1,30 @@
-# Session state (Nov 29, 2026, ~04:15 EST) — branch `agent/restructure`
+# Session state — Nov 29, 2026, ~08:30 EST
 
-## Mandate from Vedaang (Nov 29, ~03:50)
-- Agent controls Inara (ssh `inara`, repo `/coc/scratch/vchopra/cerberus_v2`, kernel `learning_env`). Runs notebooks
-  itself with `scripts/run_notebook.sh` in tmux `cerebrus_runs`; logs `execution_results/logs/notebook_runs/`.
-- Today: looping, pruning, pruning x loops results on ALL 32 datasets (set B = 32 dev items each). Skip finished work.
-- HF datasets: download/build on Inara under `/coc/scratch/vchopra/learning_env/Deep-Learning/model_training/.hf`.
-- Morning: analysis notebooks executed and viewable; docs structured (phases, vision, work done, current results);
-  main-branch features ported. Next: build set C (training set), post-train the adaptor.
-- Code via Hermes `gpt-6-luna` (profile `cerberus`, supervisor script copy in the session scratchpad
-  `hermes-delegate/` with `profile: cerberus`). Specs in `.hermes/plans/023-040`.
+## Mandate
+Prepare the training dataset and post-train the adaptor after Vedaang resolves the data and compressor decisions. Dec 3 course paper remains the priority. The latest handoff grants GPU work authority to the supervisor; this documentation batch did not run notebooks or GPU jobs.
 
-## Commits on the branch today
-303c5f5 00_dataset_prep · 97d1b0e 01_looping (+ sets.yaml keys restored) · 1dcc403 restored main checks,
-06_loop_inspection, nb07/loop_inspect paths, pruning analysis · affa135 notebook runner. All pushed; Inara at affa135.
+## Work locations
+- Mac worktree: `../cerebrus-restructure`, branch `agent/restructure`; at handoff it was `33609c6`, pushed. `.hermes_audit/` is untracked scratch.
+- Inara: `/coc/scratch/vchopra/cerberus_v2`, branch `agent/restructure` at handoff `33609c6`. It has 16 executed notebooks with outputs for Vedaang to inspect. Do not reset them.
+- Inara has two `git stash` entries, `@{0}` and `@{1}`, containing older run outputs. Do not reset or drop them; copies also exist under `execution_results/notebook_runs/pre_pull_20261129/`.
+- GitHub repository: `Vedaang-Chopra/CEREBRUS`.
 
-## Verified facts (Inara)
-- Set-B grid complete for all 32 datasets: divprune, k {0.25,0.5,1.0} x R 1..5, 480 rows each (`api.load_b_grid`).
-- Method comparison (8 methods) only for GQA/TextVQA n100 (`mvp/nb07/compare_dev`). Set-B method comparison = new run
-  (`02_pruning_effects/execution/06_set_compare`, stage 1 then stage 2 with top-2 methods).
-- `nb04` thinking files are an older config (res512); current config expects res768.
-- Saved captures: `pace_pull/cerebrus_extra/mvp/loop_inspect` (30 curated + 32 summary).
-- GPUs: 0,1 used by another process (pid 468297); 2-7 free at 04:00.
-- Vedaang's earlier run outputs: `execution_results/notebook_runs/pre_pull_20261129/` + `git stash` @{0}, @{1}.
+## Nov 29 commits
+From the current branch log: `c9db017` phase guides/status banners; `06892f4` docs phase-folder move; `32e45bc` session handoff; `33609c6` set-B results and next decisions; `8bf3876` pruning methods; `098b3e2` best-method row handling; `70ae9b0` Set-B batch-size setting; `10528c6` dataset scoring; `6463282` session state; `b0360b9` set-compare sample handling; `20b3fb9` GPU-group/config path; `4f3b671` pruning restructure; `affa135` notebook runner. The latest handoff identifies `33609c6` as the Inara revision at that time; later commits in this list are local branch history.
 
-## Done by 08:20 EST: all 00/01/02 notebooks PASS on Inara; set-compare stage 1 (14,336 rows) + stage 2 (8,192 rows) done; results in docs/STATUS.md. Next decisions: docs/STATUS.md "Next".
-
-## Live runs on Inara (Nov 29, 04:31 EST, historical) — tmux `cerebrus_runs`
-- PASS: all of 00 (sets A 64 rows, B), 01/01, 01/03 (set A live), 01/04, 01/05, 01/06.
-- Running: 01/02_thinking (GPUs 2-3) -> then 02/01_pruning_one_example (window gpu2).
-- Running: 02/execution/06_set_compare stage 1 (window stage1, GPUs [4,5],[6,7], 2 copies), 14,336 rows,
-  ~1.1 rows/s -> ~3.5-4 h (done ~08:00-08:30). Output `execution_results/02_pruning/set_compare/`; flagged copy
-  `execution_results/notebook_runs/20261129/notebooks/02_pruning_effects/execution/06_set_compare.ipynb`.
-- After stage 1: run 02/02_best_method -> put top-2 in `configs/set_compare.yaml` stage2.top_methods (commit) ->
-  stage 2 (`RUN_STAGE2=True`) -> 02/03, 02/04 -> fill `docs/STATUS.md` "Nov 29 set-B results".
-- Runner: `scripts/run_notebook.sh <nb> [NAME=VALUE ...]`; logs `execution_results/logs/notebook_runs/`.
-
-## In progress (older)
-- Hermes pp-x (set_compare package + execution/06), pp-01 (02/01 set-A pruning live), then pp-03 (needs pp-x).
-- Inara: `00_dataset_prep/01_set_a` running.
-
-## Run plan (Inara)
-1. 00: 01_set_a -> 02_set_b -> 04_verifiers -> 03_set_c -> 05_datasets (CPU)
-2. 01: 01_load_model, 03_loop_set_a, 02_thinking (GPU live) ; 04, 05, 06 (CPU)
-3. 02: 01_pruning_one_example (GPU live) ; execution/06_set_compare stage 1 (GPU, big) ; 02_best_method -> pick top-2
-   into configs/set_compare.yaml ; stage 2 ; 03, 04 (CPU)
-4. 01/execution/04_thinking_run set B (GPU, ~1.6 h) if time.
+## Verified work
+- Notebooks 00 (5), 01 (6), and 02 (4 plus `execution/06_set_compare`) passed on Inara according to the handoff. Phase 03/04 notebooks were not audited or run.
+- Set A has two items per dataset; Set B has 32 dev items per dataset across 32 datasets.
+- Set-B method comparison stage 1: 14,336 rows; stage 2: 8,192 rows. Results and caveats are in `docs/RESULTS.md`.
+- Set-B full-image loops improve mean accuracy from 51.2% at R=1 to 60.1% at R=3. Lowres leads the Set-B pruning-method comparison. These are small development samples without CIs.
+- All 8 Inara A40 GPUs were reported free at 08:20 EST. PACE-ICE is secondary.
 
 ## Open issues
-- `headroom_gate.py` reads `mvp/grid_b8_padded` instead of `result_path` (not fixed).
-- `02_thinking` Step-3 has ~30 lines of logic in a cell (should move to a helper).
-- `docs/ai_context/API_REFERENCE.md` "used by" columns stale project-wide.
-- Docs restructure (phases / vision / work done / results) not started.
+- Decide Set C's role; its 2,176 draft IDs are from dev and may leak evaluation data. Current S8/S9 path expects GQA/TextVQA `lora_train` data.
+- Decide adaptor student compressor: current config uses DivPrune; Set B favors lowres.
+- Then run the ordered teacher-cache sample/full cache, LoRA checks, one-step and 100-step smoke, and dev probe, subject to the required approvals.
+- `headroom_gate.py` uses `mvp/grid_b8_padded` rather than `result_path`.
+- Current-config thinking run remains missing; existing `nb04` evidence uses res512.
+- `02_thinking` Step-3 cell is too long; `API_REFERENCE.md` used-by columns are stale; `test_pool.py` has 5 old-fixture errors.
+
+The handoff says all 8 GPUs were free at 08:20, while earlier session notes record GPUs 0–1 in use at 04:00. These observations are at different times, not a contradiction. The current checkout's git log has commits after the handoff's Inara revision; do not assume Inara is synced to them without checking.

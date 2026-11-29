@@ -1,6 +1,7 @@
 # AdaLoop-VLM — Low-Level Execution Spec
 
 v1 · Nov 24, 2026 · owner: Vedaang (training) + inference team
+> Status (Nov 29, 2026): current low-level design reference; execution state and phase links live in `docs/STATUS.md` and `docs/README.md`. Some older model/schedule assumptions are historical; use `docs/IMPLEMENTATION.md` and `docs/DEC3_MVP.md` for current scope.
 Companion docs: `docs/00_vision/vision_and_findings.md` (why), `archive/2026-11/docs/02_loop/adaloop_execution_plan.md` (phases A–C, step IDs), `archive/2026-11/docs/02_loop/sprint_plan_nov30.md` (who/when).
 This doc is the **how**: models, evaluations, agentic tests, training recipes, reward, controller and gates, and the code architecture.
 

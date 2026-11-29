@@ -1,6 +1,31 @@
 # AdaLoop-VLM — Dec 3 Minimal Version (agent build spec)
 
 v1 · Nov 25, 2026 · owner: Vedaang · deadline: **Thu Dec 3, 11:59 PM ET** (CSE 8803 final: report + video + rerunnable code)
+
+## Stage status (Nov 29, 2026)
+
+| Stage | Phase folder | State | Evidence |
+|---|---|---|---|
+| S0 | `docs/01_looping/` | Done (verified) | Model load and runtime loop control; `docs/01_looping/README.md` |
+| S1 | `docs/00_datasets/` | Done (verified) | Sets, splits, scorers; `docs/00_datasets/README.md` |
+| S2 | `docs/01_looping/` | Done with caveat | Prompt checks exist; current-config thinking comparison not run; `docs/01_looping/README.md` |
+| S3 | `docs/01_looping/` | Done (verified) | Positions and loop passes; `docs/01_looping/README.md` |
+| S3b | `docs/01_looping/` | Done (verified) | Readout-equivalence gate; `docs/01_looping/README.md` |
+| S4 | `docs/02_pruning/` | Done (verified) | Selector comparison; `docs/02_pruning/README.md` |
+| S5 | `docs/02_pruning/` | Done (verified; Set-B revises earlier pick) | Lowres leads Set-B comparison; `docs/02_pruning/README.md` |
+| S6 | `docs/02_pruning/` | Done (verified) | Cost/results analysis; `docs/02_pruning/README.md` |
+| S7 | `docs/01_looping/` | Done (verified coverage) | Set-B grid coverage; `docs/01_looping/README.md` |
+| S8 | `docs/04_post_training_encoder/` | Not started | No teacher-cache execution; `docs/04_post_training_encoder/README.md` |
+| S9 | `docs/04_post_training_encoder/` | Not started | No LoRA training/probe; `docs/04_post_training_encoder/README.md` |
+| S10 | `docs/04_post_training_encoder/` | Not started | Later full grid/evaluation; `docs/04_post_training_encoder/README.md` |
+| S11 | `docs/03_training_adaptor/` | Done (not verified here) | Controller phase assets, notebooks not audited/run; `docs/03_training_adaptor/README.md` |
+| S12 | `docs/03_training_adaptor/` | Done (not verified here); interim gate results | No demonstrated learned-gate win; `docs/03_training_adaptor/README.md` |
+| S13 | `docs/03_training_adaptor/` | Done (not verified here) | Baseline work in phase guide; notebooks not audited/run; `docs/03_training_adaptor/README.md` |
+| S14 | `docs/03_training_adaptor/` | Done (not verified here) | Interim analyses in phase guide; notebooks not audited/run; `docs/03_training_adaptor/README.md` |
+| S15 | `docs/03_training_adaptor/` | Not started (audit/run) | Phase guide; `docs/03_training_adaptor/README.md` |
+| S16 | all phases (`notebooks/mvp_results.ipynb`) | Not started | Results deliverable not reported complete; `docs/RESULTS.md` / `docs/README.md` |
+| S17 | all phases (`notebooks/mvp_results.ipynb`) | Not started | Reproduction deliverable not reported complete; `docs/RESULTS.md` / `docs/README.md` |
+
 This file is the build spec for the course submission. It is a **subset** of `docs/IMPLEMENTATION.md`: same package layout, fewer steps. Where they conflict before Dec 3, **this file wins**.
 
 > **Amendment (Nov 25):** the agent implements **everything**, CORE items included (Vedaang reviews instead of writing). **Tests = notebooks:** a small fixed set of numbered notebooks in stage folders `notebooks/NN_<stage>/` (index in `notebooks/README.md`), each with a few `assert` checks for its stage; Vedaang runs them himself (rule in `AGENTS.md`, build prompt in `archive/2026-11/docs/04_prompts/agent_build_mvp.md`). Where this conflicts with §3, §8 or §9, the amendment wins.

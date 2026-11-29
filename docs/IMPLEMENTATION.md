@@ -5,22 +5,9 @@ Path: `docs/IMPLEMENTATION.md`. Background and detail: `docs/README.md` (index o
 
 ---
 
-## Current state (Nov 27, 2026)
+## Current state (Nov 29, 2026)
 
-Read first: `docs/00_vision/simple.md` (project in simple words), `docs/STATUS.md` (state, compute, open decisions), `docs/03_training_adaptor/controller_roadmap.md` (controller plan). Decisions: `docs/decisions.md`.
-
-- **Dec 3 scope:** S0–S7 + S11–S14 on the frozen model. Post-training (PT-1/2/3 = S8–S10) comes after Dec 3 (this file's Phases 6–8).
-- **Done:** S0–S6; S7 main grid (1,280 items × 15 cells); DivPrune frozen as the selector.
-- **Compute:** Inara is down; **PACE-ICE** (Slurm, H200/H100) runs everything. GPU work is a script that saves data to `execution_results/`; notebooks only read saved data.
-- **Controller v1 failed:** 57.3 vs best_fixed 58.5 at 0.5 x cost. Redesign (follows the roadmap, one problem at a time):
-  1. Tasks + verifiers (32 tasks, rule graders first).
-  2. Loops at full image (k = 100%), then the (k, R) grid.
-  3. Inspect inside the loop (hidden state, attention, grounding).
-  4. Loop gate at full tokens first (stop / loop); then the "ask for more image" action.
-- **New controller design:** actions stop / loop / look, with a root action that keeps k = 100% (no discarded low-k pass). Input = layer-17 last-token hidden state (`h_last`, AUROC 0.76–0.82 for "correct now") plus attention / grounding features. Training is weighted to loop-sensitive tasks. A wide task mix, not only GQA/TextVQA.
-- **New baseline:** best fixed R per task (added to the list in §8).
-- **Graders:** rule verifier per dataset; LLM judge failed validation (94.9% < 95%), so judge-graded data stays out of training.
-- **Notebooks:** `notebooks/01_looping`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder` (index: `notebooks/README.md`). GPU-host run notebooks live in each stage's `execution/` folder and call thin scripts; the cost-timing runner is `scripts/cost_timing.py`.
+Use [`docs/STATUS.md`](STATUS.md) for live phase state and next decisions, [`docs/RESULTS.md`](RESULTS.md) for verified results and caveats, and [`docs/00_vision/README.md`](00_vision/README.md) for the research story. Phase guides: [00](00_datasets/README.md), [01](01_looping/README.md), [02](02_pruning/README.md), [03](03_training_adaptor/README.md), and [04](04_post_training_encoder/README.md). The Dec 3 stage sequence and current stage status are in [`docs/DEC3_MVP.md`](DEC3_MVP.md). This file remains the full-project master guide; until Dec 3, DEC3_MVP has priority where scope conflicts.
 
 ---
 

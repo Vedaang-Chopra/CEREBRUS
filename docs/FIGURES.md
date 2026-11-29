@@ -1,4 +1,5 @@
 # Figures and tables plan (Dec 3 paper)
+> Status (Nov 29, 2026): figure plan; notebook paths were reorganized into phase folders. Current state and results: `docs/STATUS.md` and `docs/RESULTS.md`; use phase READMEs for current notebook locations. Planned figures are not evidence of completed results.
 
 Updated Nov 27, 2026: F15-F20 and T7-T8 added for the controller redesign (`docs/03_training_adaptor/controller_roadmap.md`). Notebook paths are in the stage folders (`notebooks/01_looping` ... `04_post_training_encoder`). Plot functions that exist today: `plot_accuracy_vs_r`, `plot_kr_accuracy`, `plot_cell_pareto`, `plot_headroom`, `plot_iso_cost`, `plot_attention`, `plot_patch_change`, `plot_task_signals`, `plot_inspect_summary`; F16, F17, F19, F20 need new ones.
 

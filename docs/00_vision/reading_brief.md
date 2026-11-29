@@ -1,6 +1,7 @@
 # Reading brief — Adaptive Looped VLM (Proposal_v2)
 
 2026-11-24. Evidence boundary: the proposal, the varloop model card, the earlier review notes, 15 P0 + 2 P1 corpus PDFs (page-numbered text; page = 1-based PDF page), 4 external papers read as arXiv HTML extractions (arXiv blocked for download; notes in `Papers/External_Fetched/`), and 10 cited papers checked at abstract level. Nothing here is a field-wide novelty claim.
+> Status (Nov 29, 2026): history / literature snapshot closed to later experimental evidence. Since Nov 24/27, Set-B results and the controller review have updated the project evidence; use `README.md` and `../RESULTS.md` for current findings.
 
 ---
 

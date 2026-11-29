@@ -1,6 +1,7 @@
 # AdaLoop-VLM — Vision, Discussion and Findings
 
 v1 · Nov 24, 2026 · living document — update after each design session
+> Status (Nov 29, 2026): current research synthesis with dated history. Since Nov 24/27, Set-B loop/pruning evidence is available and the Dec 3 frozen-model controller scope is distinct from later PT-1/2/3; see `README.md`, `../RESULTS.md`, and `../STATUS.md`.
 Read this first in any new session. Details: `docs/00_vision/reading_brief.md` (paper cards with page anchors), `docs/adaloop_build_spec.md` (how), `archive/2026-11/docs/02_loop/adaloop_execution_plan.md` + `archive/2026-11/docs/02_loop/sprint_plan_nov30.md` (when, who).
 
 ---
