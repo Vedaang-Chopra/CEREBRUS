@@ -1,6 +1,6 @@
 # API reference: everything `adaloop.api` exports
 
-Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **407 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
+Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **408 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
 
 Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kinds: `def` function, `class`, `const` constant. "Used in" lists the notebooks that call it (none = used by scripts or other package code only).
 
@@ -181,6 +181,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `read_answer` | `(gen, cfg) -> str \| None` | The graded answer of one generation under the config's prefill and answer format. | `orchestration/evaluate.py` | 02_thinking, 02_best_method |
 | `read_results` | `(path) -> list[dict]` | Load the rows of a results JSONL file. | `orchestration/evaluate.py` | archived S1 workflow, 02_thinking, archived baseline workflow |
 | `load_set_a` | `(settings, root) -> dict[str, Any]` | Load the first set-A dev ids per manifest from saved grid rows and name missing items. | `orchestration/sets.py` | 02_verifiers |
+| `load_b_grid` | `(root, n_items) -> pd.DataFrame` | Load all set-B saved-grid rows; `DataFrame.attrs["coverage"]` names missing datasets or cells, and ChartQA carries `correct_clean` when regraded rows exist. | `analysis/b_grid.py` | — |
 | `save_set_a` | `(set_a, settings, root) -> Path` | Write the selected set-A rows as JSONL at the configured output path. | `orchestration/sets.py` | — |
 | `check_set_verifiers` | `(set_a) -> list[dict[str, Any]]` | Per dataset, check rule-verifier gold acceptance and wrong-answer rejection without calling a judge. | `orchestration/sets.py` | 02_verifiers |
 | `save_preview` | `(items, folder, name) -> Path` | Write `<name>.json` (every item without its image) and `<name>.jpg` (the first item's image). | `orchestration/preview.py` | archived S1 workflow |

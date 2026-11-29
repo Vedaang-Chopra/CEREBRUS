@@ -315,7 +315,7 @@ def cmd_probe(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
 def cmd_probe_report(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
     """The probe report from the merged table of a finished run (no GPU)."""
     out_dir = api.grid_dir(api.grid_config(cfg), ROOT, "probe")
-    print_probe_report(api, api.load_grid(out_dir / "grid.parquet"), cfg, out_dir)
+    print_probe_report(api, api.load_grid(out_dir / "grid.parquet", include_reruns=True), cfg, out_dir)
 
 
 def extra_names(cfg: dict, args: argparse.Namespace) -> list[str]:

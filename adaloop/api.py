@@ -1,4 +1,5 @@
 """Public entry points. Notebooks and scripts import only this module."""
+from adaloop.analysis.b_grid import load_b_grid
 from adaloop.core.controller.baselines import hull_mix, upper_hull
 from adaloop.core.controller.chooser import Chooser, chooser_loss
 from adaloop.core.controller.curves import interpolation_weights
@@ -314,6 +315,7 @@ from utils.paths import latest_saved, require_saved
 from utils.servers import is_gpu_host, server_name
 
 __all__ = [
+    "load_b_grid",
     "run_stop_gate",
     "load_stop_gate",
     "check_set_verifiers",
