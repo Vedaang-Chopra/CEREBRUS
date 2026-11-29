@@ -1,6 +1,6 @@
-> Status (Nov 29, 2026): history | Small manual spot-check only; images were unavailable, so labels were not validated; see `evaluation.md`.
+> Status (rewritten Nov 29, 2026): current evidence record | This spot-check documents the ChartQA cleaning change and grader limitations. Images were unavailable, so the sample did not validate gold labels. See `evaluation.md` for the active scoring policy.
 
-# Grader spot-check (2026-11-27)
+# Grader spot-check and ChartQA cleaning evidence (2026-11-27)
 
 Rows: `execution_results/mvp/extra_b8_padded/<set>/grid_partial.parquet` (32 dev items per set) and `multiimage_b1` (MuirBench).
 Sample: wrong answers at k=1, R=3, the first 10 by item id (all if fewer), read by hand.

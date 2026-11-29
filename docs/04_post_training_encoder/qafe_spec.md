@@ -1,7 +1,7 @@
 # QAFE — Question-Adaptive Foveated Encoder · High-Level Spec
-> Status (Nov 29, 2026): current | planned after Dec 3; specification only. See `README.md`.
+> Status (Nov 29, 2026): current research/design spec, rewritten Nov 29 | QAFE global + local is the current focus; D1 is proposed first, pending Vedaang's go. See `README.md` and `docs/STATUS.md`.
 
-> **Nov 27, 2026: this work starts after Dec 3.** Dec 3 scope is S0-S7 + S11-S14 on the frozen model (`docs/STATUS.md`). Body below is unchanged (Nov 24).
+> **Priority update (Nov 29, 2026):** QAFE global + local is now the stated focus; proposed first is the training-free D1 test in the build spec, pending Vedaang's go. The detailed design below remains a proposal, not an approved implementation plan.
 
 v2 · Nov 24, 2026 · owner: Vedaang · working name, rename freely
 **Read this first.** It covers the idea, the evidence, what is already done in the literature and what is not, the decisions still open, and the phases. Build details are in `docs/04_post_training_encoder/qafe_build_spec.md`.

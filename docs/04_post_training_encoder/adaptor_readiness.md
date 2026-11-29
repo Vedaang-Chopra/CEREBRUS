@@ -1,5 +1,5 @@
 # Set C and adaptor readiness audit
-> Status (Nov 29, 2026): current | readiness audit; Set C and compressor decisions remain open. See `README.md`.
+> Status (Nov 29, 2026): current readiness audit, rewritten Nov 29 | Set C and compressor decisions remain open; QAFE global + local is the current focus. See `README.md` and `docs/STATUS.md`.
 
 Read-only audit written Nov 29, 2026. Source of truth for current project state: `docs/STATUS.md`; the readiness details below distinguish implemented code from draft proposals. The raw notebook snapshots were inspected where present; no notebook execution was performed.
 
@@ -37,9 +37,9 @@ Teacher outputs: `execution_results/teacher/<hash>/` (config says `execution_res
 
 Eval hook: `04_post_training_encoder/execution/05_lora_eval_probe.ipynb` compares saved smoke adapter off/on using dev GQA + TextVQA, batch 1, at configured k and R; `lora_eval_probe` forbids test items (`adaloop/orchestration/lora_checks.py:112-137`; raw notebook lines 8-12, 169-189). Main CPU notebook `04_post_training_encoder/03_post_training` reads saved checks/smoke/eval artifacts (notebook map `notebooks/README.md:81-92`). Full S10 grid/evaluation is a later separate stage; the probe is not a full result.
 
-## 4. Ordered path from count approval to first training + eval
+## 4. Readiness sequence (proposal; subject to current priority and approvals)
 
-“Tonight” means CPU/config/small-check preparation only. GPU jobs need Vedaang's explicit approval under project rules; no run was started here.
+This audit describes readiness and proposed execution order, not an executed run. Check `docs/STATUS.md` for current priority before scheduling work.
 
 1. **Approve scope and count table** — `configs/sets.yaml:set_c`; inspect counts-only `notebooks/00_dataset_prep/03_set_c.ipynb`; check that every positive-count dataset has a manifest and loader and review unavailable/missing IDs. Check: notebook shows per-dataset requested/available/missing counts and no rows are written. This is Vedaang decision; can run counts after approval.
 2. **Decide data contract** — no current code change identified inside the permitted audit scope: state explicitly whether Set C is only a set-ID inventory or the training source. If it is meant to replace `lora_train`, supervisor/Vedaang decision is required because trainer and cache enforce `lora_train`, and set-C counts include eval datasets. Check: approved source split, overlap/leakage policy, answer target, and evaluator split documented. Cannot safely proceed to training from Set C before this.

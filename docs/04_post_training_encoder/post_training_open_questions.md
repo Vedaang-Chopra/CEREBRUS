@@ -1,12 +1,12 @@
 # Post-training design: open questions (for external review, Nov 26, 2026)
-> Status (Nov 29, 2026): current | open design questions; proposal, not approved. See `README.md`.
+> Status (Nov 29, 2026): current historical review brief, rewritten Nov 29 | proposal is not approved; QAFE global + local is current focus. See `README.md` and `docs/STATUS.md`.
 
 > **Nov 27, 2026: post-training (S8-S10) comes after Dec 3.** Cauldron/FineVision overlap re-filter (S8 hash check) is pending. Phase 4c key-patch maps are a possible distillation target (`controller_roadmap.md`).
 
 Self-contained brief. Please answer each question in §4 with a recommendation and a short reason, and flag anything in §1–3
 that looks wrong.
 
-## 1. Project in one paragraph
+## 1. Project snapshot (Nov 26, 2026)
 AdaLoop-VLM studies a **looped vision-language model** (TML-d24-varloop-research, Thinking Machines: 24-layer decoder,
 sparse MoE (128 experts, 8 active), 26.4B total / 3.4B active parameters; the middle 12 layers (6–17) are shared and can
 run R = 1..5 times at inference; trained at R = 1..5 in a 1:2:6:2:1 ratio during midtraining and post-trained at R = 3).
@@ -15,7 +15,7 @@ decides per question: exit, loop again, or look again with more tokens. Goal of 
 25–50% visual tokens at every depth R = 1..5 while keeping full-token accuracy**. Deadline: Dec 3 (proof of concept + paper);
 today is Nov 26.
 
-## 2. Fixed facts and constraints
+## 2. Facts and constraints recorded Nov 26, 2026
 - Inference setup: no thinking, short answers (prefill `ANSWER:`), greedy, image res 768 px; eval benchmarks GQA and
   TextVQA (evaluation only, never trained on).
 - Measured (dev, R = 3, 768 px, n = 100 per benchmark): full tokens 62.9 avg (GQA 57, TextVQA 68.8). At 512 px DivPrune
@@ -27,7 +27,7 @@ today is Nov 26.
 - Whole-model fine-tuning does not fit: 26.4B params → ~53 GB weights + ~53 GB grads + ~320 GB Adam/master + teacher
   ≈ 480 GB > 368 GB on Inara, and it would block all GPUs.
 
-## 3. Current proposal (main-discussion, not yet approved)
+## 3. Proposal snapshot (main-discussion, not approved as of Nov 26)
 - **Data:** ~12k items from HuggingFaceM4/FineVision (embedded images, source tags, per-turn quality ratings), 7 buckets:
   general VQA 2.5k, charts 2.5k, docs/tables 2k, OCR/scene text 2k, diagrams/science 1k, counting 1k, free-form 1k.
   Excluded: every subset whose images overlap GQA (Visual Genome) or TextVQA (OpenImages); dense docs too tall for 768 px.

@@ -1,9 +1,8 @@
 # Can the frozen loop tell when to stop? Review of all results and a plan (Nov 28, 2026)
-> Status (Nov 29, 2026): current | evidence review; phase notebooks not audited or run. See `README.md`.
+> Status (Nov 29, 2026): current evidence review, rewritten Nov 29 | reported interim results remain evidence; proposed work is not approved execution. See `README.md` and `docs/RESULTS.md`.
 
-Written by the supervisor session for Vedaang. It collects every controller result so far, checks each number against
-its source file, reads four papers on adaptive depth, and proposes a small plan with success criteria fixed before any
-run. **Nothing in the plan has been built or launched.** Status: plan for review.
+Written by the supervisor session for Vedaang. It collects controller results and adaptive-depth literature notes.
+The proposed experiments below are plans, not claims of completed work. See the phase README for current status.
 
 Contents: 1 terms · 2 results so far · 3 what they mean · 4 papers · 5 what has and has not been tested · 6 plan ·
 7 open decisions · 8 sources.

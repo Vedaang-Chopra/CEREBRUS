@@ -1,7 +1,7 @@
 # Controller roadmap, step by step (Nov 27, 2026; Vedaang's plan)
-> Status (Nov 29, 2026): current | roadmap and early phases remain useful; later status is in `README.md`.
+> Status (Nov 29, 2026): current design reference, rewritten Nov 29 | live status is in `README.md`.
 
-One problem at a time. Pruning = DivPrune. All runs: frozen TML-d24-varloop, thinking off unless a phase says otherwise.
+One problem at a time. Set-B ranks low-resolution input first among tested pruning methods; earlier DivPrune plans below are historical design context, not the current method choice. All reported controller runs use frozen TML-d24-varloop, thinking off unless a phase says otherwise.
 
 ## Phase 1: task catalog + verifiers
 - One table: dataset | task type | single-turn / multi-turn / multi-image / agentic | answer type | verifier | HF id,
@@ -70,7 +70,7 @@ validate on independent gold boxes.
 ## Then
 - Prereg sentence, freeze, test set once, paper.
 
-## Status (Nov 27, 22:30)
+## Historical status snapshot (Nov 27, 22:30)
 | Phase | State | Where |
 |---|---|---|
 | 1 catalog + verifiers | 32 tasks have data + verifier; ChartQA cleaned grader; spot-check done (11 safe; visionthink, BabyVision not) | `task_catalog.md`, `grader_spotcheck.md` |
@@ -87,7 +87,7 @@ reasoning (MMStar +19, CLEVR +15, MathVista +12), multi-image (MuirBench +9) and
 R = 1 copies earlier actions 75% of the time); not yes/no, charts, documents. Gains stop at R = 3. Image fraction
 matters most for documents, charts and pointing. h_last predicts correctness (AUROC 0.76–0.82).
 
-## Validation track (Vedaang, Nov 28: until Inara is back, small runs that test the direction, not full experiments)
+## Historical validation track (Vedaang, Nov 28)
 | Hypothesis | Small test | Where |
 |---|---|---|
 | H1 loop gain is real, not noise | reshuffled re-run of the 32-item sets (k = 100, R = 1..5) | GPU, validation-1 |
@@ -103,5 +103,5 @@ matters most for documents, charts and pointing. h_last predicts correctness (AU
   "best fixed R per task" baseline; approve the Phase 4b/4c GPU job; prereg sentence; git push.
 - Scale screening sets to 128 items on the frozen tasks; noise re-run before any headroom claim.
 - Action-match grader for AndroidControl (type / scroll); stricter judge validated on hand labels.
-- Cauldron: S8 hash re-filter when Inara is back.
+- Cauldron: S8 hash re-filter remains pending, as noted in the post-training data proposal.
 - Thinking-on loops: out of scope before Dec 3 (claims are for short answers, thinking off).

@@ -1,12 +1,11 @@
-> Status (Nov 29, 2026): current | Model and loop-control checks passed; Set-B loop results are recorded in `docs/STATUS.md`.
+> Status (rewritten Nov 29, 2026): current design record | Model and loop-control checks passed. Current results and stage state are in `docs/01_looping/README.md` and `docs/STATUS.md`.
 
 # Model abstractions: design (short)
 
-Approved by Vedaang, 2026-11-25. Part of stage S0 in `docs/DEC3_MVP.md`.
+Approved by Vedaang, 2026-11-25. Part of stage S0 in `docs/DEC3_MVP.md`; this note records the design, not a live status checklist.
 
 ## Intent
-Move loading, inference, loop control and pruning out of `notebooks/01_basic_load/01_load_model.ipynb`
-and `02_pruning_effects/01_pruning_methods.ipynb` into importable code, so notebooks and grid runs share one path.
+Move loading, inference, loop control and pruning out of notebooks into importable code, so notebooks and grid runs share one path. The original notebook locations named in the approved design have since changed; current notebooks are listed in `notebooks/README.md`.
 
 ## Goals / non-goals
 - Goals: reusable typed functions; no hidden globals; same behaviour as the notebooks.

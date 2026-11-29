@@ -13,15 +13,14 @@ Use [`docs/STATUS.md`](STATUS.md) for live phase state and next decisions, [`doc
 
 ## 0. How to use this file
 
-**For Vedaang:** work top to bottom. Each step has a checkbox. A step is done only when its **Done when** line is true and the result is written to `docs/decisions.md` (for gates) or `execution_results/` (for runs).
+**For Vedaang:** use `docs/STATUS.md` for current state and decisions. This document is the full-project build guide; until Dec 3, `docs/DEC3_MVP.md` wins where scope conflicts. A step is complete only when its **Done when** condition is verified and evidence is recorded in `docs/decisions.md` or `execution_results/`.
 
 **For the coding agent:**
-1. Read this file fully, then `AGENTS.md`, then `docs/ai_context/CODEBASE_MAP.md`.
-2. Work on **one step at a time**, in order. Do not start a step whose **Depends on** is not done.
-3. Before writing code for a step, write a **layer plan** (§4.2) and wait for approval.
-4. Lines marked **CORE (Vedaang)** are left as `TODO(vedaang)` with a docstring, signature, and a test. Do not implement them unless asked.
-5. After each step: run its tests, update `CODEBASE_MAP.md`, tick the box, commit with prefix `agent:` (ask before every push).
-6. Never run on the `test` split until Step 10.1.
+1. Read this guide, `AGENTS.md`, and the current phase guide before changing code.
+2. Work in dependency order; check current state in `docs/STATUS.md`.
+3. Follow the repository layer and notebook rules in `AGENTS.md`.
+4. The agent implements CORE items; Vedaang reviews. The older ownership legend below is retained as planning history where it conflicts.
+5. Do not use the test split before the applicable freeze gate; see the current stage rules in `docs/DEC3_MVP.md` and `docs/decisions.md`.
 
 **Legend:** `[ ]` todo · `[x]` done · `[~]` skipped by a gate (write why in `decisions.md`).
 **Owners:** **A** = agent writes it · **V** = Vedaang writes the core logic · **A+V** = agent scaffolds, Vedaang fills the core.

@@ -1,7 +1,7 @@
 # QAFE — Low-Level Build Spec (agent-ready)
-> Status (Nov 29, 2026): current | planned after Dec 3; build has not started. See `README.md`.
+> Status (Nov 29, 2026): current plan, rewritten Nov 29 | QAFE global + local is current focus; D1 (S1.2) is the proposed first step, pending Vedaang's go. Build has not started. See `README.md` and `docs/STATUS.md`.
 
-> **Nov 27, 2026: this work starts after Dec 3.** Dec 3 scope is S0-S7 + S11-S14 on the frozen model (`docs/STATUS.md`). Body below is unchanged (Nov 24).
+> **Priority update (Nov 29, 2026):** D1 is proposed as the first QAFE step, pending Vedaang's go. The detailed sequence below remains a build proposal; do not start later steps before prerequisites and approval.
 
 v1 · Nov 24, 2026 · companion to `docs/04_post_training_encoder/qafe_spec.md` (the why and the phases)
 Follow the steps **in order**. Each step lists: **Goal · Depends on · Do · Interface · Tests · Output · Feeds decision**. Do not start a step until its dependencies' tests pass.
@@ -235,7 +235,7 @@ def evidence_units(boxes, image_hw, Hu, Wu, patch_px, merge) -> Tensor: ...     
 - **Emulation** (`emulate.py`, post-projector, no training): given a level map, pool decoder tokens of merged blocks (mean over the units' projector outputs), position = block centre. Optional global tokens: pool to G×G.
 - **Tests:** at budget 1.0 every selector reproduces the full run.
 
-**S1.2 D1 — Foveation oracle** (`exp_d1_foveation.py`)
+**S1.2 D1 — Foveation oracle (proposed first QAFE step; pending Vedaang's go)** (`exp_d1_foveation.py`)
 - **Conditions at matched token count N_b** (b ∈ {0.15, 0.25}):
   - (a) uniform downscale to N_b
   - (b) thumbnail + crop around the oracle box

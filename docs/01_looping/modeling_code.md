@@ -1,4 +1,4 @@
-> Status (Nov 29, 2026): current | Pass-state equivalence is documented; thinking still uses older res512 files; see `docs/session_state.md`.
+> Status (rewritten Nov 29, 2026): current technical reference | Model positions, prompt handling, loop-pass semantics, and teacher-cache contract. Current run status is in `docs/01_looping/README.md` and `docs/STATUS.md`.
 
 # Inkling2Loop modeling code: positions and loop passes (stages S3, S3b)
 
@@ -58,13 +58,13 @@ Consequence: packing shortens the distance between kept visual tokens, and from 
 - The checkpoint config has `loop_config.is_varloop: true`; the transformers code never reads it. Not checked against
   a reference implementation.
 
-## Checked on a tiny random model (CPU, same commit, torch 2.15)
+## Checks on a tiny random model (CPU, same commit, torch 2.15)
 Not the real weights. Layer calls = 6 + 12R + 6 for R = 1..5; k = 100% pruning bit-exact; original `position_ids`
 at k = 50% give identical logits and identical generated ids; shifting them by 100000 changes logits; without an
 attention mask and cache, gapped `position_ids` change logits (packed-sequence masking); pass-p states of an R = 5 run
 equal (`torch.equal`) the final states of R = p runs.
 
-## Teacher cache (S8)
+## Teacher-cache interface (S8 design)
 `orchestration/teacher_cache.py`. Teacher inputs: `item_inputs` with `answer_prefill` = `no_think_prefill`, all other
 settings from `mvp.yaml` (including `reasoning_effort`, so the system text matches evaluation), `max_new_tokens` 32. The
 vision tower runs once per item (`mm_encoder_outputs`, packed with every token); batches carry one R. Log-probs are the

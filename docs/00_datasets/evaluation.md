@@ -1,4 +1,4 @@
-> Status (Nov 29, 2026): current | Grader policy excludes unvalidated judge labels; see `docs/decisions.md`.
+> Status (rewritten Nov 29, 2026): current | Scoring and evaluation protocol. Judge labels remain excluded from headline grades until validated; see `docs/decisions.md`.
 
 # Evaluation: answer extraction and scoring
 
@@ -15,7 +15,7 @@ TextVQA VQA accuracy (EvalAI); format failures scored 0 and reported separately.
 - Thinking budget: `forced` rows had the answer message opened for them after `think_budget` tokens, so their
   `format_ok` is True by construction. Report the forced rate next to the format rate.
 
-## Inference protocol vs common practice (checked Nov 26, 2026)
+## Inference protocol and common practice (checked Nov 26, 2026)
 - Ours: greedy (`do_sample=False`), BF16, batch 1, 2-GPU model split per copy, parallel copies for speed.
 - lmms-eval GQA task: temperature 0, do_sample false, num_beams 1, max_new_tokens 16; README examples use `--batch_size 1`.
 - LLaVA `model_vqa_loader.py`: DataLoader batch_size 1 (asserted), textvqa.sh temperature 0, num_beams 1, fp16.
@@ -25,11 +25,11 @@ TextVQA VQA accuracy (EvalAI); format failures scored 0 and reported separately.
 - Paper statement: headline numbers are greedy, batch 1, BF16 (as LLaVA / InternVL / VLMEvalKit); batching changed 13/128 outputs (cite Thinking Machines for the cause); batch-1 latency is per-sample latency, not throughput; the 2-GPU split is a hardware caveat.
 - Not verified: pruning papers' latency protocol (FastV, SparseVLM, DivPrune, CDPruner, VisionZip READMEs give no batch size); check their appendices before comparing latency numbers.
 
-## Grader policy (Nov 27, 2026)
+## Grader policy (Nov 27, 2026; retained decision record)
 Source: `decisions.md` (Nov 27), `task_catalog.md`, `grader_spotcheck.md`.
 - Rule verifiers per dataset (exact, VQA accuracy, relaxed, ANLS, mc letter, yes/no, OCR contains, point-in-box). No LLM judge for headline numbers.
 - ChartQA: use `correct_clean` (cleans %, units, digit spaces); rows also keep `correct`.
 - Judge-graded items (visionthink, BabyVision) stay out of training. The LLM judge failed validation (94.9% < 95%).
 - Grids and probes run at batch 8, left-padded to the batch max. The noise re-run reshuffles batches (seeded) so it measures batch-shape noise.
 - One model copy per GPU (two copies on one H200 ran at about 1/3 of single-copy throughput).
-- Note: "Inference protocol" above says batch 1 for headline numbers; the grids use batch 8 (decisions.md, Nov 26 and Nov 27).
+- Headline single-item protocol and batched grid protocol are distinct: headline measurements use batch 1; grids use batch 8 (decisions.md, Nov 26 and Nov 27). Do not compare batch-1 latency with batch-8 throughput as if they were the same measure.

@@ -1,6 +1,6 @@
 # Research gap analysis — adversarial novelty assessment
 
-> Nov 2026 review; known errors per `../00_vision/reading_brief.md` §4; current gap in `../00_vision/vision_and_findings.md`.
+> Status (rewritten Nov 29, 2026): bounded literature snapshot, not a field-wide novelty claim or current build plan. Current project scope and evidence: `../STATUS.md`, `../RESULTS.md`, and `../00_vision/README.md`. Known review corrections: `../00_vision/reading_brief.md` §4.
 
 **Evidence boundary (November 24, 2026):** “In corpus” means only the 77 supplied PDFs (74 distinct byte streams). “External check” refers to a targeted, non-exhaustive check of four additional primary research papers, cited as [1]–[4]. Absence from this set **cannot establish** field-wide novelty. Do not pitch the project as the first adaptive or question-conditioned visual compression method.
 

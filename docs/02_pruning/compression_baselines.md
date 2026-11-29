@@ -1,8 +1,8 @@
-> Status (Nov 29, 2026): current | DivPrune was frozen Nov 27, but Set B ranks lowres first; adaptor config still uses DivPrune; see `docs/STATUS.md`.
+> Status (rewritten Nov 29, 2026): current technical record | Set-B ranks lowres first; the earlier DivPrune pick is historical, and the adaptor config still uses DivPrune. Results and current decision state: `docs/02_pruning/README.md` and `docs/STATUS.md`.
 
 # Visual-token compression baselines (S4 / S5)
 
-> **Nov 27, 2026: DivPrune is frozen** as the pruning method (S5 result; nb07 on PACE). The rest of this note is the research record.
+> **Superseded decision (Nov 27, 2026):** DivPrune was selected from the earlier S5 GQA/TextVQA comparison. The broader Set-B comparison on Nov 29 ranked lowres first; this note retains the earlier pick as history, not the current winner.
 
 **Final set for the Dec 3 POC (Vedaang, Nov 25 evening):** controls `random`, `uniform`, `text_mean`, `lowres`; methods
 `crisp_lite` (reimplemented, no official code), `rediprune`, `divprune`, `visionzip` (official code). Optional
@@ -52,11 +52,11 @@ CC BY-NC code (ToMe, DivPrune): fine for the course paper; check before any publ
 - Loop-state extraction (`record_pass_states`, per-pass features) is unchanged: it reads decoder states after
   compression.
 
-## S5 protocol
+## Original S5 protocol (Nov 25 plan)
 Frozen model, dev split, GQA + TextVQA, R = 3, answer format from S2, k ∈ {25, 50, 100}%.
 Per method × k: accuracy, FLOPs (ViT + decoder + compression overhead), latency, compression time, actual visual
 token count. 20 items per benchmark first (check), then the full dev split (100 per benchmark).
-Winner = best accuracy at k = 25% and 50% within noise, ties broken by cost. Frozen in `configs/mvp.yaml` → used by S7–S10.
+The original planned winner rule was best accuracy at k = 25% and 50% within noise, ties broken by cost. The later Set-B evaluation below supersedes this initial small-benchmark selection as the broader method comparison; compressor choice for post-training remains undecided.
 
 ## As built (S4a)
 Interface: `compress(vlm, inputs, item, k, cfg) -> (model inputs for generation, info)` in
@@ -84,7 +84,7 @@ includes all of them.
 
 Checked on a tiny random model (CPU): k = 100% gives identical last logits and ids for every method (R = 1, 3); exact
 kept counts at 25/50%; the CLS attention equals the layer's eager attention weights; VisionZip changes only the
-contextual target tokens. Not yet run on the real weights (nb07).
+contextual target tokens. Real-weight comparisons were later run on Set B; the Nov 29 handoff reports stage 1 (8 methods × k 0.25/0.5, R=1, 14,336 rows) and stage 2 (lowres and DivPrune across R=1..5, 8,192 rows). See `docs/02_pruning/README.md` for results and caveats.
 
 ## Features (S4b)
 `orchestration/features.py::run_item_cells`; one record per (k, p), from the R = p run, in `features/<variant>/<config_hash>/<item_id>.pt`:

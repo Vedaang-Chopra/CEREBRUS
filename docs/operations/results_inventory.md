@@ -1,5 +1,7 @@
 # Results inventory and cleanup plan (Nov 28, 2026)
 
+> Status (rewritten Nov 29, 2026): historical inventory and proposed cleanup only. It is not an authorization to move or delete data. The Mac/remote inventories below are dated Nov 28 and were not refreshed by this document update; verify live storage before acting. Current results and caveats: `../RESULTS.md` and `../STATUS.md`.
+
 Status: **plan only.** Nothing is moved or deleted on any machine until Vedaang has seen this list and said yes.
 Checked on the Mac (`execution_results/`, 1.6 GB). Inara and PACE were not opened (Stage B writing on Inara,
 PACE jobs pending from `cerebrus_extra`).
@@ -83,8 +85,9 @@ execution_results/
 ```
 
 Run folder names stay as they are, so no loader changes. `pace_pull/` and `inara_pull/` disappear once emptied;
-from then on `scripts/pull_results.sh` writes straight into `mvp/` (plan §7 in `restructure_plan.md`).
-`INDEX.md` is generated from each folder's `meta.json`, so it stays current.
+from then on `scripts/pull_results.sh` writes straight into `mvp/` (historical plan: `archive/2026-11/docs/operations/restructure_plan.md`, §7).
+`INDEX.md` generation was part of that plan and is not verified as complete here.
+
 
 ## 5. Order (after Vedaang's yes)
 

@@ -3,18 +3,7 @@
 v1 · Nov 24, 2026 · owner: Vedaang (lead) · companion to `docs/IMPLEMENTATION.md` (step IDs refer to its §6)
 > Status (Nov 29, 2026): roles remain reference; schedule and compute lines below are a historical plan. Current project state: `docs/STATUS.md`; current build guides: `docs/IMPLEMENTATION.md` and `docs/DEC3_MVP.md`.
 
-> **Status banner (Nov 27, 2026).** Roles below are unchanged. Current state: `docs/STATUS.md`; plan: `docs/IMPLEMENTATION.md` (current-state block), `docs/03_training_adaptor/controller_roadmap.md`.
-> - **Dec 3 scope:** S0-S7 + S11-S14 on the frozen model. Post-training (Phases 6-8, V) comes after Dec 3.
-> - **Compute:** PACE-ICE (Inara down). GPU work = scripts that save data; notebooks read saved data.
-> - **Notebooks:** `notebooks/01_looping`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder` (index `notebooks/README.md`).
->
-> | Step group | State (Nov 27) |
-> |---|---|
-> | Phases 0-1 (env, positions, loop control, thinking off, cost ledger) | done (S0-S3b, S6) |
-> | 3-4.3 (data, selectors, grid) | done: DivPrune frozen; main grid 1,280 items x 15 cells; noise re-run in job 7392663 |
-> | 4.4 headroom (G2) | pending the noise re-run |
-> | Phase 5 controller | v1 failed (57.3 vs best_fixed 58.5 at 0.5 x cost); redesign per roadmap phases 1-6 |
-> | Phases 6-8 (PT-1/2/3), 9-11 | after Dec 3 / not started |
+> Current state and active ownership are in [`docs/STATUS.md`](STATUS.md). This document records roles and the original staffing plan; its schedule is historical.
 
 ---
 

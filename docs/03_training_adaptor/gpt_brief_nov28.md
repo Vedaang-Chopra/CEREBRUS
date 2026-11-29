@@ -1,5 +1,5 @@
 # Brief: stop/loop controller on a frozen looped VLM (Nov 28, 2026)
-> Status (Nov 29, 2026): history | Nov 28 exploratory snapshot; see current evidence in `README.md`.
+> Status (Nov 29, 2026): history | Nov 28 exploratory snapshot; current phase status and evidence index: `README.md` and `docs/RESULTS.md`.
 
 Setup: a frozen vision-language model whose shared block (layers 6-17) runs R = 1..5 times (passes). A small
 controller should decide after each pass: stop or loop. Baseline: the released default, 100% image tokens, R = 3.

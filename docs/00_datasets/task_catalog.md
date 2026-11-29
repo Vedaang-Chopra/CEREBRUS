@@ -1,11 +1,10 @@
-> Status (Nov 29, 2026): current | Set A/B are built; Set C awaits approval because its dev IDs risk leakage; see `docs/STATUS.md`.
+> Status (rewritten Nov 29, 2026): current | This is a dated dataset/grader inventory, not a live wiring plan. Set A/B are built; Set C awaits approval because its dev IDs risk leakage. See `docs/00_datasets/README.md` for current phase status.
 
-# Task catalog and verifiers (Phase 1 of `controller_roadmap.md`), Nov 27, 2026
+# Task catalog and verifiers (inventory snapshot, Nov 27, 2026)
 
-**Status:** have = data path built and its manifest committed (GQA / TextVQA: the eval splits); wired = config and code
-exist, no committed manifest; to wire = candidate. Counts: **have 32, wired 4, to wire 14, dropped 1.**
+This table records the Nov 27 inventory. Its have/wired/to-wire labels and counts (**have 32, wired 4, to wire 14, dropped 1**) are historical snapshot values, not a statement of current implementation status. Current phase status is in `README.md`; Set A/B and Set C state is in `docs/STATUS.md`.
 Graders are names of `grade()` in `adaloop/core/eval/extra_scorers.py` unless noted, as of commit `763f0bd`.
-Other agents are adding graders, AndroidControl and V* code; re-check those cells.
+Do not treat candidate rows or the wiring order below as approved current work. Verify code and data before using this inventory to plan implementation.
 
 **Overlap** = the eval-image hash check against GQA / TextVQA: applied / needed / n.a.
 **Size** = files we take, from Hub file listings (MB = 10^6 bytes). **Licence** = Hub tag or card; "not stated" if neither
@@ -117,7 +116,7 @@ candidate repo showed a gate flag; download access was not tested. `max_new_toke
 
 SWE-bench Multimodal, OSWorld, VisualWebArena, AndroidWorld: graded by running an environment. Not looked up on the Hub.
 
-## 6. Recommended wiring order
+## 6. Historical wiring proposal (Nov 27, not current marching orders)
 
 Verifiable first, small downloads first; about 10 GB free scratch on the server, so delete raw files after each build.
 
@@ -130,4 +129,4 @@ Verifiable first, small downloads first; about 10 GB free scratch on the server,
 7. GTA (small, new graders), then WebLINX (a few demos).
 8. Later or never before Dec 3: AITZ, GUI-Odyssey, MMDU / MM-MT-Bench / ConvBench (after the judge passes validation), m&m's.
 
-Each new set still needs the roadmap's spot check (10 "wrong" answers next to gold) before its labels are used.
+This proposed order is retained as research context, not an approved current work plan. Current priorities and decisions are in `docs/STATUS.md`. Any new dataset still needs a spot-check (10 wrong answers next to gold) before its labels are used.

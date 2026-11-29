@@ -1,7 +1,7 @@
 # Stop / loop gate on the saved grids (Nov 28, interim)
-> Status (Nov 29, 2026): current | interim results, pending new gate training data. See `README.md`.
+> Status (Nov 29, 2026): current interim evidence, rewritten Nov 29 | this comparison does not establish a learned-gate win. See `README.md` and `docs/RESULTS.md`.
 
-Verdict pending the new gate training data (`gate_train_t1`). Dev items only; test stays sealed. CPU.
+Interim CPU results on development items only; the test split remains sealed. The phase README records current status.
 
 Run: `HF_HUB_OFFLINE=1 python scripts/stop_gate.py` (config `configs/stop_gate.yaml`), tables in
 `execution_results/mvp/stop_gate/`, notebook `notebooks/03_training_adaptor/01_stop_or_loop.ipynb`

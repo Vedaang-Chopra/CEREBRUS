@@ -206,3 +206,12 @@ One entry per gate or design decision. Newest at the bottom. Format:
 - `notebooks/01_basic_load`, `02_pruning_effects`, `03_training_adaptor`, `04_post_training_encoder`; numbered in
   build order inside each. Loop inspection: `03_training_adaptor/02_loop_inspection` (one sample, no GPU) and
   `03_loop_signals` (batch analysis). Capture: `scripts/loop_capture.py`, `scripts/pace/loop_capture.sbatch`.
+
+## 2026-11-29 · Set-B method ranking and documentation layout
+- Result: Set-B method comparison ranks lowres first (49.9% at k=0.5; DivPrune 45.1%); full results and caveats are in `docs/RESULTS.md`.
+- Decision: use lowres-first as the current evidence-based method ranking; do not treat the earlier DivPrune selection (Nov 25, above) as the final Set-B choice. This ranking is not an approval to change training configuration.
+- Source: `docs/STATUS.md`, “Current focus” and `docs/RESULTS.md`, “Set-B method comparison at R=1”.
+- Decision: organize current documentation into phase folders with a single STATUS/RESULTS entry point; moved snapshots are retained under `archive/2026-11/docs/`.
+- Source: `docs/README.md` and `docs/STATUS.md`, updated Nov 29.
+- Supersedes the operational state in “Nov 27, 2026 · Compute: PACE is the main server while Inara is down”: that entry remains as a dated record only. Inara is the main host as of Nov 29; see `docs/operations/README.md`.
+- The notebook names in “Notebooks reorganised into stage folders” are also a dated Nov 27 snapshot. Use current paths in `notebooks/README.md` and phase guides; the old names are not current folder recommendations.

@@ -1,6 +1,6 @@
 # Literature review and complete paper checklist
 
-> Nov 2026 review; known errors per `../00_vision/reading_brief.md` §4; current gap in `../00_vision/vision_and_findings.md`.
+> Status (rewritten Nov 29, 2026): literature inventory and review snapshot. Its proposal-aligned Version B scope is historical, not current project state. See `../STATUS.md`, `../RESULTS.md`, and `../00_vision/README.md` for current scope and evidence; corrections are listed in `../00_vision/reading_brief.md` §4.
 
 ## Scope and provenance
 

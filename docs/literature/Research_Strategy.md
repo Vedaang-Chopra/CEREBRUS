@@ -1,6 +1,6 @@
 # Research strategy — Version B first (proposal-aligned)
 
-> Nov 2026 review; known errors per `../00_vision/reading_brief.md` §4; current gap in `../00_vision/vision_and_findings.md`.
+> Status (rewritten Nov 29, 2026): this is a historical literature-based strategy, not the active build order. Current focus, decisions, and results are in `../STATUS.md`, `../decisions.md`, and `../RESULTS.md`. Known review corrections: `../00_vision/reading_brief.md` §4.
 
 **Primary scope:** Vedaang Chopra, *Adaptive Looped VLM — Research Vision & Implementation Blueprint* (November 22, 2026), preserved verbatim as `Project_Proposal_Reference.txt`. This is a literature-based critique and refinement, **not** a claim that the proposed experiments have run. The November 24 backbone gate and December 3 course deliverable are targets in that proposal; their completion has not been verified here.
 

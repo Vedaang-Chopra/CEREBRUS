@@ -27,6 +27,6 @@ Run outputs go under `execution_results/`, not beside source notebooks or in the
 | File | Purpose | State |
 |---|---|---|
 | `agents_md_execution_folders.patch` | Proposed AGENTS.md execution-folder rules; **unapplied** and needs Vedaang's review/approval. | Current proposal |
-| `restructure_plan.md` | Notebook rewrite and restructure plan, Nov 28. | History / plan snapshot |
+| `archive/2026-11/docs/operations/restructure_plan.md` | Notebook rewrite and restructure plan, Nov 28. | History / plan snapshot |
 | `inference_server_setup_generic.md` | Generic Rivertam inference-server setup guide, not Inara run instructions. | Reference |
 | `results_inventory.md` | Results storage inventory and cleanup proposal; no move/delete is authorized by the note. | History / proposal |

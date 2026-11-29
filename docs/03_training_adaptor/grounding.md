@@ -1,5 +1,5 @@
 # H3: is attention in the right region a stop signal? (Nov 28, 2026)
-> Status (Nov 29, 2026): current | CPU analysis of saved captures; small-sample limits apply. See `README.md`.
+> Status (Nov 29, 2026): current evidence note, rewritten Nov 29 | CPU analysis of saved captures; small-sample limits apply. See `README.md`.
 
 If at pass p layer 17 looks at the gold box, is the answer right, and can that stop the loop? CPU only, on saved
 captures. No test rows. The samples are small (about 32 items per task).

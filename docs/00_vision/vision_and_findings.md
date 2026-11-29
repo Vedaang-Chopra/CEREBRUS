@@ -1,7 +1,7 @@
 # AdaLoop-VLM — Vision, Discussion and Findings
 
-v1 · Nov 24, 2026 · living document — update after each design session
-> Status (Nov 29, 2026): current research synthesis with dated history. Since Nov 24/27, Set-B loop/pruning evidence is available and the Dec 3 frozen-model controller scope is distinct from later PT-1/2/3; see `README.md`, `../RESULTS.md`, and `../STATUS.md`.
+v1 · Nov 24, 2026 · research synthesis; dated findings below
+> Status (rewritten Nov 29, 2026): use `README.md` for the current vision, `../STATUS.md` for live state, and `../RESULTS.md` for measured results. The Nov 27 framing is retained as dated history, not current status.
 Read this first in any new session. Details: `docs/00_vision/reading_brief.md` (paper cards with page anchors), `docs/adaloop_build_spec.md` (how), `archive/2026-11/docs/02_loop/adaloop_execution_plan.md` + `archive/2026-11/docs/02_loop/sprint_plan_nov30.md` (when, who).
 
 ---
@@ -92,14 +92,14 @@ Update Nov 27, 2026: H1 and H3 as written above are superseded by the redesign b
 
 ---
 
-## 4.4 Findings and hypotheses, Nov 27, 2026
+## 4.4 Findings and hypotheses, Nov 27, 2026 (historical)
 
-Source: `docs/03_training_adaptor/controller_roadmap.md`, `docs/decisions.md` (Nov 27), `docs/00_vision/simple.md`. Probes: n = 32 per task, +-9 pts, thinking off.
+Source: `docs/03_training_adaptor/controller_roadmap.md`, `docs/decisions.md` (Nov 27), `archive/2026-11/docs/00_vision/simple.md`. Probes: n = 32 per task, +-9 pts, thinking off.
 
-**Setup now**
-- Inara is down; PACE-ICE runs everything. Dec 3 scope = S0-S7 + S11-S14 on the frozen model. Post-training (S8-S10) comes after Dec 3.
-- DivPrune is frozen as the pruning method. Main grid is done (1,280 items x 15 cells).
-- Two papers inspire the two halves of the controller: Ouro (stop looping early) and AdaptVision (ask for more image).
+**Setup at the time**
+- Inara was reported down; PACE-ICE was the temporary host. Inara is the main host now; see `../operations/README.md`.
+- The initial method selection favored DivPrune. Set-B later ranked lowres first; see `../RESULTS.md` and `../STATUS.md`.
+- Dec 3 stage scope and live work have since changed; use `../DEC3_MVP.md` for the build spec and `../STATUS.md` for current status.
 
 **What we found**
 - Controller v1 failed: 57.3 vs best_fixed 58.5 at 0.5 x cost, equal to random. It saw mostly easy items and could not start at full image.
@@ -113,7 +113,7 @@ Source: `docs/03_training_adaptor/controller_roadmap.md`, `docs/decisions.md` (N
   0.22 / 0.18 at passes 2–5; `execution_results/tables/loop_inspect_summary.csv`).
 - LLM judge failed validation (94.9% < 95%). Rule verifiers per dataset; ChartQA uses `correct_clean`. Cauldron items carry `s8_check: pending`.
 
-**Next**
+**Next at the time**
 - Phase 4b: is attention on the answer region a stop signal? Phase 4c: key-patch maps + cut test vs DivPrune (feeds post-training and the QAFE encoder later).
 - Then the loop gate (Phase 5, Ouro half) and vision tokens vs loops (Phase 6, AdaptVision half).
 

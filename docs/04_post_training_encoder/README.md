@@ -1,4 +1,5 @@
 # Phase 04: Post-training encoder
+Current focus (Vedaang, Nov 29 afternoon): QAFE global + local first; see `docs/STATUS.md` "Current focus".
 
 Notebook folder `04_post_training_encoder` contains PT-1 LoRA “adaptor” (S8–S9) and the planned encoder work. This is distinct from notebook folder `03_training_adaptor`, which is the stop/loop/look controller (S11–S15).
 Can post-training make the model tolerate fewer visual tokens, then add question-aware selection and joint training?

@@ -42,5 +42,5 @@ The Nov 24 framing established the scientific motivation and literature gap. Sin
 
 ## Vision notes
 - `vision_and_findings.md` — living research synthesis; current sections are dated, earlier framing is retained as history.
-- `simple.md` — Nov 27 plain-language snapshot; historical status table, not the live tracker.
+- `archive/2026-11/docs/00_vision/simple.md` — Nov 27 plain-language snapshot; historical status table, not the live tracker. History.
 - `reading_brief.md` — Nov 24 literature evidence snapshot; keep its evidence boundary and page-specific claims.

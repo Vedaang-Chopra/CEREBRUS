@@ -1,13 +1,12 @@
 # Codebase map
 
-What exists in this repo, where it lives, and how to use it. Written so an AI agent (or Vedaang) can build a new
-notebook from this file alone. Checked against the code at commit `45ca42c` (Nov 28, 2026); notebook sections updated for the
-execution-folder split (uncommitted when written).
+> Status (rewritten Nov 29, 2026): current orientation guide | Check code and `notebooks/README.md` for live paths. The API usage inventory and several saved-output examples below are snapshots and may lag the repository.
+
+What exists in this repo, where it lives, and how to use it. Use this as orientation, then verify paths and public names in the current repository before relying on details. The map was last checked against code at commit `45ca42c` (Nov 28, 2026); its API-use references and some output paths are known to be stale.
 
 **Two files:**
 - this file: layout, how to build a notebook, package areas, every notebook, scripts, configs, outputs.
-- `docs/ai_context/API_REFERENCE.md`: **all 418 names `adaloop.api` exports**, with signature, one-line description,
-  source file and the notebooks that use each. Generated from the code; look a function up there before writing one.
+- `docs/ai_context/API_REFERENCE.md`: API signature snapshot from Nov 28, 2026. It may not include later exports or current notebook usage; verify names in `adaloop/api.py` and definitions before writing code.
 
 Contents: 1 how to build a notebook · 2 layout and layers · 3 package areas · 4 notebooks · 5 scripts and CLI ·
 6 configs · 7 outputs · 8 notes and results · 9 rules.
@@ -287,7 +286,7 @@ Test rows are sealed: `api.load_grid` refuses a table that holds test rows.
 | datasets and graders | `docs/00_datasets/task_catalog.md`, `docs/00_datasets/grader_spotcheck.md`, `docs/00_datasets/evaluation.md` |
 | model internals (Inkling2Loop) | `docs/01_looping/modeling_code.md` |
 | decisions with reasons | `docs/decisions.md` |
-| what agents tried before | `docs/ai_context/AGENT_EXECUTION_LOG.md` (not created yet; history is in `docs/decisions.md` and git log) |
+| prior decisions and implementation history | `docs/decisions.md` and git history |
 
 ---
 

@@ -42,7 +42,7 @@ docs/
 |---|---|---|
 | `00_vision/README.md` | Project motivation, phases, evidence boundary | Current |
 | `00_vision/vision_and_findings.md` | Research synthesis and dated findings | Current with history |
-| `00_vision/simple.md` | Plain-language explanation and stage snapshot | History snapshot |
+| `archive/2026-11/docs/00_vision/simple.md` | Plain-language explanation and stage snapshot | History snapshot |
 | `00_vision/reading_brief.md` | Literature cards and novelty evidence boundary | History snapshot |
 
 ### `00_datasets/`
@@ -94,7 +94,7 @@ docs/
 |---|---|---|
 | `operations/README.md` | Hosts, sync, notebooks, Hermes, outputs | Current |
 | `operations/agents_md_execution_folders.patch` | Proposed AGENTS.md change; unapplied | Proposal; Vedaang decision needed |
-| `operations/restructure_plan.md` | Notebook rewrite plan | History snapshot |
+| `archive/2026-11/docs/operations/restructure_plan.md` | Notebook rewrite plan | History snapshot |
 | `operations/inference_server_setup_generic.md` | Generic Rivertam inference-server procedure | Reference |
 | `operations/results_inventory.md` | Results cleanup/storage inventory proposal | History / proposal |
 

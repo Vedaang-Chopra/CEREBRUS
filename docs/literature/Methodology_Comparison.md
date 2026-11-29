@@ -1,6 +1,6 @@
 # Methodology comparison — 15 essential papers
 
-> Nov 2026 review; known errors per `../00_vision/reading_brief.md` §4; current gap in `../00_vision/vision_and_findings.md`.
+> Status (rewritten Nov 29, 2026): literature reference; its Version B/December 3 scope paragraph is a dated plan, not current project status. Use `../STATUS.md`, `../RESULTS.md`, and `../00_vision/README.md` for current scope and evidence. Known review corrections: `../00_vision/reading_brief.md` §4.
 
 **Scope update:** the November 22 proposal now governs the project (verbatim copy: `Project_Proposal_Reference.txt`). The 15 rows below remain the **full-arc** essential set, not a claim that each method is implemented for the December 3 Version B grid. For Version B, use a pre-existing frozen selector (especially P1 *SparseVLM* or *CRISP*) and train only the 15-action `(k,R)` controller from observed grid outcomes. Instruction-aware connector and learned vision-encoder papers chiefly inform later Version C. Do not confuse full-information controller learning with GRPO or decoder LoRA.
 

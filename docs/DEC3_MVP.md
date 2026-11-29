@@ -28,6 +28,8 @@ v1 · Nov 25, 2026 · owner: Vedaang · deadline: **Thu Dec 3, 11:59 PM ET** (CS
 
 This file is the build spec for the course submission. It is a **subset** of `docs/IMPLEMENTATION.md`: same package layout, fewer steps. Where they conflict before Dec 3, **this file wins**.
 
+> Current method note (Nov 29): earlier S5 planning and Nov 25 decisions favored DivPrune. The Set-B comparison ranks lowres first; this updates the evidence-based method ranking, not the configured training compressor. See `docs/RESULTS.md` and the Nov 29 entry in `docs/decisions.md`.
+
 > **Amendment (Nov 25):** the agent implements **everything**, CORE items included (Vedaang reviews instead of writing). **Tests = notebooks:** a small fixed set of numbered notebooks in stage folders `notebooks/NN_<stage>/` (index in `notebooks/README.md`), each with a few `assert` checks for its stage; Vedaang runs them himself (rule in `AGENTS.md`, build prompt in `archive/2026-11/docs/04_prompts/agent_build_mvp.md`). Where this conflicts with §3, §8 or §9, the amendment wins.
 
 ---
@@ -208,11 +210,10 @@ method, lam, seed, model_variant, item_id, benchmark, path, correct, flops_total
 
 > **Scope change (Vedaang, Nov 26):** build S11–S14 right after S7, on the frozen model (`base` variant only). S8–S10 (post-training) come after S14 and are redesigned (`docs/04_post_training_encoder/post_training_data.md`, `docs/04_post_training_encoder/post_training_open_questions.md`); the S8/S9 rows below are outdated. S11 trees and S12–S14 use `base` only until S10 exists.
 
-> **Controller redesign (Vedaang, Nov 27):** v1 (S12 on GQA/TextVQA) did not beat best_fixed. S11–S14 now follow
-> `docs/03_training_adaptor/controller_roadmap.md` (task catalog + verifiers → loops at 100% → DivPrune k × R → loop inspection
-> and grounding → loop gate → vision tokens vs loops). S7 is extended with complex, variety, Cauldron, multi-turn,
-> multi-image and offline agentic tasks (`docs/00_datasets/task_catalog.md`). Runs are on PACE while Inara is down.
-> S13 gains a baseline: best fixed R per task. Current state: `docs/STATUS.md`.
+> **Controller redesign (Vedaang, Nov 27):** v1 (S12 on GQA/TextVQA) did not beat best_fixed. S11–S14 follow
+> `docs/03_training_adaptor/controller_roadmap.md`; Set-B loop and pruning evidence is summarized in `docs/RESULTS.md`.
+> Inara is the main GPU host; see `docs/operations/README.md` for host and run procedures. Current state:
+> `docs/STATUS.md`.
 
 Owner columns match `docs/TEAM_PLAN.md` roles: **V** = Vedaang, **A** = data/eval teammate, **B** = experiments teammate.
 

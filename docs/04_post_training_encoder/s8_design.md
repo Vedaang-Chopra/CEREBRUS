@@ -1,5 +1,5 @@
 # S8 design review — teacher data for budget-tolerance distillation
-> Status (Nov 29, 2026): history | Nov 26 proposal; not approved and partly superseded. See `README.md`.
+> Status (Nov 29, 2026): history | Nov 26 proposal, not approved and superseded for current PT-1 details by `adaptor_readiness.md`. See `README.md` for current phase status.
 
 > **Nov 27, 2026: post-training (S8-S10) comes after Dec 3.** Cauldron/FineVision overlap re-filter (S8 hash check) is pending. Phase 4c key-patch maps are a possible distillation target (`controller_roadmap.md`).
 
