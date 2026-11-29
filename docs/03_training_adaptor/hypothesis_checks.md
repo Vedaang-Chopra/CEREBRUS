@@ -1,4 +1,5 @@
 # Hypothesis checks H2, H5, H6 on saved data (Nov 28, 2026)
+> Status (Nov 29, 2026): current | small CPU checks on saved data; “loop again?” remains inconclusive. See `README.md`.
 
 Small CPU checks on saved dev / ctrl_train rows and features. No model runs, no test-split rows, no controller training.
 Rerun: `python scripts/hypothesis_checks.py` (settings `configs/hypothesis_checks.yaml`); full tables in

@@ -1,4 +1,5 @@
 # Stop / loop gate on the saved grids (Nov 28, interim)
+> Status (Nov 29, 2026): current | interim results, pending new gate training data. See `README.md`.
 
 Verdict pending the new gate training data (`gate_train_t1`). Dev items only; test stays sealed. CPU.
 

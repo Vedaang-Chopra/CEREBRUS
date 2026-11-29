@@ -1,4 +1,5 @@
 # Post-training design: open questions (for external review, Nov 26, 2026)
+> Status (Nov 29, 2026): current | open design questions; proposal, not approved. See `README.md`.
 
 > **Nov 27, 2026: post-training (S8-S10) comes after Dec 3.** Cauldron/FineVision overlap re-filter (S8 hash check) is pending. Phase 4c key-patch maps are a possible distillation target (`controller_roadmap.md`).
 

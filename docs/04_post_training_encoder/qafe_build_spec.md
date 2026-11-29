@@ -1,4 +1,5 @@
 # QAFE — Low-Level Build Spec (agent-ready)
+> Status (Nov 29, 2026): current | planned after Dec 3; build has not started. See `README.md`.
 
 > **Nov 27, 2026: this work starts after Dec 3.** Dec 3 scope is S0-S7 + S11-S14 on the frozen model (`docs/STATUS.md`). Body below is unchanged (Nov 24).
 

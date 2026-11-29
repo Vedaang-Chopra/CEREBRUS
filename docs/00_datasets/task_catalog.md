@@ -1,3 +1,5 @@
+> Status (Nov 29, 2026): current | Set A/B are built; Set C awaits approval because its dev IDs risk leakage; see `docs/STATUS.md`.
+
 # Task catalog and verifiers (Phase 1 of `controller_roadmap.md`), Nov 27, 2026
 
 **Status:** have = data path built and its manifest committed (GQA / TextVQA: the eval splits); wired = config and code

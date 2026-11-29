@@ -1,4 +1,5 @@
 # Can the frozen loop tell when to stop? Review of all results and a plan (Nov 28, 2026)
+> Status (Nov 29, 2026): current | evidence review; phase notebooks not audited or run. See `README.md`.
 
 Written by the supervisor session for Vedaang. It collects every controller result so far, checks each number against
 its source file, reads four papers on adaptive depth, and proposes a small plan with success criteria fixed before any

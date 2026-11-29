@@ -1,3 +1,5 @@
+> Status (Nov 29, 2026): current | Grader policy excludes unvalidated judge labels; see `docs/decisions.md`.
+
 # Evaluation: answer extraction and scoring
 
 For the paper: "extraction (last ANSWER: line) + standard metric; GQA official exact match (LLaVA normalization);

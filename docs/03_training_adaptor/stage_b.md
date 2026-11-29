@@ -1,4 +1,5 @@
 # Stage B capture: A40 dataset for "can the state tell when another loop helps?"
+> Status (Nov 29, 2026): current | built and CPU-tested, not yet run on a GPU. See `README.md`.
 
 Plan: `gate_signal_review.md` §6. Script `scripts/stage_b_capture.py`, settings `configs/stage_b.yaml`, logic
 `adaloop/orchestration/stage_b.py`. Built and tested on CPU only. **Not yet run on a GPU.**

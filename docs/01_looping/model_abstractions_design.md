@@ -1,3 +1,5 @@
+> Status (Nov 29, 2026): current | Model and loop-control checks passed; Set-B loop results are recorded in `docs/STATUS.md`.
+
 # Model abstractions: design (short)
 
 Approved by Vedaang, 2026-11-25. Part of stage S0 in `docs/DEC3_MVP.md`.

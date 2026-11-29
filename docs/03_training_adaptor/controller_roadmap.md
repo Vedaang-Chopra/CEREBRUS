@@ -1,4 +1,5 @@
 # Controller roadmap, step by step (Nov 27, 2026; Vedaang's plan)
+> Status (Nov 29, 2026): current | roadmap and early phases remain useful; later status is in `README.md`.
 
 One problem at a time. Pruning = DivPrune. All runs: frozen TML-d24-varloop, thinking off unless a phase says otherwise.
 

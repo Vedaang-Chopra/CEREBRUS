@@ -1,3 +1,5 @@
+> Status (Nov 29, 2026): history | Small manual spot-check only; images were unavailable, so labels were not validated; see `evaluation.md`.
+
 # Grader spot-check (2026-11-27)
 
 Rows: `execution_results/mvp/extra_b8_padded/<set>/grid_partial.parquet` (32 dev items per set) and `multiimage_b1` (MuirBench).

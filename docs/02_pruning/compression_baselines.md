@@ -1,3 +1,5 @@
+> Status (Nov 29, 2026): current | DivPrune was frozen Nov 27, but Set B ranks lowres first; adaptor config still uses DivPrune; see `docs/STATUS.md`.
+
 # Visual-token compression baselines (S4 / S5)
 
 > **Nov 27, 2026: DivPrune is frozen** as the pruning method (S5 result; nb07 on PACE). The rest of this note is the research record.

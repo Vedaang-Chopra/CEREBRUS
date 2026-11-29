@@ -1,4 +1,5 @@
 # Set C and adaptor readiness audit
+> Status (Nov 29, 2026): current | readiness audit; Set C and compressor decisions remain open. See `README.md`.
 
 Read-only audit written Nov 29, 2026. Source of truth for current project state: `docs/STATUS.md`; the readiness details below distinguish implemented code from draft proposals. The raw notebook snapshots were inspected where present; no notebook execution was performed.
 

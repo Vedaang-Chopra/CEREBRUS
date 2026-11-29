@@ -1,3 +1,5 @@
+> Status (Nov 29, 2026): current | Pass-state equivalence is documented; thinking still uses older res512 files; see `docs/session_state.md`.
+
 # Inkling2Loop modeling code: positions and loop passes (stages S3, S3b)
 
 Source read: `huggingface/transformers` @ `2f1bc5e321b9a736200a590d6e7743ccdeb60772` (the `pyproject.toml` pin),
