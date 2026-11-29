@@ -402,6 +402,35 @@ def test_default_rows_unchanged() -> None:
     print("✓ PASS extra: GQA / TextVQA rows are as before")
 
 
+def test_saved_extra_grid_complete_requires_every_matching_item_cell() -> None:
+    cfg = {"k_grid": [1.0, 0.5], "R_grid": [1, 2]}
+    dev = _items(["exact"])[0]
+    train = Item(item_id="train", benchmark="mathvista", split="ctrl_train", image_id="train",
+                 image=Image.new("RGB", (32, 16)), question="train?", answers=("yes",),
+                 meta={"grader": "exact", "choices": None})
+    items = [dev, train]
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "configs").mkdir()
+        (root / "configs" / "results.yaml").write_text("grid_extra:\n  - pulled\n")
+        folder = root / "execution_results" / "pulled" / "mathvista"
+        folder.mkdir(parents=True)
+        digest = api.config_hash(cfg)
+        rows = [{"benchmark": "mathvista", "item_id": dev.item_id, "split": "dev", "rerun_id": 0,
+                 "config_hash": digest, "k": k, "R": R} for k in cfg["k_grid"] for R in cfg["R_grid"]]
+        path = folder / "grid_rows.jsonl"
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        assert not api.saved_extra_grid_complete(cfg, root, "mathvista", items)
+        assert api.saved_extra_grid_complete(cfg, root, "mathvista", [dev])
+
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows[:-1]))
+        assert not api.saved_extra_grid_complete(cfg, root, "mathvista", [dev])
+
+        path.write_text("".join(json.dumps({**row, "config_hash": "other"}) + "\n" for row in rows))
+        assert not api.saved_extra_grid_complete(cfg, root, "mathvista", [dev])
+    print("✓ PASS extra: pulled grids require every requested split, item, cell, and config hash")
+
+
 if __name__ == "__main__":
     test_hash_is_the_grids()
     test_rows()
@@ -412,3 +441,4 @@ if __name__ == "__main__":
     test_run_folder_and_check()
     test_cross_gpu_compare()
     test_default_rows_unchanged()
+    test_saved_extra_grid_complete_requires_every_matching_item_cell()

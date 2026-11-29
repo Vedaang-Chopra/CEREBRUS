@@ -182,12 +182,15 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `read_results` | `(path) -> list[dict]` | Load the rows of a results JSONL file. | `orchestration/evaluate.py` | archived S1 workflow, 02_thinking, archived baseline workflow |
 | `load_set_a` | `(settings, root) -> dict[str, Any]` | Load the first set-A dev ids per manifest from saved grid rows and name missing items. | `orchestration/sets.py` | 02_verifiers |
 | `load_b_grid` | `(root, n_items) -> pd.DataFrame` | Load all set-B saved-grid rows; `DataFrame.attrs["coverage"]` names missing datasets or cells, and ChartQA carries `correct_clean` when regraded rows exist. | `analysis/b_grid.py` | — |
+| `dataset_table` | `(root, n_items) -> pd.DataFrame` | One row per set-B manifest with split sizes, source, grader, judge need, and saved-grid coverage. | `analysis/datasets.py` | 01_datasets |
 | `save_set_a` | `(set_a, settings, root) -> Path` | Write the selected set-A rows as JSONL at the configured output path. | `orchestration/sets.py` | — |
 | `check_set_verifiers` | `(set_a) -> list[dict[str, Any]]` | Per dataset, check rule-verifier gold acceptance and wrong-answer rejection without calling a judge. | `orchestration/sets.py` | 02_verifiers |
+| `check_judge_verifiers` | `(set_a, settings, root, opener) -> list[dict[str, Any]]` | Call the configured local OpenAI-style judge on right and wrong strings for set-A judge rows. | `orchestration/sets.py` | 02_verifiers |
 | `save_preview` | `(items, folder, name) -> Path` | Write `<name>.json` (every item without its image) and `<name>.jpg` (the first item's image). | `orchestration/preview.py` | archived S1 workflow |
 | `load_preview` | `(folder, name) -> list[dict]` | The rows `save_preview` wrote; the first row also gets `image_path`. | `orchestration/preview.py` | archived S1 workflow |
 | `run_evaluation` | `(vlm, items, cfg, R, out_path, resume, batch_size, vlms) -> dict` | Evaluate `items` at loop count R, appending rows to `out_path`; return the summary. | `orchestration/evaluate.py` | archived S1 workflow, 02_thinking, archived baseline workflow |
 | `extra_dir` | `(cfg, root, base, tag) -> Path` | <out_dir>/<base>_b<size>[_padded][_<tag>]. | `orchestration/extra_grid.py` | — |
+| `saved_extra_grid_complete` | `(cfg, root, dataset, items) -> bool` | Whether pulled `grid_extra` rows cover every requested dev item-cell under the same config hash. | `orchestration/extra_grid.py` | — |
 | `extra_rerun_items` | `(items, cfg) -> list[Item]` | `extra_benchmarks.n_rerun` of one dataset's items, a seeded sample. | `orchestration/extra_grid.py` | — |
 | `run_folder` | `(vlm, items, only, again, cfg, root, folder, launch, dataset) -> tuple[int, float]` | All grid cells of `only` (batches cut from `items`) and the re-run of `again` into `folder`; resumable. | `orchestration/extra_grid.py` | — |
 | `load_features` | `(path) -> dict` | Read a file written by `save_features`. | `orchestration/features.py` | 02_best_method |

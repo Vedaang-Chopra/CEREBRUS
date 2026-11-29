@@ -8,3 +8,9 @@ extra_manifest_glob: extra_*.json
 main_result: grid_main
 extra_result: grid_extra
 output: execution_results/sets/A.jsonl
+judge_prompt_config: configs/judge.yaml
+judge_endpoint:
+  url: http://localhost:8001/v1/chat/completions
+  model: qwen3.8-27b
+  timeout: 30
+  max_tokens: 8

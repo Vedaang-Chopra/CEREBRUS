@@ -83,7 +83,7 @@ def test_set_a_and_verifiers(tmp_path) -> None:
     assert len(api.read_results(output)) == len(set_a["rows"])
 
     checks = {row["dataset"]: row for row in api.check_set_verifiers(set_a)}
-    assert checks["judge"]["status"] == "judge, not checked yet"
+    assert checks["judge"]["status"] == "judge, not checked"
     for dataset, grader, _, _ in rows:
         if grader != "judge":
             assert checks[dataset]["status"] == "PASS"

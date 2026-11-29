@@ -161,7 +161,8 @@ notebook loads the model. The purpose of each, in one line, is in
 
 | Folder | Notebook | What it is for | Runs on |
 |---|---|---|---|
-| `00_dataset_prep` | `02_verifiers` | set A from saved grid rows; gold/wrong rule-verifier checks without models or judges | CPU |
+| `00_dataset_prep` | `01_datasets` | all 32 set-B manifests: split sizes, sources, graders, and saved-grid coverage | CPU |
+| | `02_verifiers` | set A from saved grid rows; gold/wrong rule-verifier checks and optional Mac-local judge checks | CPU |
 | `01_looping` | `01_load_model` | S0: load the model, loops change the output | GPU |
 | | `02_thinking` | S2: answer prefill vs thinking budget; resolution check (`RUN_RESOLUTION`) | GPU |
 | | `03_loop_one_example` | one sample inside the shared block across passes (reads `scripts/loop_capture.py` output) | CPU |

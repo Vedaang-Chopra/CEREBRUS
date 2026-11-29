@@ -7,13 +7,17 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
+import pandas as pd
 import torch
 
 from adaloop.data.splits import load_manifest
+from adaloop.orchestration.evaluate import read_results
 from adaloop.orchestration.grid import grid_dir, rerun_items, run_grid
+from adaloop.orchestration.results import result_path
 from adaloop.orchestration.run_meta import CARD, record_launch
 from adaloop.schemas.items import Item
 from adaloop.schemas.vlm import LoadedVLM
+from utils.hashing import config_hash
 
 EXTRA_CARD = CARD + """
 ## Extra controller-training data (one folder per dataset, configs/extra_datasets.yaml)
@@ -41,6 +45,26 @@ def extra_dir(cfg: dict, root: str | Path, base: str = "extra", tag: str | None 
 def extra_rerun_items(items: Sequence[Item], cfg: dict) -> list[Item]:
     """`extra_benchmarks.n_rerun` of one dataset's items, a seeded sample."""
     return rerun_items(items, cfg["extra_benchmarks"]["n_rerun"], cfg["splits"]["seed"])
+
+
+def saved_extra_grid_complete(cfg: dict, root: str | Path, dataset: str, items: Sequence[Item]) -> bool:
+    """Whether the configured pulled result has every requested item-cell of this grid config."""
+    wanted = {(str(item.item_id), item.split, k, R) for item in items
+              for k in cfg["k_grid"] for R in cfg["R_grid"]}
+    if not wanted:
+        return False
+    try:
+        folder = result_path("grid_extra", root, dataset)
+    except ValueError:
+        return False
+    parquet = folder / "grid.parquet"
+    rows = pd.read_parquet(parquet).to_dict("records") if parquet.is_file() else [
+        row for path in folder.glob("grid_*.jsonl") for row in read_results(path)]
+    digest = config_hash(cfg)
+    have = {(str(row.get("item_id")), row.get("split"), row.get("k"), row.get("R")) for row in rows
+            if row.get("benchmark") == dataset and row.get("rerun_id", 0) == 0
+            and row.get("config_hash") == digest}
+    return wanted <= have
 
 
 def check_one_gpu(folder: str | Path, gpu_type: str) -> None:

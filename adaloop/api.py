@@ -1,5 +1,6 @@
 """Public entry points. Notebooks and scripts import only this module."""
 from adaloop.analysis.b_grid import load_b_grid
+from adaloop.analysis.datasets import dataset_table
 from adaloop.core.controller.baselines import hull_mix, upper_hull
 from adaloop.core.controller.chooser import Chooser, chooser_loss
 from adaloop.core.controller.curves import interpolation_weights
@@ -114,7 +115,7 @@ from adaloop.core.train.teacher_store import load_records, read_index
 from adaloop.data.extra import build_extra_splits, load_extra
 from adaloop.data.extra_train import build_extra_train_splits, load_extra_train
 from adaloop.orchestration.cross_gpu import compare_gpu_runs, cross_gpu_items
-from adaloop.orchestration.extra_grid import extra_dir, extra_rerun_items, run_folder
+from adaloop.orchestration.extra_grid import extra_dir, extra_rerun_items, run_folder, saved_extra_grid_complete
 from adaloop.data.gqa import build_gqa_splits, load_gqa
 from adaloop.data.post.eval_hashes import all_eval_hashes
 from adaloop.data.post.images import dhash, near_eval, phash
@@ -290,7 +291,7 @@ from adaloop.orchestration.teacher_cache import (
     teacher_total_records,
 )
 from adaloop.orchestration.stop_gate import load_stop_gate, run_stop_gate
-from adaloop.orchestration.sets import check_set_verifiers, load_set_a, save_set_a
+from adaloop.orchestration.sets import check_judge_verifiers, check_set_verifiers, load_set_a, save_set_a
 from adaloop.orchestration.token_scan import run_token_scan, token_scan_table
 from adaloop.orchestration.torch_trace import trace_item
 from adaloop.orchestration.train_lora import lora_run_dir, lora_run_estimate, require_compressor, train_lora
@@ -316,9 +317,11 @@ from utils.servers import is_gpu_host, server_name
 
 __all__ = [
     "load_b_grid",
+    "dataset_table",
     "run_stop_gate",
     "load_stop_gate",
     "check_set_verifiers",
+    "check_judge_verifiers",
     "load_set_a",
     "save_set_a",
     "plot_stop_gate",
@@ -651,6 +654,7 @@ __all__ = [
     "build_extra_train_splits",
     "load_extra_train",
     "extra_dir",
+    "saved_extra_grid_complete",
     "extra_rerun_items",
     "run_folder",
     "cross_gpu_items",

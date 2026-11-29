@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 from typing import Any
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 import pandas as pd
 
@@ -10,6 +12,7 @@ from adaloop.core.eval.scorers import score
 from adaloop.data.splits import load_manifest
 from adaloop.orchestration.evaluate import read_results
 from adaloop.orchestration.results import result_path
+from utils.io import load_config
 
 
 def _dataset_name(path: Path) -> str:
@@ -154,10 +157,48 @@ def check_set_verifiers(set_a: dict[str, Any]) -> list[dict[str, Any]]:
         elif checked and (gold_passes != len(checked) or wrong_fails != len(checked)):
             status = "FAIL"
         elif judges:
-            status = "judge, not checked yet"
+            status = "judge, not checked"
         else:
             status = "PASS"
         records.append({"dataset": dataset, "verifier": ", ".join(verifiers), "items": len(rows),
                         "gold passes": gold_passes, "wrong fails": wrong_fails, "status": status,
                         "missing_items": missing, "judge_items": judges})
+    return records
+
+
+def check_judge_verifiers(set_a: dict[str, Any], settings: dict[str, Any], root: str | Path = ".",
+                          opener: Any = urlopen) -> list[dict[str, Any]]:
+    """Ask the configured OpenAI-style judge about gold and wrong answers for judge rows."""
+    endpoint = settings["judge_endpoint"]
+    judge = load_config(Path(root) / settings["judge_prompt_config"])["judge"]
+    records = []
+    for row in (row for row in set_a["rows"] if row.get("grader") == "judge"):
+        answers = " | ".join(dict.fromkeys(map(str, row["answers"])))
+        replies, verdicts = {}, {}
+        for name, prediction in (("right", _gold_prediction(row)), ("wrong", "not the gold answer")):
+            user = judge["user"].format(question=row["question"], answers=answers, pred=prediction)
+            payload = {"model": endpoint["model"], "messages": [
+                {"role": "system", "content": judge["system"]}, {"role": "user", "content": user}],
+                "temperature": 0, "max_tokens": endpoint["max_tokens"],
+                "chat_template_kwargs": {"enable_thinking": False}}
+            request = Request(endpoint["url"], data=json.dumps(payload).encode(),
+                              headers={"Content-Type": "application/json"})
+            try:
+                response = opener(request, timeout=endpoint["timeout"])
+                content = json.loads(response.read().decode())["choices"][0]["message"]["content"]
+                if not isinstance(content, str):
+                    raise TypeError("judge response content must be a string")
+            except (HTTPError, URLError, TimeoutError, OSError) as error:
+                return [{"status": f"judge server not reachable: {error}"}]
+            except (json.JSONDecodeError, KeyError, IndexError, TypeError, AttributeError):
+                content = ""
+            replies[name] = content
+            verdicts[name] = content.split(maxsplit=1)[0].strip(".,!?;:").lower() if content.split() else "invalid"
+            if verdicts[name] not in {"yes", "no"}:
+                verdicts[name] = "invalid"
+        status = "INVALID" if "invalid" in verdicts.values() else "PASS" if verdicts == {"right": "yes", "wrong": "no"} else "FAIL"
+        records.append({"dataset": row["benchmark"], "item_id": row["item_id"],
+                        "right_answer": _gold_prediction(row), "right_reply": replies["right"],
+                        "right_verdict": verdicts["right"], "wrong_answer": "not the gold answer",
+                        "wrong_reply": replies["wrong"], "wrong_verdict": verdicts["wrong"], "status": status})
     return records

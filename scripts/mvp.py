@@ -16,7 +16,7 @@
   python scripts/mvp.py probe-report            # the report again, from probe_b8/grid.parquet (CPU)
   python scripts/mvp.py regrade --dir <folder>  # grid_regraded.parquet: ChartQA format-cleaned score beside `correct` (CPU)
   python scripts/mvp.py extra-splits [--datasets a,b]   # controller-training data (configs/extra_datasets.yaml); no GPU
-  python scripts/mvp.py extra-grid [--datasets a,b] [--limit N | --dev N] [--tag NAME]   # 15 cells per dataset, resumable
+  python scripts/mvp.py extra-grid [--datasets a,b] [--limit N | --dev N] [--force] [--tag NAME]   # 15 cells per dataset, resumable
   python scripts/mvp.py upfront --extra [--datasets a,b] [--limit N] [--tag NAME]   # their upfront features
   python scripts/mvp.py cross-gpu-check --tag h200      # the same items on one GPU type, into xgpu_b8_padded_h200
   python scripts/mvp.py cross-gpu-check --compare h200 a100   # agreement per cell (CPU)
@@ -416,7 +416,7 @@ def cmd_extra_grid(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
     base = api.extra_dir(cfg, ROOT, "extra" if args.limit is None else "extra_sample", args.tag)
     n_cells = len(cfg["k_grid"]) * len(cfg["R_grid"])
     print(f"config {api.config_hash(cfg)} | {names} x {n_cells} cells | {base}")
-    vlm = api.load_model(cfg)
+    vlm = None
     for name in built_names(cfg, names):
         items = api.load_extra_train(cfg, name, root=ROOT)  # all of them define the batches, also under --limit
         if args.dev is not None:
@@ -424,9 +424,14 @@ def cmd_extra_grid(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None
         else:
             only = items if args.limit is None else items[: args.limit]
             again = api.extra_rerun_items(items, cfg) if args.limit is None else only[:1]
+        if args.limit is None and not args.force and api.saved_extra_grid_complete(cfg, ROOT, name, only):
+            print(f"SKIPPED {name}: pulled grid_extra has every requested dev item-cell for this config")
+            continue
         folder = base / name
         launch = {"command": "extra-grid", "dataset": name, "limit": args.limit, "dev": args.dev}
         print(f"[STAGE] {name}: {len(only)} items + {len(again)} re-run")
+        if vlm is None:
+            vlm = api.load_model(cfg)
         generated, seconds = api.run_folder(vlm, items, only, again, cfg, ROOT, folder, launch, dataset=name)
         print(f"{name}: {generated} answers generated"
               + (f" | {seconds / generated:.3f} s per answer" if generated else ""))
@@ -753,6 +758,7 @@ def main() -> None:
     parser.add_argument("--loops", type=int, nargs="+", default=[3])
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--dev", type=int, default=None, help="extra-grid: only the first N dev items per dataset")
+    parser.add_argument("--force", action="store_true", help="extra-grid: run even when pulled grid_extra is complete")
     parser.add_argument("--grow", action="store_true", help="splits: extend the manifests to splits.sizes")
     parser.add_argument("--per-split", type=int, default=None, help="grid: quick pass, first N items per benchmark x split")
     parser.add_argument("--only", choices=BENCHMARKS, help="pareto: one benchmark (two processes may share the GPU)")

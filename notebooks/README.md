@@ -24,7 +24,8 @@ Not yet split (they still load the model themselves): `01_looping/01_load_model`
 
 | Notebook | Purpose | `api` functions used |
 |---|---|---|
-| `02_verifiers` | CPU-only set A selection from saved grid rows and gold/wrong rule-verifier checks; judge rows are reported but never judged | `setup_notebook`, `load_config`, `load_set_a`, `save_set_a`, `check_set_verifiers` |
+| `01_datasets` | CPU-only inventory: all 32 set-B manifests, split sizes, source repository, graders, and saved-grid coverage; MuirBench, AndroidControl, V* and multi-turn have probe runs only | `setup_notebook`, `load_config`, `dataset_table` |
+| `02_verifiers` | CPU-only set-A gold/wrong rule-verifier checks; an optional Mac-only local judge checks judge rows without saving outputs | `setup_notebook`, `load_config`, `load_set_a`, `check_set_verifiers`, `check_judge_verifiers` |
 
 ## The notebooks
 
