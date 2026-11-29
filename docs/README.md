@@ -16,6 +16,7 @@
 | `notes/` | Agent/Vedaang notes, e.g. `modeling_code.md` (Inkling2Loop internals) | When a step asks |
 | `notes/task_catalog.md` | Every dataset with its verifier, licence, size, status and wiring order | Before adding or running a task |
 | `notes/gate_signal_review.md` | All controller results checked against files, four adaptive-depth papers, plan + fixed success criteria for the stop-signal study (Nov 28, for review) | Before any gate / stop-signal work |
+| `notes/restructure_plan.md` | Notebook and dataset restructure: A/B/C/test sets, new stage folders, what to run vs skip, GPU estimates, order (Nov 28, plan) | Before moving notebooks or building sets |
 | `notes/controller_roadmap.md` | Controller plan step by step (phases 1–6, grounding hypothesis, key-patch maps), status, open items | Before any controller work |
 | `notes/grader_spotcheck.md` | 10 wrong answers per dataset vs gold: which graders are safe for training | Before using a dataset's labels |
 | `notes/study_brief_s8_s14.md` | Study brief for a chat assistant (snapshot Nov 27; controller since redesigned) | Learning background |
