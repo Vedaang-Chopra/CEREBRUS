@@ -161,92 +161,17 @@ notebook loads the model. The purpose of each, in one line, is in
 
 | Folder | Notebook | What it is for | Runs on |
 |---|---|---|---|
-| `00_dataset_prep` | `01_datasets` | all 32 set-B manifests: split sizes, sources, graders, and saved-grid coverage | CPU |
-| | `02_verifiers` | set A from saved grid rows; gold/wrong rule-verifier checks and optional Mac-local judge checks | CPU |
-| `01_looping` | `01_load_model` | S0: load the model, loops change the output | GPU |
-| | `02_thinking` | S2: answer prefill vs thinking budget; resolution check (`RUN_RESOLUTION`) | GPU |
-| | `03_loop_one_example` | one sample inside the shared block across passes (reads `scripts/loop_capture.py` output) | CPU |
-| | `06_loop_signals` | stop-or-loop signals on saved grid features: patterns, PCA, probes | CPU |
-| `02_pruning_effects` | `01_pruning_one_example` | S0: visual tokens, selectors, pruning | GPU |
-| | `02_best_method` | S4/S4b/S5: compression methods, features, comparison, Pareto sweep | GPU |
-| | `06_kr_grid` | S7: the k × R grid: figures, noise, headroom, multi-turn | CPU (runs: `scripts/mvp.py`, `execution/01_*`) |
-| `03_training_adaptor` | `01_stop_or_loop` | stop/loop gate at k=1 and low k, LOOK labels, grounding (Step-7) | CPU |
-| | `02_stop_loop_look` | S11-S14: tree, controller, heuristic, baselines, headline, headroom gate | CPU (training: `execution/04_*`) |
-| `04_post_training_encoder` | `01_post_training_data` | post-training candidate store: summary, samples, no eval overlap | CPU |
-| | `02_teacher_cache` | S8: teacher cache (one item, live = cache, resume, summary) | CPU (runs: `execution/02_*`) |
-| | `03_post_training` | S9: LoRA one step, gradients, teacher pairing, smoke train, eval probe | CPU (runs: `execution/03_*`) |
+| `00_dataset_prep` | `01_datasets`, `02_verifiers` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
+| `01_looping` | `01_load_model`, `02_thinking`, `03_loop_one_example`, `04_loop_results`, `05_loop_signals`, `execution/01_grid_run`, `execution/02_loop_captures`, `execution/03_cost_timing`, `execution/04_thinking_run` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
+| `02_pruning_effects` | `01_pruning_one_example`, `02_best_method`, `03_pruning_with_loops`, `04_pruning_results`, `execution/01_grid_one_sample`, `execution/02_resolution_check`, `execution/03_compression_comparison`, `execution/04_pareto_sweep`, `execution/05_multiturn` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
+| `03_training_adaptor` | `01_stop_or_loop`, `02_stop_loop_look`, `03_low_k_and_grounding`, `execution/01_stop_gate_run`, `execution/02_controller_run`, `execution/03_grounding_run` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
+| `04_post_training_encoder` | `01_post_training_data`, `02_teacher_cache`, `03_post_training`, `execution/01_data_build`, `execution/02_teacher_cache_run`, `execution/03_lora_checks`, `execution/04_lora_smoke`, `execution/05_lora_eval_probe` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
 
 `notebooks/mvp_results.ipynb` (paper tables and figures from saved artifacts) is planned, not created.
 
 ### Per notebook: steps, flags, `api` calls
 
-#### `notebooks/01_looping/01_load_model.ipynb`
-- Runs on: **GPU host** (loads the model) · 30 cells
-- Steps: Step-1: - Setup Model · Step-3: - Variable number of Loops · Compare Output Distibutions
-- `api` used: `count_layer_calls`, `expected_layer_calls`, `generate`, `load_config`, `load_image`, `load_model`, `prepare_inputs`, `set_loops`
-
-#### `notebooks/01_looping/02_thinking.ipynb`
-- Runs on: **GPU host** (loads the model) · 61 cells
-- Flags: `RUN_RESOLUTION = False`, `RUN_VARIANTS = False`
-- Steps: Step-1:- Load the model · Step-2:- The prompt the model sees · Step-3:- One item per benchmark under both variants · Step-4:- P against T (done-when) · Step-5:- Resolution check: a sharper image plus DivPrune against 512 px · Step-6:- Decision to log · Step-7:- Figure F02
-- `api` used: `GenerationResult`, `compare_copies`, `config_hash`, `evaluate_item`, `extract_answer`, `git_hash`, `item_inputs`, `load_gqa`, `load_models`, `load_textvqa`, `n_keep_for`, `plot_resolution`, `plot_thinking_off`, `read_answer`, `read_results`, `resolution_cells`, `resolution_gain`, `resolution_memory`, `resolution_table`, `resolution_token_counts`, `run_evaluation`, `run_resolution`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`
-
-#### `notebooks/02_pruning_effects/01_pruning_one_example.ipynb`
-- Runs on: **GPU host** (loads the model) · 42 cells
-- Steps: Step-1: - Setup Model · Step-4: - Token pruning
-- `api` used: `extract_visual_tokens`, `generate`, `last_logits`, `load_config`, `load_image`, `load_model`, `prepare_inputs`, `prune_inputs`, `question_embeddings`, `random_selector`, `set_loops`, `text_mean_selector`, `uniform_selector`
-
-#### `notebooks/02_pruning_effects/02_best_method.ipynb`
-- Runs on: **GPU host** (loads the model) · 66 cells
-- Flags: `RUN_BATCH_CHECK = False`, `RUN_BATCH_DIAG = True`, `RUN_FULL_DEV = False`, `RUN_PARETO = True`, `RUN_SAMPLE = False`
-- Steps: Step-1:- Load the model and the noun tagger · Step-2:- Two items and the uncompressed reference · Step-3:- k = 100% changes nothing · Step-4:- Each method at 25% and 50% (paste this output) · Step-5:- Controller features, one item first (stage S4b) · Step-6:- Which method? (stage S5) · Step-7:- Pareto sweep (stage S5b)
-- `api` used: `METHODS`, `batchable_items`, `check_batched`, `comparison_cells`, `comparison_table`, `compress`, `config_hash`, `diagnose_batch`, `encode_vision`, `generate_answers`, `git_hash`, `is_gpu_host`, `item_inputs`, `load_features`, `load_gqa`, `load_models`, `load_textvqa`, `n_keep_for`, `pareto_cells`, `pareto_front`, `pareto_seconds_per_answer`, `pareto_status`, `pareto_table`, `pick_winner`, `plot_pareto`, `read_answer`, `run_comparison`, `run_item_cells`, `run_pareto`, `save_features`, `save_figure`, `save_table`, `score`, `set_loops`, `set_paper_style`, `setup_notebook`
-
-#### `notebooks/02_pruning_effects/06_kr_grid.ipynb`
-- Runs on: CPU (reads saved data, no model) · 43 cells
-- Steps: Step-1:- The full grid · Step-2:- Figure F07 and F08: the k x R surface · Step-3:- Nondeterminism: run 0 against run 1 · Step-4:- Headroom vs single-cell best_fixed (preliminary; official gate in nb11, hull) (T2, F09) · Step-5:- Batch 1 against the grid batch · Step-6:- The sample grid · Step-7:- Several questions on one image (multi-turn) · Step-8:- One item per benchmark and one grid batch
-- `api` used: `cell_table`, `check_run`, `config_hash`, `git_hash`, `grid_config`, `grid_dir`, `headroom_table`, `is_gpu_host`, `load_config`, `load_grid`, `load_turns`, `noise_rate`, `plot_accuracy_vs_r`, `plot_cell_pareto`, `plot_headroom`, `plot_kr_accuracy`, `require_saved`, `save_figure`, `save_table`, `set_paper_style`, `setup_notebook`
-- `execution/01_grid_one_sample.ipynb` (GPU host) uses: `batchable_items`, `config_hash`, `git_hash`, `grid_config`, `grid_items`, `is_gpu_host`, `item_chunks`, `load_gqa`, `load_models`, `load_textvqa`, `run_item_cells`, `run_items_cells`, `setup_notebook`
-
-#### `notebooks/01_looping/03_loop_one_example.ipynb`
-- Runs on: CPU (reads saved data, no model) · 38 cells
-- Steps: Step-1:- Pick the sample · Step-2:- Image, question, gold · Step-3:- The answer after each pass · Step-4:- The last-token state per pass · Step-5:- Logit lens: what the model would answer after each pass · Step-6:- Where the last token looks · Step-7:- Which image patches still change · Step-8:- The other shared layers (only with an all-layers capture)
-- `api` used: `config_hash`, `git_hash`, `grid_config`, `image_grids`, `is_gpu_host`, `item_answers`, `load_config`, `load_loop_inspect`, `loop_samples`, `missing_plots`, `pass_cosines`, `pick_sample`, `plot_attention`, `plot_item_images`, `plot_layers`, `plot_pass_geometry`, `plot_pass_vectors`, `plot_patch_change`, `plot_readout`, `plot_top_tokens`, `readout_table`, `sample_images`, `save_figure`, `set_paper_style`, `setup_notebook`, `split_by_image`, `vector_table`
-
-#### `notebooks/01_looping/06_loop_signals.ipynb`
-- Runs on: CPU (reads saved data, no model) · 55 cells
-- Steps: Step-1:- Load outcomes and pass states · Step-2:- Right / wrong patterns over R = 1..P · Step-3:- The features pass by pass · Step-4:- Where the states sit (embedding view) · Step-5:- Single dimensions · Step-6:- Linear probes · Step-7:- Stop when the answer repeats · Step-8:- Inside the shared block: the saved captures · Step-9:- Per pass, one line per task · Step-10:- The 32-item summary set by benchmark
-- `api` used: `PATTERNS`, `answers_table`, `config_hash`, `difference_summary`, `git_hash`, `grid_config`, `is_gpu_host`, `load_config`, `load_loop_inspect`, `load_loop_signals`, `loop_pattern_labels`, `loop_samples`, `loop_task_table`, `pass_feature_table`, `pattern_table`, `pca_points`, `plot_changing_dims`, `plot_inspect_summary`, `plot_pass_distributions`, `plot_pass_embedding`, `plot_right_wrong_diff`, `plot_state_values`, `plot_task_signals`, `probe_table`, `right_wrong_difference`, `save_figure`, `setup_notebook`, `state_dim_change`, `stop_rule_table`, `summary_table`, `trajectory_items`, `umap_points`
-
-#### `notebooks/03_training_adaptor/02_stop_loop_look.ipynb`
-- Runs on: CPU (reads saved data, no model) · 60 cells
-- Steps: Step-1:- The trajectory tree (S11) · Step-2:- The controller and the heuristic (S12) · Step-3:- Baselines (S13) · Step-4:- Headline (S14) · Step-5:- Figure F10
-- `api` used: `SYNTHETIC_PARAMS`, `build_tree`, `chosen_arch`, `config_hash`, `controller_dir`, `controller_settings`, `cost_params_from_config`, `git_hash`, `grid_config`, `grid_dir`, `is_gpu_host`, `load_config`, `load_controller_inputs`, `load_item_images`, `plot_iso_cost`, `report_split`, `require_saved`, `save_figure`, `set_paper_style`, `setup_notebook`, `split_label`, `top_features`
-- `execution/04_controller_run.py` (CPU) uses: `SYNTHETIC_PARAMS`, `best_fixed_cell_rows`, `best_fixed_rows`, `build_tree`, `chosen_arch`, `collapse_table`, `controller_dir`, `controller_settings`, `cost_params_from_config`, `early_exit_rows`, `greedy_exits`, `headroom_by_lambda`, `headroom_gate`, `load_config`, `load_controller_inputs`, `load_item_images`, `load_pool`, `load_pool_upfront`, `load_upfront`, `main_only_rows`, `no_h_rows`, `oracle_rows`, `policy_rows`, `random_rows`, `run_headline`, `run_policies`, `run_tree`, `save_baseline_rows`, `setup_notebook`, `tokens_only_rows`, `train_policy`, `tree_data`, `upfront_15way_rows`, `upfront_dir`, `write_synthetic_grid`
-
-#### `notebooks/03_training_adaptor/01_stop_or_loop.ipynb`
-- Runs on: CPU (reads saved data, no model) · 52 cells
-- Steps: Step-1:- Items and image-level splits · Step-2:- Which architecture val picks · Step-3:- Gate minus each rule at the same mean cost · Step-4:- The lambda sweep and the action mix · Step-5:- Low k (k = 0.5 and 0.25) · Step-6:- What would fix an item at low k: loops or tokens · Step-7:- Grounding (H3): attention in the gold box as a stop signal
-- `api` used: `load_config`, `load_grounding_tables`, `load_stop_gate`, `plot_stop_gate`, `setup_notebook`
-
-#### `notebooks/04_post_training_encoder/01_post_training_data.ipynb`
-- Runs on: CPU (reads saved data, no model) · 24 cells
-- Steps: Step-1:- What the build did · Step-2:- The store · Step-3:- Samples · Step-4:- Counts · Step-5:- No eval overlap · Step-6:- Train and val share no image
-- `api` used: `is_gpu_host`, `load_config`, `load_post_data`, `near_eval`, `phash`, `post_data_dir`, `post_data_eval_hashes`, `setup_notebook`
-
-#### `notebooks/04_post_training_encoder/02_teacher_cache.ipynb`
-- Runs on: CPU (reads saved data, no model) · 26 cells
-- Steps: Step-2:- One item at R = 1..5 (paste this output) · Step-3:- 20 items per benchmark, then cache = live · Step-4:- Resume · Step-5:- Teacher quality, speed and size · Step-6:- Full run
-- `api` used: `config_hash`, `git_hash`, `is_gpu_host`, `read_index`, `require_saved`, `setup_notebook`, `teacher_dir`, `teacher_records`, `teacher_summary`, `teacher_total_records`
-- `execution/02_teacher_sample.py` (GPU host) uses: `build_teacher_cache`, `check_teacher_live`, `load_models`, `setup_notebook`, `teacher_items`, `teacher_records`
-
-#### `notebooks/04_post_training_encoder/03_post_training.ipynb`
-- Runs on: CPU (reads saved data, no model) · 35 cells
-- Steps: Step-1:- Teacher lookup · Step-2:- The adapter: one optimizer step and the target modules · Step-3:- Gradients at R = 1, 3, 5 · Step-4:- Loop count of the student · Step-5:- Loss at k = 1 · Step-6:- Smoke training · Step-7:- Eval probe
-- `api` used: `config_hash`, `git_hash`, `is_gpu_host`, `pairing_table`, `require_saved`, `setup_notebook`, `teacher_depth`
-- `execution/03_lora_checks.py` (GPU host) uses: `attach_lora`, `expected_layer_calls`, `expected_target_count`, `git_hash`, `load_models`, `load_targets`, `lora_grad_norms`, `lora_parameters`, `lora_target_names`, `one_step_check`, `probe_loss`, `remove_lora`, `schedule_table`, `setup_notebook`, `student_layer_calls`, `teacher_items`, `variant_config`
-- `execution/03_lora_eval_probe.py` (GPU host) uses: `load_gqa`, `load_lora`, `load_models`, `load_textvqa`, `lora_eval_probe`, `lora_run_dir`, `remove_lora`, `require_saved`, `setup_notebook`, `variant_config`
-- `execution/03_lora_smoke.py` (GPU host) uses: `attach_lora`, `load_models`, `load_targets`, `lora_run_dir`, `lora_run_estimate`, `probe_loss`, `remove_lora`, `setup_notebook`, `teacher_items`, `train_lora`, `variant_config`
+Per-notebook questions and `api` functions: `notebooks/README.md`.
 
 ---
 

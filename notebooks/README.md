@@ -11,15 +11,15 @@ A main notebook holds the hypothesis and the analysis of saved results. Code tha
 | `01_looping/01_load_model` | run its one-example cells on the GPU host | no batch output |
 | `01_looping/02_thinking` | one example on the GPU host; `01_looping/execution/04_thinking_run.ipynb` for the batch | saved batch rows under `execution_results/` |
 | `01_looping/03_loop_one_example`, `01_looping/04_loop_results`, `01_looping/05_loop_signals` | `01_looping/execution/01_grid_run.ipynb`, `02_loop_captures.ipynb`, and `03_cost_timing.ipynb` where needed | `mvp/loop_inspect/`, `grid_main` |
-| `03_training_adaptor/02_stop_loop_look` | `03_training_adaptor/execution/04_controller_run.py` (CPU) | `mvp/controller/` |
-| `03_training_adaptor/01_stop_or_loop` | `scripts/stop_gate.py`, `scripts/grounding_analysis.py` (CPU) | `mvp/stop_gate/`, `mvp/validation1_analysis/` |
-| `04_post_training_encoder/01_post_training_data` | `scripts/build_post_data.py` (no GPU) | `post_training_data/` |
-| `04_post_training_encoder/02_teacher_cache` | `04_post_training_encoder/execution/02_teacher_sample.py`, then `scripts/mvp.py teacher --shard i/n` | `mvp/nb09/`, `teacher/` |
-| `04_post_training_encoder/03_post_training` | after the teacher cache: `04_post_training_encoder/execution/03_lora_checks.py`, `03_lora_smoke.py`, `03_lora_eval_probe.py` | `mvp/nb10/`, `lora/` |
+| `03_training_adaptor/01_stop_or_loop`, `03_low_k_and_grounding` | `03_training_adaptor/execution/01_stop_gate_run.ipynb`; for low k and grounding also `03_grounding_run.ipynb` (both CPU) | `mvp/stop_gate/`, `mvp/validation1_analysis/` |
+| `03_training_adaptor/02_stop_loop_look` | `03_training_adaptor/execution/02_controller_run.ipynb` (CPU) | `mvp/controller/` |
+| `04_post_training_encoder/01_post_training_data` | `04_post_training_encoder/execution/01_data_build.ipynb` (`scripts/build_post_data.py`, no GPU) | `post_training_data/` |
+| `04_post_training_encoder/02_teacher_cache` | `04_post_training_encoder/execution/02_teacher_cache_run.ipynb` (sample, then `scripts/mvp.py teacher --shard i/n`) | `mvp/nb09/`, `teacher/` |
+| `04_post_training_encoder/03_post_training` | after the teacher cache: `04_post_training_encoder/execution/03_lora_checks.ipynb`, `04_lora_smoke.ipynb`, `05_lora_eval_probe.ipynb` | `mvp/nb10/`, `lora/` |
 
 Two things differ from running everything in one notebook:
 - **Copies against shards.** The notebooks ran several model copies in threads in one process. `scripts/mvp.py` runs one copy per process, one process per `--shard i/n` (GPU group). Items, batches and file formats are the same. The execution files keep the threaded copies where the notebook had them (the one-sample files for the grid load one copy).
-- **Sample first.** `mvp.py grid` and `teacher` do not repeat their sample checks and do not stop on them. Run the sample first (`grid --limit 20` plus `02_pruning_effects/execution/01_grid_one_sample.ipynb`, `02_teacher_sample.py`) and look at the result before the full run.
+- **Sample first.** `mvp.py grid` and `teacher` do not repeat their sample checks and do not stop on them. Run the sample first (`grid --limit 20` plus `02_pruning_effects/execution/01_grid_one_sample.ipynb`, `04_post_training_encoder/execution/02_teacher_cache_run.ipynb` (`RUN_SAMPLE`)) and look at the result before the full run.
 
 Outside `execution/`, only `01_looping/01_load_model`, `01_looping/02_thinking` and `02_pruning_effects/01_pruning_one_example` load a model (one example each, GPU host).
 
@@ -64,15 +64,24 @@ Stages are from `docs/DEC3_MVP.md`. Notebooks live in four stage folders, `NN_<s
 
 ## `03_training_adaptor/` : Training adaptor (grid, loop signals, controller)
 
-| Notebook | DEC3 stage | `api` functions used |
+| Notebook | Question | main `api` functions |
 |---|---|---|
-| `01_stop_or_loop` | stop-or-loop gate at k = 1 and low k, LOOK labels (CPU only, reads the saved tables of `scripts/stop_gate.py` under `execution_results/mvp/stop_gate/`; no training, no model): items and image splits, gate against the simple rules at equal cost with intervals, lambda sweep and action mix, low-k results, vision_limited / loop_fixable shares and probe; Step-7 grounding as a stop signal (reads the CSVs of `scripts/grounding_analysis.py`) | `setup_notebook`, `load_config`, `load_stop_gate`, `plot_stop_gate`, `load_grounding_tables` |
-| `02_stop_loop_look` | S11-S14 on saved tables: tree, controller and heuristic, baselines, headline, headroom gate, F10; `SYNTHETIC = True` reads the made-up grid (training: `execution/04_controller_run.py`, CPU) | `setup_notebook`, `load_config`, `config_hash`, `git_hash`, `grid_config`, `is_gpu_host`, `controller_settings`, `SYNTHETIC_PARAMS`, `cost_params_from_config`, `split_label`, `report_split`, `controller_dir`, `grid_dir`, `require_saved`, `load_controller_inputs`, `load_item_images`, `build_tree`, `top_features`, `chosen_arch`, `set_paper_style`, `plot_iso_cost`, `save_figure`, `write_synthetic_grid`, `load_pool`, `run_tree`, `tree_data`, `train_policy`, `greedy_exits`, `policy_rows`, `run_policies`, `collapse_table`, `best_fixed_rows`, `best_fixed_cell_rows`, `oracle_rows`, `early_exit_rows`, `main_only_rows`, `no_h_rows`, `load_upfront`, `upfront_dir`, `load_pool_upfront`, `tokens_only_rows`, `upfront_15way_rows`, `random_rows`, `save_baseline_rows`, `run_headline`, `headroom_gate`, `headroom_by_lambda` |
+| `01_stop_or_loop` | Can a gate after each pass decide to stop or loop, against simple rules at equal cost? CPU, saved tables. | `setup_notebook`, `load_config`, `require_saved`, `load_stop_gate`, `plot_stop_gate` |
+| `02_stop_loop_look` | Does the stop / loop / look controller beat the simple baselines? CPU, saved `mvp/controller/` files. | `setup_notebook`, `load_config`, `controller_settings`, `controller_dir`, `require_saved`, `plot_iso_cost`, `save_figure` |
+| `03_low_k_and_grounding` | Do fewer visual tokens or gold-box attention help the stop decision? CPU, saved tables. | `setup_notebook`, `load_config`, `require_saved`, `load_stop_gate`, `load_grounding_tables` |
+| `execution/01_stop_gate_run` | CPU: stop-gate sample, then the full tables. | `setup_notebook`, `load_config`, `require_saved`, `run_stop_gate` |
+| `execution/02_controller_run` | CPU: trees, controller training, baselines, headline tables; the `SYNTHETIC` code check lives here. | `setup_notebook`, `load_controller_inputs`, `build_tree`, `train_policy`, `run_policies`, `run_headline`, `headroom_gate` |
+| `execution/03_grounding_run` | CPU: grounding tables from the saved captures. | `setup_notebook`, `load_config`, `require_saved`, `run_grounding_analysis` |
 
 ## `04_post_training_encoder/` : Post-training encoder
 
-| Notebook | DEC3 stage | `api` functions used |
+| Notebook | Question | main `api` functions |
 |---|---|---|
-| `01_post_training_data` | post-training data (candidate store built by `scripts/build_post_data.py`: build summary, 2 samples per bucket, counts and caps, no eval overlap, train / val image-disjoint; no GPU, no model) | `setup_notebook`, `load_config`, `post_data_dir`, `load_post_data`, `post_data_eval_hashes`, `near_eval`, `phash` |
-| `02_teacher_cache` | S8 on the saved cache: one item, cache = live, probabilities, resume, quality and size, full count (runs: `execution/02_teacher_sample.py`, `scripts/mvp.py teacher`) | `setup_notebook`, `config_hash`, `git_hash`, `is_gpu_host`, `teacher_dir`, `require_saved`, `teacher_records`, `teacher_summary`, `read_index`, `teacher_total_records`, `load_models`, `teacher_items`, `build_teacher_cache`, `check_teacher_live` |
-| `03_post_training` | S9 on saved checks: pairing, one step, gradients, loop count, loss at k = 1, smoke losses, eval probe (runs: `execution/03_lora_*.py`) | `setup_notebook`, `config_hash`, `git_hash`, `is_gpu_host`, `pairing_table`, `require_saved`, `teacher_depth`, `teacher_items`, `load_targets`, `variant_config`, `load_models`, `one_step_check`, `attach_lora`, `lora_target_names`, `expected_target_count`, `lora_parameters`, `lora_grad_norms`, `student_layer_calls`, `expected_layer_calls`, `schedule_table`, `probe_loss`, `remove_lora`, `load_gqa`, `load_textvqa`, `lora_run_dir`, `load_lora`, `lora_eval_probe`, `train_lora`, `lora_run_estimate` |
+| `01_post_training_data` | What training data do we have and does it avoid eval items? CPU, saved candidate store. | `setup_notebook`, `post_data_dir`, `require_saved`, `load_post_data`, `load_manifest`, `near_eval`, `phash` |
+| `02_teacher_cache` | Is the saved teacher cache correct and complete? CPU, saved caches. | `setup_notebook`, `teacher_dir`, `require_saved`, `teacher_records`, `teacher_summary`, `read_index`, `teacher_total_records` |
+| `03_post_training` | Does the LoRA setup work and what did the smoke checks show? CPU, saved checks. | `setup_notebook`, `pairing_table`, `require_saved`, `teacher_depth` |
+| `execution/01_data_build` | CPU with network: smoke and full build of the candidate store. | `setup_notebook`, `post_data_dir`, `load_post_data` |
+| `execution/02_teacher_cache_run` | GPU host: sample checks, then the full teacher cache shard. | `load_models`, `teacher_items`, `build_teacher_cache`, `check_teacher_live`, `teacher_total_records` |
+| `execution/03_lora_checks` | GPU host: one step, targets, gradients, loop count, loss at k = 1. | `load_models`, `attach_lora`, `one_step_check`, `lora_grad_norms`, `probe_loss` |
+| `execution/04_lora_smoke` | GPU host: smoke training per variant, probe loss before and after. | `load_models`, `attach_lora`, `train_lora`, `lora_run_dir`, `probe_loss` |
+| `execution/05_lora_eval_probe` | GPU host: base against smoke adapter on dev items. | `load_models`, `load_lora`, `lora_eval_probe`, `load_gqa`, `load_textvqa` |
