@@ -26,6 +26,6 @@ QAFE first: global low-resolution image tokens + question-relevant high-resoluti
 - `test_pool.py` has 5 errors from an old fixture.
 
 ## Compute
-Inara is the main host: 8×A40, repo `/coc/scratch/vchopra/cerberus_v2`, branch `agent/restructure`. All 8 GPUs were free at 08:20 EST per the Nov 29 handoff. PACE-ICE is secondary. Follow approvals for GPU/Slurm work. Notebook outputs and logs go under `execution_results/`.
+Inara is the main host: 8×A40, repo `/coc/scratch/vchopra/cerberus_v2`, branch `main` at `6dbe797`. All 8 GPUs were free at 08:20 EST per the Nov 29 handoff. PACE-ICE is secondary. Follow approvals for GPU/Slurm work. Notebook outputs and logs go under `execution_results/`.
 
 Set-B tables and detailed caveats are in `docs/RESULTS.md`.

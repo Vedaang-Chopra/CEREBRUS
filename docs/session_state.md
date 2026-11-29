@@ -4,12 +4,13 @@
 Prepare the training dataset and post-train the adaptor after Vedaang resolves the data and compressor decisions. Dec 3 course paper remains the priority. The latest handoff grants GPU work authority to the supervisor; this documentation batch did not run notebooks or GPU jobs.
 
 ## Work locations
-- Mac worktree: `../cerebrus-restructure`, branch `agent/restructure`; at handoff it was `33609c6`, pushed. `.hermes_audit/` is untracked scratch.
-- Inara: `/coc/scratch/vchopra/cerberus_v2`, branch `agent/restructure` at handoff `33609c6`. It has 16 executed notebooks with outputs for Vedaang to inspect. Do not reset them.
+- Mac checkout: `../cerebrus`, branch `main` at `6dbe797`. `.hermes_audit/` is untracked scratch.
+- Inara: `/coc/scratch/vchopra/cerberus_v2`, branch `main` at `6dbe797`. It has 15 executed notebooks with outputs for Vedaang to inspect. Do not reset them.
 - Inara has two `git stash` entries, `@{0}` and `@{1}`, containing older run outputs. Do not reset or drop them; copies also exist under `execution_results/notebook_runs/pre_pull_20261129/`.
 - GitHub repository: `Vedaang-Chopra/CEREBRUS`.
 
 ## Nov 29 commits
+Nov 29 afternoon: `agent/restructure` was merged into `main` at `6dbe797`; `main` was pushed. The local tag `backup/main-pre-restructure-merge-20261129` preserves the old main tip.
 From the current branch log: `c9db017` phase guides/status banners; `06892f4` docs phase-folder move; `32e45bc` session handoff; `33609c6` set-B results and next decisions; `8bf3876` pruning methods; `098b3e2` best-method row handling; `70ae9b0` Set-B batch-size setting; `10528c6` dataset scoring; `6463282` session state; `b0360b9` set-compare sample handling; `20b3fb9` GPU-group/config path; `4f3b671` pruning restructure; `affa135` notebook runner. The latest handoff identifies `33609c6` as the Inara revision at that time; later commits in this list are local branch history.
 
 ## Verified work

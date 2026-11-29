@@ -1,12 +1,12 @@
 # Operations guide
 
 ## Hosts and paths
-- **Mac:** worktree `../cerebrus-restructure`; branch `agent/restructure`.
+- **Mac:** checkout `../cerebrus`; branch `main` at `6dbe797`.
 - **Inara (main GPU host):** `ssh inara`; checkout `/coc/scratch/vchopra/cerberus_v2`; Python `/coc/scratch/vchopra/learning_env/learning_env/bin/python`; HF cache `/coc/scratch/vchopra/learning_env/Deep-Learning/model_training/.hf`.
 - **PACE-ICE (secondary):** synced project path `~/scratch/projects/cerebrus`; use only under the project's run-approval rules. Slurm jobs require Vedaang's approval.
 
 ## Sync
-The handoff workflow is Mac commit → push `agent/restructure` to GitHub → Inara fetch and `git merge --ff-only`. Check the scripts before using them: `scripts/sync_inara.sh` currently syncs `main` only, while `scripts/sync_server.sh inara` delegates to that script and rejects a non-main revision. Do not assume these scripts implement the handoff's branch workflow without updating them separately. The Inara sync script backs up modified executed notebooks before its fast-forward and aborts if a touched notebook changed in the last 20 minutes. It may reset backed-up notebooks as part of its own flow; never manually reset the 16 current executed notebooks or the two stashes noted in `docs/session_state.md`.
+The workflow is Mac commit on `main` → push `main` → Inara `git fetch && git merge --ff-only origin/main`. `agent/restructure` was merged into `main` at `6dbe797`; the Mac checkout `../cerebrus` and Inara checkout `/coc/scratch/vchopra/cerberus_v2` are on that commit. The restructure worktree `../cerebrus-restructure` remains historical. The Inara sync script backs up modified executed notebooks before its fast-forward and aborts if a touched notebook changed in the last 20 minutes. It may reset backed-up notebooks as part of its own flow; never manually reset the 16 current executed notebooks or the two stashes noted in `docs/session_state.md`.
 
 ## Notebook runner and logs
 Run on Inara with `scripts/run_notebook.sh <notebook.ipynb> [NAME=VALUE ...]`. Without overrides, it executes in place and saves notebook outputs. With `NAME=VALUE`, it executes a flagged copy under `execution_results/notebook_runs/<date>/`. Logs are at `execution_results/logs/notebook_runs/<notebook-name>.log`; use timestamped `PASS|FAIL` lines, not bare matches. The runner uses the `learning_env` Jupyter kernel with no execution timeout.
