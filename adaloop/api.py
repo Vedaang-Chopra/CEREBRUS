@@ -315,6 +315,7 @@ from adaloop.orchestration.sets import (
     set_rows,
 )
 from adaloop.orchestration.set_loops import loop_score_table, run_set_loops, save_set_loop_rows
+from adaloop.orchestration.set_compare import load_set_compare, run_set_compare, set_compare_cells
 from adaloop.orchestration.token_scan import run_token_scan, token_scan_table
 from adaloop.orchestration.torch_trace import trace_item
 from adaloop.orchestration.train_lora import lora_run_dir, lora_run_estimate, require_compressor, train_lora
@@ -359,6 +360,9 @@ __all__ = [
     "loop_score_table",
     "run_set_loops",
     "save_set_loop_rows",
+    "load_set_compare",
+    "run_set_compare",
+    "set_compare_cells",
     "plot_stop_gate",
     "answers_table",
     "image_grids",

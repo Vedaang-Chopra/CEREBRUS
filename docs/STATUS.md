@@ -1,60 +1,69 @@
-# Status — where we are and what is next
+# AdaLoop-VLM status
 
-Updated by main-discussion. Last update: **Fri Nov 27, 2026, 22:30 EST**.
-**How to build:** `docs/DEC3_MVP.md` (stages S0–S17) until Dec 3; the controller (S11–S14) now follows
-`docs/notes/controller_roadmap.md` step by step. Decisions: `docs/decisions.md`. Tasks + verifiers:
-`docs/notes/task_catalog.md`.
+Updated Nov 29, 2026. This is the project entry point. The Dec 3 build follows `docs/DEC3_MVP.md`; `docs/IMPLEMENTATION.md` is the full-project master reference.
 
-**Scope for Dec 3:** S0–S7 + S11–S14 on the frozen model (the controller: Ouro-style "stop looping" + AdaptVision-style
-"ask for more image"). Post-training (S8–S10) after Dec 3.
+## Vision
 
-## Compute (Nov 27)
-- Inara is down (power cut); **PACE-ICE** runs everything: project `~/scratch/projects/cerebrus`, extra datasets
-  `~/scratch/projects/cerebrus_extra`, env `~/scratch/envs/adaloop`, all HF caches in `~/scratch`. Scratch ~285/300 GB.
-- Access: Vedaang opens a control socket (password + Duo); agents use it. Login node: `pace` (login-ice).
-- Running/queued: batch job **7392663** (H200, 8 h): multi-turn rest → Cauldron (17 sets) → grid noise re-run →
-  full 08b grid → upfront features. Interactive H200 7360966 (~02:10), 2×H100 7360986 (~05:40).
-- GPU helper: `scripts/pace/gpu_request.sh status | plan <profile> | submit <profile>` (submit = Vedaang's yes).
+AdaLoop-VLM uses a weight-shared vision-language model whose middle block runs repeatedly.
+After each pass, the loop state can choose to exit, loop again, or look again for visual evidence.
+The research measures answer accuracy against FLOPs and measured latency, with safety evaluations.
+The frozen-model work establishes when more loops or more image tokens help.
+Post-training has three parts: PT-1 LoRA-insert/adaptor, PT-2 the question-aware encoder (QAFE), and PT-3 joint reinforcement learning.
+The goal is to test whether these choices improve the accuracy-cost trade-off over fixed budgets and simple rules.
+Sources: `AGENTS.md`; `docs/IMPLEMENTATION.md`; `docs/DEC3_MVP.md`.
 
-## Stages
+## Phases
 
-| Stage | State |
-|---|---|
-| S0–S3b | done (model load, loop control, thinking off, positions, pass state bit-exact) |
-| S4–S5 | done: **DivPrune** frozen (nb07 on PACE: mean 65.3 / 62.1 / 61.6 / 51.4 at k = 100 / 75 / 50 / 25%) |
-| S6 | FLOPs model done; KV cache MB table done |
-| S7 | **main grid done** (1,280 items × 15 cells, hash 9a2efe447ebd); noise re-run in 7392663; 08b complex sets: 32-item probe done, full grid in 7392663 |
-| S8–S10 | after Dec 3 (data design in `notes/post_training_data.md`; Cauldron items need the S8 hash check) |
-| S11–S14 | v1 trained, does **not** beat best_fixed (57.3 vs 58.5 at 0.5 × cost); redesign by `controller_roadmap.md` phases 1–6 |
-| S15–S17 | not started |
+| Phase | Notebooks folder | DEC3_MVP stages | Main question | Status | Results |
+|---|---|---|---|---|---|
+| 00 Datasets (sets A/B/C) | `notebooks/00_dataset_prep/` | S1, S3; C supports S8–S10 | Are datasets, splits, and verifiers ready? | Running: A/B built or running; C counts await approval | `execution_results/sets/`; `docs/session_state.md` |
+| 01 Looping (full image) | `notebooks/01_looping/` | S0–S3b, S6–S7 | Do full-image answers improve with more passes, and what do passes cost? | Running: Set-B grid verified; analyses and remaining runs in progress | `execution_results/`; `docs/session_state.md` |
+| 02 Pruning | `notebooks/02_pruning_effects/` | S4–S6, S7 | Which pruning method should be used, and how do pruning and loop count interact? | Running: DivPrune is the existing frozen method; Set-B comparison is planned/in progress | `execution_results/`; `docs/notes/compression_baselines.md` |
+| 03 Training adaptor | `notebooks/03_training_adaptor/` | S11–S15 | Can a controller stop, loop, or look better than fixed settings and simple rules? | Next: build set C, then post-train the adaptor; controller redesign follows the evidence | `execution_results/`; `docs/notes/gate_signal_review.md` |
+| 04 Post-training encoder | `notebooks/04_post_training_encoder/` | S8–S10 | Can QAFE select useful visual evidence, and can joint training improve the trade-off? | Next, after adaptor data/training work | `execution_results/`; `docs/03_encoder/` |
 
-## Controller roadmap progress
-| Phase | State |
-|---|---|
-| 1 task catalog + verifiers | 32 tasks with data + verifier; ChartQA `correct_clean`; spot-check done |
-| 2 loops at 100% tokens | 32-item probes for most tasks; rest overnight |
-| 3 DivPrune 10/25/50/75/100 × R | 25/50/100 only; 10/75 not built |
-| 4 inspection | one needs-loop item per task + 32 summary items; notebooks `03_training_adaptor/02_loop_inspection` (one sample) and `03_loop_signals` (batch) |
-| 4b grounding / 4c key patches | capture script ready, not run; 4c proposed |
-| 5 loop gate | waits for 1–4 |
-| 6 vision tokens vs loops | waits |
+The stage mapping is a practical grouping of DEC3_MVP's S0–S17 sequence into the current notebook phases. DEC3_MVP also has S16 results and S17 reproduction deliverables, which span the phases rather than forming a separate experiment folder. Sources: `docs/DEC3_MVP.md`, `notebooks/README.md`, `docs/session_state.md`.
 
-## Results so far (headline numbers; details in decisions.md)
-- Loops help pointing, reasoning, counting, multi-image and agent tasks (R1 → R3: ScreenSpot +34, MMStar +19, CLEVR
-  +15, MathVista +12, MuirBench +9, AndroidControl +12); not yes/no, charts, documents. Gains stop at R = 3.
-- Image fraction matters most for documents, charts, pointing.
-- On GQA/TextVQA 86% of items need no decision; 6% need looping.
-- Layer-17 h_last predicts "correct now" (AUROC 0.76–0.82) far better than confidence scalars.
-- "Stop when the answer repeats" = R = 3 accuracy with 22% fewer passes.
+## Work done
 
-## Open decisions (Vedaang)
-- Freeze ~13 tasks for the paper (list in `controller_roadmap.md` → Open items).
-- Add the "best fixed R per task" baseline.
-- Approve the next GPU job: `scripts/pace/loop_capture.sbatch` (grounding + never/always items, ~25–50 min H200),
-  plus Phase 4c (key-patch maps + cut test) if wanted.
-- nb01 startup cell fix (ROOT undefined); PACE cleanup of old flat notebooks; git push.
-- `configs/prereg.yaml` sentence before the test split is touched.
+- **Nov 29, 2026:** Dataset preparation and notebook restructure on `agent/restructure`: commits `303c5f5` (00 dataset prep), `97d1b0e` (01 looping and restored set keys), `1dcc403` (restored checks, loop inspection, and pruning analysis), and `affa135` (notebook runner). Inara was reported at `affa135`. Source: `docs/session_state.md`.
+- **Nov 29, 2026:** Set-B full-image DivPrune grid verified for all 32 datasets: 480 rows per dataset across k = 0.25, 0.5, 1.0 and R = 1..5. Set-B method comparison is a separate new run; it is not yet reported complete. Source: `docs/session_state.md`.
+- **Nov 28, 2026:** Review of controller evidence found no demonstrated learned-gate advantage over simple rules. The current review recommends treating a learned gate as an open test, not an established win. Sources: `docs/notes/gate_signal_review.md`; `docs/notes/gpt_brief_nov28.md`.
+- **Nov 28, 2026:** Loop benefits were observed on some pointing/reasoning tasks, while gains were weak or absent on yes/no, chart, and document tasks; estimates from 32-item task samples have wide uncertainty. Source: `docs/notes/gate_signal_review.md`.
+- **Nov 27, 2026:** Restructure plan set the four experiment phases, separated model-running execution notebooks from CPU analysis notebooks, and left set C pending approval. Source: `docs/notes/restructure_plan.md`.
 
-## Notebooks
-`notebooks/01_basic_load/`, `02_pruning_effects/`, `03_training_adaptor/`, `04_post_training_encoder/`
-(see `notebooks/README.md`). New GPU work is a script that saves data; notebooks only read saved data and run on the Mac.
+## Current results
+
+- The Set-B looping grid is verified complete for 32 datasets: DivPrune at k = 0.25, 0.5, 1.0 and R = 1..5, with 480 rows per dataset. This establishes the saved grid coverage, not that every analysis notebook has been reviewed. Source: `docs/session_state.md`.
+- In small loop re-runs, ScreenSpot, MMStar, and CLEVR showed repeatable R1-to-R3 improvements; several other task changes were close to the run-to-run variation. The 32-item samples are not precise per-task estimates. Source: `docs/notes/gate_signal_review.md`.
+- The layer-17 state predicts whether the current answer is right on GQA and TextVQA (AUROC 0.76 and 0.78), but prediction of whether more looping will fix a wrong answer is weak (within-task AUROC 0.54 across tasks; CI 0.41–0.68). Sources: `docs/notes/gate_signal_review.md`; `docs/notes/gpt_brief_nov28.md`.
+- At k = 1, the interim gate comparison reports **0 clear wins, 8 unclear comparisons, and 9 clear losses** for the learned gate against simple rules, using the review's 95% confidence-interval criterion. This is not evidence that the gate wins. Source: `docs/notes/gate_signal_review.md` (gate steps 1–3, interim, without t1; comparison table and text).
+- The Nov 28 brief reports the best interim probe-threshold variant at **−1.7 points** versus best fixed R per task (95% CI −4.8 to 1.4); the comparison is exploratory because the threshold was selected after seeing those results. Source: `docs/notes/gpt_brief_nov28.md`.
+- No Set-B pruning-method result is claimed here; the method comparison is a new run identified in the session state. Source: `docs/session_state.md`.
+
+## Nov 29 set-B results (filled after the runs)
+
+### Looping (01)
+
+
+### Pruning method choice (02/02)
+
+
+### Pruning x loops (02/03)
+
+
+## Compute
+
+- **Inara is back and is the main host:** 8 × A40; repository `/coc/scratch/vchopra/cerberus_v2`, branch `agent/restructure`.
+- HF cache: `/coc/scratch/vchopra/learning_env/Deep-Learning/model_training/.hf`.
+- Notebook runner: `scripts/run_notebook.sh`; runs are tracked in `execution_results/logs/notebook_runs/`.
+- PACE-ICE is secondary. Use it only as needed under the project's run-approval rules.
+- Source for host, paths, branch, and runner: `docs/session_state.md`. The GPU count is also stated in the Nov 29 run context supplied for this update.
+
+## Next
+
+1. Get approval for the proposed set-C counts; the `03_set_c` notebook is counts-only and does not build data before approval.
+2. Build set C after approval.
+3. Post-train the adaptor in `notebooks/03_training_adaptor/`; use its saved results to decide the controller path.
+
+For notebook status and execution instructions, see `notebooks/README.md`. For the controlling build sequence, see `docs/DEC3_MVP.md`.

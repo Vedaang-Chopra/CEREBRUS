@@ -1,0 +1,12 @@
+# Set-B method comparison. Stage 1 selects methods at R=1; stage 2 tests selected methods with loops.
+out_dir: execution_results/02_pruning/set_compare
+sample_out_dir: execution_results/02_pruning/set_compare_sample
+stage1:
+  methods: [random, uniform, text_mean, lowres, crisp_lite, rediprune, divprune, visionzip]
+  ks: [0.25, 0.5]
+  R: [1]
+  include_full: true
+stage2:
+  top_methods: []
+  ks: [0.25, 0.5]
+  R: [1, 2, 3, 4, 5]
