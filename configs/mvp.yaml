@@ -20,7 +20,7 @@ eval_batch_size: 1
 # equal_length: a batch holds only items with equal visual and other token counts, so no padding inside it
 # (padding is a suspected cause of batch != batch 1). Not hashed. null: consecutive items, left-padded.
 batch_grouping: equal_length
-# items per benchmark of the batch-1, one-copy timing pass (S5 in nb07, grid timing in 01_looping/execution/05_cost_timing.py). Not hashed.
+# items per benchmark of the batch-1, one-copy timing pass (S5 in nb07, grid timing in scripts/cost_timing.py). Not hashed.
 latency_items: 16
 res_px: 768  # long side; decided Nov 26 (docs/decisions.md). The 512 px results are the S5 record
 # system prompt and question suffix; the file's content replaces this value on load, so it is part of config_hash

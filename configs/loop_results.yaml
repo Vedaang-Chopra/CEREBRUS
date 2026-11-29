@@ -1,0 +1,8 @@
+# Full-image set-B loop-depth analysis. This does not change saved-grid runs.
+n_items: 32
+k: 1.0
+R_values: [1, 2, 3, 4, 5]
+n_boot: 10000
+seed: 0
+figure_name: F15_loops_by_task
+selector: divprune

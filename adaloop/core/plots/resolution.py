@@ -22,7 +22,7 @@ def plot_resolution(table: pd.DataFrame) -> Figure:
     all-token points.
     """
     require_columns(table, ["cell", "setting", "res_px", "benchmark", "n_vis", "accuracy"], "table",
-                    "run nb04 with RUN_RESOLUTION = True")
+                    "run notebooks/02_pruning_effects/execution/02_resolution_check.ipynb with RUN_FULL = True")
     require_unique(table, ["cell", "benchmark"], "table")
     sizes = sorted(table["res_px"].unique())
     if len(sizes) > len(RES_COLORS):

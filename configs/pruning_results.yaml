@@ -1,0 +1,22 @@
+# Notebook settings for notebooks/02_pruning_effects.
+one_example:
+  k: 0.25
+  R: 3
+  methods: [random, uniform, text_mean, crisp_lite, rediprune, divprune, visionzip]
+
+best_method:
+  result_name: nb07
+  comparison_dir: compare_dev
+  latency_dir: compare_dev_latency
+  pareto_dir: pareto
+  pareto_latency_dir: pareto_latency
+
+b_grid:
+  n_items: null
+
+summary:
+  grid_result_name: grid_main
+  splits: [ctrl_train, dev]
+  multiturn_name: multiturn
+  multiturn_sample_name: multiturn_sample
+  save_figures: false

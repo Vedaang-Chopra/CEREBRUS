@@ -1,6 +1,6 @@
 # API reference: everything `adaloop.api` exports
 
-Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **408 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
+Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **415 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
 
 Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kinds: `def` function, `class`, `const` constant. "Used in" lists the notebooks that call it (none = used by scripts or other package code only).
 
@@ -183,6 +183,10 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `load_set_a` | `(settings, root) -> dict[str, Any]` | Load the first set-A dev ids per manifest from saved grid rows and name missing items. | `orchestration/sets.py` | 02_verifiers |
 | `load_b_grid` | `(root, n_items) -> pd.DataFrame` | Load all set-B saved-grid rows; `DataFrame.attrs["coverage"]` names missing datasets or cells, and ChartQA carries `correct_clean` when regraded rows exist. | `analysis/b_grid.py` | — |
 | `dataset_table` | `(root, n_items) -> pd.DataFrame` | One row per set-B manifest with split sizes, source, grader, judge need, and saved-grid coverage. | `analysis/datasets.py` | 01_datasets |
+| `task_accuracy_by_r` | `(grid, settings) -> pd.DataFrame` | Accuracy and paired R=1 bootstrap intervals for each dataset and loop count. | `analysis/loops_by_task.py` | 04_loop_results |
+| `loop_transition_table` | `(grid, settings) -> pd.DataFrame` | Count items rescued or broken after R=1 without treating ungraded rows as wrong. | `analysis/loops_by_task.py` | 04_loop_results |
+| `loop_examples` | `(grid, settings, n_per_dataset) -> pd.DataFrame` | Predictions and grades at each R for changed saved full-image items per dataset. | `analysis/loops_by_task.py` | 04_loop_results |
+| `plot_loops_by_task` | `(summary) -> Figure` | Full-image accuracy against loop depth, one line per dataset. | `analysis/loops_by_task.py` | 04_loop_results |
 | `save_set_a` | `(set_a, settings, root) -> Path` | Write the selected set-A rows as JSONL at the configured output path. | `orchestration/sets.py` | — |
 | `check_set_verifiers` | `(set_a) -> list[dict[str, Any]]` | Per dataset, check rule-verifier gold acceptance and wrong-answer rejection without calling a judge. | `orchestration/sets.py` | 02_verifiers |
 | `check_judge_verifiers` | `(set_a, settings, root, opener) -> list[dict[str, Any]]` | Call the configured local OpenAI-style judge on right and wrong strings for set-A judge rows. | `orchestration/sets.py` | 02_verifiers |
@@ -191,6 +195,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `run_evaluation` | `(vlm, items, cfg, R, out_path, resume, batch_size, vlms) -> dict` | Evaluate `items` at loop count R, appending rows to `out_path`; return the summary. | `orchestration/evaluate.py` | archived S1 workflow, 02_thinking, archived baseline workflow |
 | `extra_dir` | `(cfg, root, base, tag) -> Path` | <out_dir>/<base>_b<size>[_padded][_<tag>]. | `orchestration/extra_grid.py` | — |
 | `saved_extra_grid_complete` | `(cfg, root, dataset, items) -> bool` | Whether pulled `grid_extra` rows cover every requested dev item-cell under the same config hash. | `orchestration/extra_grid.py` | — |
+| `saved_grid_complete` | `(cfg, root, items, rerun_rows) -> bool` | Whether pulled `grid_main` base rows cover every requested main and noise re-run cell under the same config hash. | `orchestration/extra_grid.py` | — |
 | `extra_rerun_items` | `(items, cfg) -> list[Item]` | `extra_benchmarks.n_rerun` of one dataset's items, a seeded sample. | `orchestration/extra_grid.py` | — |
 | `run_folder` | `(vlm, items, only, again, cfg, root, folder, launch, dataset) -> tuple[int, float]` | All grid cells of `only` (batches cut from `items`) and the re-run of `again` into `folder`; resumable. | `orchestration/extra_grid.py` | — |
 | `load_features` | `(path) -> dict` | Read a file written by `save_features`. | `orchestration/features.py` | 02_best_method |
@@ -248,6 +253,8 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `flops_vit` | `(params, image_grid_thw) -> int` | Vision tower and projector on the full image(s); independent of how many tokens are kept later. | `core/cost/flops.py` | archived baseline workflow |
 | `kv_cache_bytes` | `(params, n_tokens, R) -> int` | Bytes of the decoder's cached keys and values after the prefill of one n_tokens prompt at R passes. | `core/cost/flops.py` | — |
 | `row_flops` | `(params, row) -> dict[str, int \| float]` | `flops_total` of one result row plus its compression step (`flops_compression`, included in the total). | `core/cost/flops.py` | — |
+| `summarize_loop_flops` | `(rows) -> pd.DataFrame` | Mean saved analytic FLOPs per (k, R) from Set-B grid rows. | `analysis/loop_cost.py` | 04_loop_results |
+| `load_loop_latency` | `(timing_dir, selector) -> pd.DataFrame` | Load batch-1 timing rows for one selector from `grid_timing.csv`. | `analysis/loop_cost.py` | 04_loop_results |
 | `cost_params_from_config` | `(model_id) -> CostParams` | `cost_params` of `model_id` from its config.json only (no weights, no GPU). | `core/cost/meta.py` | archived baseline workflow, 02_stop_loop_look |
 | `cost_grid` | `(vlm, item, cfg, n_out) -> list[dict]` | Analytic FLOPs of one item at every k x R of the config under `cfg["compressor"]`; `n_out` held fixed. | `orchestration/cost_timing.py` | archived baseline workflow |
 | `estimate_grid_hours` | `(s_per_item, n_items, n_rerun, n_copies) -> float` | Hours for the grid: `n_items` items plus `n_rerun` re-run items, spread over `n_copies` model copies. | `orchestration/cost_timing.py` | archived baseline workflow |

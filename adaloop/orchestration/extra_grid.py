@@ -47,24 +47,37 @@ def extra_rerun_items(items: Sequence[Item], cfg: dict) -> list[Item]:
     return rerun_items(items, cfg["extra_benchmarks"]["n_rerun"], cfg["splits"]["seed"])
 
 
-def saved_extra_grid_complete(cfg: dict, root: str | Path, dataset: str, items: Sequence[Item]) -> bool:
-    """Whether the configured pulled result has every requested item-cell of this grid config."""
-    wanted = {(str(item.item_id), item.split, k, R) for item in items
-              for k in cfg["k_grid"] for R in cfg["R_grid"]}
+def _saved_grid_complete(cfg: dict, root: str | Path, result_name: str, items: Sequence[Item],
+                         rerun_items: Sequence[Item], subfolder: str | None = None,
+                         model_variant: str | None = None) -> bool:
+    """Whether a configured pulled grid has every requested item-cell of this config."""
+    wanted = {(item.benchmark, str(item.item_id), item.split, k, R, rerun_id)
+              for rerun_id, run_items in ((0, items), (1, rerun_items))
+              for item in run_items for k in cfg["k_grid"] for R in cfg["R_grid"]}
     if not wanted:
         return False
     try:
-        folder = result_path("grid_extra", root, dataset)
+        folder = result_path(result_name, root, subfolder)
     except ValueError:
         return False
     parquet = folder / "grid.parquet"
     rows = pd.read_parquet(parquet).to_dict("records") if parquet.is_file() else [
         row for path in folder.glob("grid_*.jsonl") for row in read_results(path)]
     digest = config_hash(cfg)
-    have = {(str(row.get("item_id")), row.get("split"), row.get("k"), row.get("R")) for row in rows
-            if row.get("benchmark") == dataset and row.get("rerun_id", 0) == 0
-            and row.get("config_hash") == digest}
+    have = {(row.get("benchmark"), str(row.get("item_id")), row.get("split"), row.get("k"), row.get("R"),
+             row.get("rerun_id", 0)) for row in rows
+            if row.get("config_hash") == digest and (model_variant is None or row.get("model_variant") == model_variant)}
     return wanted <= have
+
+
+def saved_extra_grid_complete(cfg: dict, root: str | Path, dataset: str, items: Sequence[Item]) -> bool:
+    """Whether pulled extra rows cover every requested main item-cell of this grid config."""
+    return _saved_grid_complete(cfg, root, "grid_extra", items, [], subfolder=dataset)
+
+
+def saved_grid_complete(cfg: dict, root: str | Path, items: Sequence[Item], rerun_rows: Sequence[Item]) -> bool:
+    """Whether pulled main rows cover every base main and noise re-run cell of this grid config."""
+    return _saved_grid_complete(cfg, root, "grid_main", items, rerun_rows, model_variant="base")
 
 
 def check_one_gpu(folder: str | Path, gpu_type: str) -> None:

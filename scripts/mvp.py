@@ -4,7 +4,7 @@
   python scripts/mvp.py splits
   python scripts/mvp.py eval --benchmark gqa --split dev --loops 1 3 5 --limit 20
   python scripts/mvp.py full --shard 0/4        # configs/full_baseline.yaml; shard i of n on full_gpu_groups[i] (GPUs 0-7)
-  python scripts/mvp.py grid --shard 0/2        # S7: configs/mvp.yaml; shard i of n on gpu_groups[i]
+  python scripts/mvp.py grid [--force] --shard 0/2  # S7: configs/mvp.yaml; shard i of n on gpu_groups[i]
   python scripts/mvp.py grid --limit 20         # the grid sample (notebook 03/01): 20 dev items into grid_sample_b8, with an ETA
   python scripts/mvp.py grid --per-split 32     # quick pass into the real grid folder; the full run resumes on it
   python scripts/mvp.py grid-check              # batch 1 against batch 8 on dev items (notebook 03/01)
@@ -149,6 +149,9 @@ def cmd_grid(api: ModuleType, cfg: dict, args: argparse.Namespace) -> None:
     items = api.grid_items(cfg, ROOT)
     full_again = api.noise_items(items, cfg)
     full_dir = api.grid_dir(cfg, ROOT)  # grid batch size in the name, the same folder as nb08
+    if args.limit is None and args.per_split is None and not args.force and api.saved_grid_complete(cfg, ROOT, items, full_again):
+        print("SKIPPED grid: pulled grid_main has every requested main and noise re-run cell for this config")
+        return
     vlm = api.load_model(cfg)
     only, again, out_dir = items, full_again, full_dir
     if args.limit is not None:
@@ -758,7 +761,7 @@ def main() -> None:
     parser.add_argument("--loops", type=int, nargs="+", default=[3])
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--dev", type=int, default=None, help="extra-grid: only the first N dev items per dataset")
-    parser.add_argument("--force", action="store_true", help="extra-grid: run even when pulled grid_extra is complete")
+    parser.add_argument("--force", action="store_true", help="grid, extra-grid: run even when the pulled grid is complete")
     parser.add_argument("--grow", action="store_true", help="splits: extend the manifests to splits.sizes")
     parser.add_argument("--per-split", type=int, default=None, help="grid: quick pass, first N items per benchmark x split")
     parser.add_argument("--only", choices=BENCHMARKS, help="pareto: one benchmark (two processes may share the GPU)")

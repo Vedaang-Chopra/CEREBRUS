@@ -1,6 +1,14 @@
 """Public entry points. Notebooks and scripts import only this module."""
 from adaloop.analysis.b_grid import load_b_grid
 from adaloop.analysis.datasets import dataset_table
+from adaloop.analysis.loop_cost import load_loop_latency, summarize_loop_flops
+from adaloop.analysis.loops_by_task import (
+    loop_examples,
+    loop_transition_table,
+    plot_loops_by_task,
+    task_accuracy_by_r,
+)
+from adaloop.analysis.pruning_inspection import inspect_pruning_selectors, plot_pruning_selection
 from adaloop.core.controller.baselines import hull_mix, upper_hull
 from adaloop.core.controller.chooser import Chooser, chooser_loss
 from adaloop.core.controller.curves import interpolation_weights
@@ -115,7 +123,13 @@ from adaloop.core.train.teacher_store import load_records, read_index
 from adaloop.data.extra import build_extra_splits, load_extra
 from adaloop.data.extra_train import build_extra_train_splits, load_extra_train
 from adaloop.orchestration.cross_gpu import compare_gpu_runs, cross_gpu_items
-from adaloop.orchestration.extra_grid import extra_dir, extra_rerun_items, run_folder, saved_extra_grid_complete
+from adaloop.orchestration.extra_grid import (
+    extra_dir,
+    extra_rerun_items,
+    run_folder,
+    saved_extra_grid_complete,
+    saved_grid_complete,
+)
 from adaloop.data.gqa import build_gqa_splits, load_gqa
 from adaloop.data.post.eval_hashes import all_eval_hashes
 from adaloop.data.post.images import dhash, near_eval, phash
@@ -318,6 +332,12 @@ from utils.servers import is_gpu_host, server_name
 __all__ = [
     "load_b_grid",
     "dataset_table",
+    "task_accuracy_by_r",
+    "loop_transition_table",
+    "loop_examples",
+    "plot_loops_by_task",
+    "summarize_loop_flops",
+    "load_loop_latency",
     "run_stop_gate",
     "load_stop_gate",
     "check_set_verifiers",
@@ -587,11 +607,13 @@ __all__ = [
     "plot_headroom",
     "plot_kr_accuracy",
     "plot_pareto",
+    "plot_pruning_selection",
     "plot_pass_state",
     "plot_resolution",
     "plot_thinking_off",
     "prepare_inputs",
     "prune_inputs",
+    "inspect_pruning_selectors",
     "question_embeddings",
     "random_selector",
     "read_index",
@@ -655,6 +677,7 @@ __all__ = [
     "load_extra_train",
     "extra_dir",
     "saved_extra_grid_complete",
+    "saved_grid_complete",
     "extra_rerun_items",
     "run_folder",
     "cross_gpu_items",

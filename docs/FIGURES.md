@@ -18,13 +18,13 @@ Notebooks show the figure inline and save it. Small-sample runs save drafts; ful
 | F01 | Method diagram: prelude → core pass → controller {exit, loop, look} → coda | Method | hand-made (not a notebook) | — | main |
 | F02 | Answer path: parse rate, accuracy, s/item for P (no thinking) vs T (thinking, budget 256); resolution panel from the resolution check | Setup | `01_looping/02_thinking` | nb04 results | appendix |
 | F03 | Pass-state check: cosine and answer agreement of pass p (in R=5) vs fresh R=p, per p | Setup (tree assumption) | archived pass-state workflow | nb05 table | appendix |
-| F04 | Cost model: FLOPs per (k, R) heatmap; analytic vs measured time ratio | Cost | retained timing runner | flops + timing | appendix |
+| F04 | Cost model: FLOPs per (k, R) heatmap; analytic vs measured time ratio | Cost | `01_looping/execution/03_cost_timing` → `scripts/cost_timing.py` | flops + timing | appendix |
 | F04b | Prefill time and decode time per step vs visual tokens (all tokens vs random at 0 / 16 / 32 / 64 / 126), per R and batch size | Cost | archived profiling workflow | `execution_results/full_baseline/profile/token_scan_*.jsonl` | appendix |
-| F05 | Accuracy vs R at full tokens, per benchmark (the loop-depth sweep) | Measurement | `02_pruning_effects/06_kr_grid` | full baseline | main |
-| F06 | Compression Pareto (S5b): accuracy vs GFLOPs, vs kept tokens, vs KV cache bytes (rows: GQA, TextVQA, both); one line per method (random, uniform, text_mean, lowres, crisp_lite, rediprune, divprune, visionzip at k ∈ {10, 25, 50, 75}% and full; `cls_iqr` = TRIM IQR rule on CLS attention at m ∈ {0, 0.5, 1, 1.5, 3}), R=3, Pareto front ringed (`plot_pareto`) | Measurement | `02_pruning_effects/02_best_method` (step 7) | `execution_results/mvp/nb07/pareto*` + S5 25 / 50 / 100% rows | main |
-| F07 | k × R accuracy surface (heatmap) per benchmark | Measurement | `02_pruning_effects/06_kr_grid` (step 5) | `grid.parquet` | main |
-| F08 | Accuracy vs FLOPs for the 15 cells, with the Pareto front | Measurement | `02_pruning_effects/06_kr_grid` (step 5) | `grid.parquet` | main |
-| F09 | Headroom: oracle per cost cap vs best fixed vs noise oracle | Measurement | `02_pruning_effects/06_kr_grid` (step 7) | grid + reruns | main |
+| F05 | Accuracy vs R at full tokens, per benchmark (the loop-depth sweep) | Measurement | `02_pruning_effects/04_pruning_results` | full baseline | main |
+| F06 | Compression Pareto (S5b): accuracy vs GFLOPs, vs kept tokens, vs KV cache bytes (rows: GQA, TextVQA, both); one line per method (random, uniform, text_mean, lowres, crisp_lite, rediprune, divprune, visionzip at k ∈ {10, 25, 50, 75}% and full; `cls_iqr` = TRIM IQR rule on CLS attention at m ∈ {0, 0.5, 1, 1.5, 3}), R=3, Pareto front ringed (`plot_pareto`) | Measurement | `02_pruning_effects/02_best_method` (rows: `execution/04_pareto_sweep`) | `execution_results/mvp/nb07/pareto*` + S5 25 / 50 / 100% rows | main |
+| F07 | k × R accuracy surface (heatmap) per benchmark | Measurement | `02_pruning_effects/04_pruning_results` (step 5) | `grid.parquet` | main |
+| F08 | Accuracy vs FLOPs for the 15 cells, with the Pareto front | Measurement | `02_pruning_effects/04_pruning_results` (step 5) | `grid.parquet` | main |
+| F09 | Headroom: oracle per cost cap vs best fixed vs noise oracle | Measurement | `02_pruning_effects/04_pruning_results` (step 7) | grid + reruns | main |
 | F09b | Resolution: accuracy vs visual tokens for 512 / 768 / 1024 px, full and DivPrune at matched tokens | Measurement | `01_looping/02_thinking` (step 5) | `execution_results/mvp/nb04/resolution*` + S5 512 px rows | main |
 | F10 | **Iso-cost curves**: controller, heuristic, 4 baselines, oracle (accuracy vs mean FLOPs), headline cost marked | Results (headline) | S14 analysis notebook | `policy_eval.parquet` | main |
 | F11 | Base vs LoRA: surface difference (LoRA − base) and controller curve on each | Post-training | S10/S14 notebooks | base + lora grids | main |
@@ -33,7 +33,7 @@ Notebooks show the figure inline and save it. Small-sample runs save drafts; ful
 | F15 | Accuracy vs R (R = 1..5) per task at k = 100%, one line per task (which tasks gain from loops; gains stop at R = 3) | Measurement (loop effect) | task-variety notebook in `03_training_adaptor/` (to build) | `execution_results/mvp/probe_extra_b8_padded.csv` and the 128-item runs | main |
 | F16 | k x R accuracy heatmap per task (k = 10 / 25 / 50 / 75 / 100% x R); k = 10 / 75% cells not built yet | Measurement | `03_training_adaptor/` (to build, after Phase 3) | extra grids | main |
 | F17 | AndroidControl step accuracy vs R (per step; R = 1 copies the earlier action 75% of the time) | Measurement (agentic) | `03_training_adaptor/` (to build) | `agentic` run folder | main |
-| F18 | Loop-inspection overlays: attention on the image per pass, patch-change map, readout KL, one needs-loop item per task | Analysis | `01_looping/03_loop_one_example`, `06_loop_signals` (steps 8-10) | `execution_results/mvp/loop_inspect/` | appendix (one task in main) |
+| F18 | Loop-inspection overlays: attention on the image per pass, patch-change map, readout KL, one needs-loop item per task | Analysis | `01_looping/03_loop_one_example`, `05_loop_signals` | `execution_results/mvp/loop_inspect/` | appendix (one task in main) |
 | F19 | Grounding per pass: AIR and lift vs pass for needs-loop vs always / never-right items; AUROC of AIR / lift / align for "correct now" | Analysis (Phase 4b) | `03_training_adaptor/` (to build) | `loop_grounding/` (capture script ready, not run) | main if the hypothesis holds |
 | F20 | Key-patch cut test: accuracy keeping the top 25% of patches by the attention map vs DivPrune at the same k vs random (Phase 4c; proposed, not approved to run) | Analysis | `03_training_adaptor/` or `04_post_training_encoder/` (to build) | key-patch maps | appendix |
 | F14 | Qualitative examples: image, question, path taken, answers (exit-early correct, look rescued, look wasted, loop helped) | Analysis | S15 notebook | tree + items | appendix |
@@ -43,7 +43,7 @@ Notebooks show the figure inline and save it. Small-sample runs save drafts; ful
 | ID | Table | Made in |
 |---|---|---|
 | T1 | Headline at 0.5 × cost_ref: accuracy (mean ± std over seeds), Δ vs best fixed, 95% CI, p-value, prereg verdict | S14 |
-| T2 | Headroom per benchmark (oracle, best fixed, noise oracle, headroom) | `02_pruning_effects/06_kr_grid` (step 7) |
+| T2 | Headroom per benchmark (oracle, best fixed, noise oracle, headroom) | `02_pruning_effects/04_pruning_results` (step 7) |
 | T3 | Baselines at matched cost | S14 |
 | T4 | Ablations A1–A6 | S15 |
 | T5 | Per-question-type accuracy (GQA) | S15 |

@@ -45,7 +45,7 @@ def plot_thinking_off(variants: pd.DataFrame, resolution: pd.DataFrame | None = 
     Without it (None) the figure has panels (a) and (b) only.
     """
     require_columns(variants, ["variant", "benchmark", "parse_rate", "accuracy"], "variants",
-                    "run nb04 with RUN_VARIANTS = True")
+                    "run notebooks/01_looping/execution/04_thinking_run.ipynb")
     require_unique(variants, ["variant", "benchmark"], "variants")
     if resolution is not None:
         require_columns(resolution, ["res_px", "accuracy", "n_vis_mean"], "resolution",
