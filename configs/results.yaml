@@ -8,7 +8,11 @@ grid_extra:
 validation1:
   - pace_pull/cerebrus_extra/mvp/validation1
 nb07:
+  - pace_pull/cerebrus/mvp/nb07
   - mvp/nb07
+loop_inspect:
+  - pace_pull/cerebrus_extra/mvp/loop_inspect
+  - mvp/loop_inspect
 timing:
   - inara_pull/full_baseline
   - full_baseline
