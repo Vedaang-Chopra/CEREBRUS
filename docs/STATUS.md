@@ -43,14 +43,39 @@ The stage mapping is a practical grouping of DEC3_MVP's S0–S17 sequence into t
 
 ## Nov 29 set-B results (filled after the runs)
 
-### Looping (01)
+Data: set-B grid on Inara (`api.load_b_grid`), 32 dev items per dataset, DivPrune selector, R = 1..5.
+30 of 32 datasets have rule grades (judge-only sets left out; babyvision has 10 graded items). Accuracy in %.
+"Best R" is the best of R = 1..5 on the same items, so it is an optimistic upper bound, not a policy.
+Computed by main-discussion on Inara, Nov 29 05:20 EST; per-dataset table in `notebooks/01_looping/04_loop_results.ipynb`
+(executed) and `notebooks/02_pruning_effects/03_pruning_with_loops.ipynb`.
 
+### Looping (01), full image (k = 1)
+| Mean over 30 datasets | R=1 | R=3 | R=5 | best R |
+|---|---|---|---|---|
+| Accuracy | 51.2 | 60.1 | 60.4 | 62.4 |
+| Mean GFLOPs per item (`04_loop_results` Step-4) | 2332 | 4193 | 6059 | — |
+| Batch-1 latency, ms (Inara timing, GQA/TextVQA) | 450 | 994 | 1539 | — |
 
-### Pruning method choice (02/02)
+- R=1 -> R=3 adds about 9 points on average for 1.8x FLOPs and 2.2x latency; R=5 adds almost nothing over R=3.
+- Largest gains R1 -> best: screenspot 18.8 -> 53.1, figureqa 62.5 -> 87.5, tabmwp 40.6 -> 59.4, mmstar 53.1 -> 71.9,
+  iconqa 71.9 -> 90.6, finqa 15.6 -> 31.2. No gain: pope (75.0 at R=1 is best), geomverse (9.4 flat).
+- 32 items per dataset: one item = 3.1 points, so per-dataset differences below ~10 points are noise-level.
 
+### Pruning at R = 1 (DivPrune)
+| Mean over 30 datasets | k=1 | k=0.5 | k=0.25 |
+|---|---|---|---|
+| Accuracy at R=1 | 51.2 | 45.1 | 39.1 |
+
+- Halving the image tokens costs about 6 points; keeping a quarter costs about 12. Text/table/OCR tasks lose most
+  (robut_wtq 18.8 -> 3.1, tabmwp 40.6 -> 9.4, hitab 31.2 -> 9.4, ocrbench 65.6 -> 34.4 at k=0.25).
 
 ### Pruning x loops (02/03)
+- At k=0.25 the best R reaches 45.7 on average: loops win back about half of the 12 points pruning lost, but stay
+  below the full image at R=1 (51.2).
 
+### Pruning method choice (02/02)
+- Running: set-B method comparison stage 1 (8 methods x k 0.25/0.5 x R=1, 14,336 new rows), see
+  `notebooks/02_pruning_effects/execution/06_set_compare.ipynb`. Filled after the run.
 
 ## Compute
 
