@@ -8,9 +8,9 @@ A main notebook holds the hypothesis and the analysis of saved results. Code tha
 |---|---|---|
 | `02_pruning_effects/04_pruning_results` | `02_pruning_effects/execution/01_grid_one_sample.ipynb`, `02_resolution_check.ipynb`, and `05_multiturn.ipynb`; `01_looping/execution/01_grid_run.ipynb` runs the full grid | reads `grid_main` from `results.yaml`; execution notebooks write `nb04/`, `nb08/`, and `multiturn_*` under `execution_results/` |
 | `02_pruning_effects/02_best_method` | `02_pruning_effects/execution/04_pareto_sweep.ipynb` (`scripts/mvp.py pareto --only <benchmark>`); `03_compression_comparison.ipynb` for the method choice | `mvp/nb07/pareto_cli_n128_{gqa,textvqa}.csv`, `mvp/nb07/compare_dev/` |
-| `01_looping/01_load_model` | run its one-example cells on the GPU host | no batch output |
-| `01_looping/02_thinking` | one example on the GPU host; `01_looping/execution/04_thinking_run.ipynb` for the batch | saved batch rows under `execution_results/` |
-| `01_looping/03_loop_one_example`, `01_looping/04_loop_results`, `01_looping/05_loop_signals` | `01_looping/execution/01_grid_run.ipynb`, `02_loop_captures.ipynb`, and `03_cost_timing.ipynb` where needed | `mvp/loop_inspect/`, `grid_main` |
+| `01_looping/01_load_model`, `02_thinking`, `03_loop_set_a` | GPU host: one-item load/thinking checks and the live Set-A loop run (`RUN_LIVE`); Set A is two dev items per dataset at full image resolution | `execution_results/01_looping/set_a_loops.jsonl` |
+| `01_looping/04_loop_results`, `05_loop_signals` | CPU analysis of saved Set-B full-image grid and pass features | `grid_main` and its saved features |
+| `01_looping/execution/01_grid_run`, `02_loop_captures`, `03_cost_timing`, `04_thinking_run` | GPU host: run the Set-A sample checks first, then the configured Set-B full runs; the GQA/TextVQA grid uses 128 dev items per dataset, and captures cover 11 curated tasks plus GQA and TextVQA | grid rows/features, loop captures, timing rows, and thinking-run rows under `execution_results/` |
 | `03_training_adaptor/01_stop_or_loop`, `03_low_k_and_grounding` | `03_training_adaptor/execution/01_stop_gate_run.ipynb`; for low k and grounding also `03_grounding_run.ipynb` (both CPU) | `mvp/stop_gate/`, `mvp/validation1_analysis/` |
 | `03_training_adaptor/02_stop_loop_look` | `03_training_adaptor/execution/02_controller_run.ipynb` (CPU) | `mvp/controller/` |
 | `04_post_training_encoder/01_post_training_data` | `04_post_training_encoder/execution/01_data_build.ipynb` (`scripts/build_post_data.py`, no GPU) | `post_training_data/` |
@@ -21,7 +21,7 @@ Two things differ from running everything in one notebook:
 - **Copies against shards.** The notebooks ran several model copies in threads in one process. `scripts/mvp.py` runs one copy per process, one process per `--shard i/n` (GPU group). Items, batches and file formats are the same. The execution files keep the threaded copies where the notebook had them (the one-sample files for the grid load one copy).
 - **Sample first.** `mvp.py grid` and `teacher` do not repeat their sample checks and do not stop on them. Run the sample first (`grid --limit 20` plus `02_pruning_effects/execution/01_grid_one_sample.ipynb`, `04_post_training_encoder/execution/02_teacher_cache_run.ipynb` (`RUN_SAMPLE`)) and look at the result before the full run.
 
-Outside `execution/`, only `01_looping/01_load_model`, `01_looping/02_thinking` and `02_pruning_effects/01_pruning_one_example` load a model (one example each, GPU host).
+Outside `execution/`, `01_looping/01_load_model` and `02_thinking` run one-item model checks, and `03_loop_set_a` runs the configured quick Set-A evaluation live behind `RUN_LIVE` (the approved exception in `AGENTS.md`). `02_pruning_effects/01_pruning_one_example` also loads a model. These run on a GPU host.
 
 ## `00_dataset_prep/` : Dataset preparation
 
@@ -39,17 +39,19 @@ Stages are from `docs/DEC3_MVP.md`. Notebooks live in four stage folders, `NN_<s
 
 ## `01_looping/` : Basic load
 
+Set A is built from two dev items per dataset. Set B contains up to 32 dev items per dataset; execution notebooks run a Set-A sample before the Set-B batch. The GQA/TextVQA grid uses 128 dev items per dataset. Loop captures cover 11 curated tasks plus GQA and TextVQA. Set C is not built; proposed counts await approval.
+
 | Notebook | DEC3 stage | `api` functions used |
 |---|---|---|
 | `01_load_model` | Does the model load, and does changing R change the looped forward pass? GPU. | `setup_notebook`, `load_config`, `load_model`, `load_image`, `prepare_inputs`, `set_loops`, `count_layer_calls`, `expected_layer_calls`, `generate` |
 | `02_thinking` | Does thinking help on one example, and what do the saved batch rows show? GPU for the example; `execution/04_thinking_run.ipynb` writes the batch rows. | `setup_notebook`, `load_config`, `load_models`, `load_gqa`, `load_textvqa`, `item_inputs`, `read_answer`, `read_results`, `plot_thinking_off`, `save_figure` |
-| `03_loop_one_example` | What changes across loop passes for one saved full-image example? CPU, saved captures only. | `setup_notebook`, `load_config`, `load_loop_inspect`, `loop_samples`, `pick_sample`, `item_answers`, `vector_table`, `pass_cosines`, `readout_table`, `plot_item_images`, `plot_pass_vectors`, `plot_pass_geometry`, `plot_top_tokens`, `plot_readout`, `plot_attention`, `plot_patch_change`, `plot_layers`, `save_figure` |
+| `03_loop_set_a` | How do full-image scores and answers change from R=1..5 across Set A? Live GPU run behind `RUN_LIVE`; captures one item live for readout, attention, and patch-change plots. | `setup_notebook`, `load_config`, `grid_config`, `config_hash`, `load_model`, `set_items`, `run_set_loops`, `loop_score_table`, `save_set_loop_rows`, `capture_item`, `shared_layers`, `plot_readout`, `plot_attention`, `plot_patch_change` |
 | `04_loop_results` | How does full-image accuracy, transition type, example prediction, FLOPs, and batch-1 latency vary with R by task? CPU, saved `grid_main` and timing rows only. | `setup_notebook`, `load_config`, `result_path`, `load_b_grid`, `task_accuracy_by_r`, `loop_transition_table`, `loop_examples`, `plot_loops_by_task`, `summarize_loop_flops`, `load_loop_latency`, `save_figure`, `save_table` |
 | `05_loop_signals` | Which saved full-image pass signals distinguish loop outcomes? CPU, saved grid features only. | `setup_notebook`, `load_config`, `grid_config`, `load_loop_signals`, `loop_pattern_labels`, `pattern_table`, `pass_feature_table`, `plot_pass_distributions`, `pca_points`, `trajectory_items`, `plot_pass_embedding`, `plot_state_values`, `state_dim_change`, `plot_changing_dims`, `right_wrong_difference`, `difference_summary`, `plot_right_wrong_diff`, `probe_table`, `stop_rule_table`, `load_loop_inspect`, `answers_table`, `loop_task_table`, `plot_task_signals`, `summary_table`, `plot_inspect_summary` |
-| `execution/01_grid_run` | GPU host: runs the resumable main and extra-task grids through `scripts/mvp.py`; use its sample flags before its full flags. | `setup_notebook`, `grid_config`, `load_config` |
-| `execution/02_loop_captures` | GPU host: calls the resumable loop-capture command for a sample or the configured full capture set. | `setup_notebook`, `load_config` |
-| `execution/03_cost_timing` | GPU host: calls `scripts/cost_timing.py` for a sample or the configured batch-1 timing run. | `setup_notebook`, `grid_config`, `load_config` |
-| `execution/04_thinking_run` | GPU host: writes the resumable P-versus-T thinking batch rows. | `setup_notebook`, `load_config`, `load_models`, `load_gqa`, `load_textvqa`, `run_evaluation` |
+| `execution/01_grid_run` | GPU host: run the Set-A sample first, then Set-B full grids; GQA and TextVQA use 128 dev items each. | `setup_notebook`, `grid_config`, `load_config` |
+| `execution/02_loop_captures` | GPU host: run a Set-A sample, then capture the configured 11 curated tasks plus GQA and TextVQA for Set B. | `setup_notebook`, `load_config` |
+| `execution/03_cost_timing` | GPU host: check a Set-A sample, then run configured Set-B batch-1 timing. | `setup_notebook`, `grid_config`, `load_config` |
+| `execution/04_thinking_run` | GPU host: check a Set-A sample, then write the configured Set-B P-versus-T thinking rows. | `setup_notebook`, `load_config`, `load_models`, `load_gqa`, `load_textvqa`, `run_evaluation` |
 
 ## `02_pruning_effects/` : Pruning effects
 

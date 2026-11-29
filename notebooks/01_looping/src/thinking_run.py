@@ -31,7 +31,8 @@ def all_rows_exist(paths: Sequence[Path], n_items: int, api) -> bool:
     return all(path.is_file() and len(api.read_results(path)) == n_items for path in paths)
 
 
-def run_thinking_batch(root: Path, cfg: dict, n_copies: int, n_items: int, out_name: str, api) -> list[Path]:
+def run_thinking_batch(root: Path, cfg: dict, n_copies: int, n_items: int, out_name: str, api,
+                       set_path: Path | None = None) -> list[Path]:
     """Resume P and T across GQA and TextVQA and return their expected files."""
     paths = output_paths(root, cfg, n_items, out_name, api)
     if all_rows_exist(paths, n_items, api):
@@ -44,6 +45,16 @@ def run_thinking_batch(root: Path, cfg: dict, n_copies: int, n_items: int, out_n
         "gqa": api.load_gqa(cfg, "dev", limit=n_items, root=root),
         "textvqa": api.load_textvqa(cfg, "dev", limit=n_items, root=root),
     }
+    if set_path is not None:
+        set_rows = api.read_set(set_path)["rows"]
+        for benchmark, loaded in items.items():
+            wanted = [str(row["item_id"]) for row in set_rows if row["benchmark"] == benchmark]
+            by_id = {str(item.item_id): item for item in loaded}
+            missing = [item_id for item_id in wanted if item_id not in by_id]
+            if len(wanted) != n_items or missing:
+                raise ValueError(f"set file {set_path} has {len(wanted)} {benchmark} ids; "
+                                 f"loader is missing {missing[:3]}")
+            items[benchmark] = [by_id[item_id] for item_id in wanted]
     for variant, changes in variant_configs(cfg).items():
         run_cfg = {**cfg, **changes, "res_px": cfg["res_px"]}
         for benchmark, bench_items in items.items():

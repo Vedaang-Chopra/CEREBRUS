@@ -23,11 +23,14 @@ Rewrite all notebooks so that each one is simple, short and answers one question
 5. `05_datasets`: inventory datasets, split sizes, graders and saved-grid coverage.
 
 ## Step 2: `01_looping` (full image only)
-1. `01_load_model`
-2. `02_thinking`
-3. `03_loop_one_example`
-4. `04_loop_results`: accuracy and cost by task.
-5. `05_loop_signals`: the existing signals notebook, simplified.
+The approved `AGENTS.md` exception allows quick Set-A checks to run live in a main notebook behind `RUN_LIVE`; Set A has two dev items per dataset. Execution notebooks check a Set-A sample before Set-B full runs. GQA/TextVQA grid runs use 128 dev items per dataset; loop captures cover 11 curated tasks plus GQA and TextVQA. Set C is not built.
+
+1. `01_load_model`: one-item model and loop-control check.
+2. `02_thinking`: one-item prompt check; batch rows come from `execution/04_thinking_run`.
+3. `03_loop_set_a`: live Set-A loop effects at full image resolution (`RUN_LIVE`).
+4. `04_loop_results`: accuracy and cost by task from saved results.
+5. `05_loop_signals`: pass-signal analysis from saved features.
+6. `execution/01_grid_run`, `02_loop_captures`, `03_cost_timing`, `04_thinking_run`: Set-A sample first, then configured Set-B full runs.
 
 ## Step 3: `02_pruning_effects`
 1. `01_pruning_one_example`

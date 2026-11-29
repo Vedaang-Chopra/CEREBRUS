@@ -1,0 +1,8 @@
+Rs: [1, 2, 3, 4, 5]
+k: 1.0
+output: execution_results/01_looping/set_a_loops.jsonl
+sets_config: configs/sets.yaml
+main_config: configs/mvp.yaml
+extra_config: configs/extra_datasets.yaml
+inspection:
+  top_k: 5

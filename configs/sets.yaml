@@ -5,6 +5,9 @@ main_manifests:
   - mvp_gqa.json
   - mvp_textvqa.json
 extra_manifest_glob: extra_*.json
+# read by adaloop/analysis/b_grid.py (saved grid lookup)
+main_result: grid_main
+extra_result: grid_extra
 main_config: configs/mvp.yaml
 extra_config: configs/extra_datasets.yaml
 output_a: execution_results/sets/A.jsonl

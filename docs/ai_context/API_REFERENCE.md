@@ -1,8 +1,8 @@
 # API reference: everything `adaloop.api` exports
 
-Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **415 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
+Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **418 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too); three Set-A loop API names added for `03_loop_set_a`. Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
 
-Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kinds: `def` function, `class`, `const` constant. "Used in" lists the notebooks that call it (none = used by scripts or other package code only).
+Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Set-A loop settings for `03_loop_set_a` (loop counts, full-image keep fraction, output path) are in `configs/set_loops.yaml`. Kinds: `def` function, `class`, `const` constant. "Used in" lists the notebooks that call it (none = used by scripts or other package code only).
 
 ## Contents
 
@@ -185,10 +185,15 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `set_rows` | `(items) -> list[dict]` | Convert loaded items to JSON-safe records with answers, grader, choices, and image id; no image bytes. | `orchestration/sets.py` | 01_set_a, 02_set_b |
 | `save_set` | `(set_, path) -> Path` | Write a set's rows as JSONL at `path`. | `orchestration/sets.py` | 01_set_a, 02_set_b |
 | `read_set` | `(path) -> dict[str, Any]` | Read set JSONL into datasets, rows, and empty missing-id lists for verifier checks. | `orchestration/sets.py` | 02_set_b, 04_verifiers |
+| `run_set_loops` | `(vlm, items, cfgs, Rs, k) -> list[dict[str, Any]]` | Evaluate each item at each loop count using its dataset config and configured keep fraction. | `orchestration/set_loops.py` | 03_loop_set_a |
+| `loop_score_table` | `(rows) -> pd.DataFrame` | Mean score per dataset and R, with gain, loss, flip, and ungraded counts. | `orchestration/set_loops.py` | 03_loop_set_a |
+| `save_set_loop_rows` | `(rows, path) -> Path` | Write set-loop evaluation rows to JSONL at `path`. | `orchestration/set_loops.py` | 03_loop_set_a |
 | `load_b_grid` | `(root, n_items) -> pd.DataFrame` | Load all set-B saved-grid rows; `DataFrame.attrs["coverage"]` names missing datasets or cells, and ChartQA carries `correct_clean` when regraded rows exist. | `analysis/b_grid.py` | — |
 | `dataset_table` | `(root, n_items) -> pd.DataFrame` | One row per set-B manifest with split sizes, source, grader, judge need, and saved-grid coverage. | `analysis/datasets.py` | 01_datasets |
 | `task_accuracy_by_r` | `(grid, settings) -> pd.DataFrame` | Accuracy and paired R=1 bootstrap intervals for each dataset and loop count. | `analysis/loops_by_task.py` | 04_loop_results |
 | `loop_transition_table` | `(grid, settings) -> pd.DataFrame` | Count items rescued or broken after R=1 without treating ungraded rows as wrong. | `analysis/loops_by_task.py` | 04_loop_results |
+
+
 | `loop_examples` | `(grid, settings, n_per_dataset) -> pd.DataFrame` | Predictions and grades at each R for changed saved full-image items per dataset. | `analysis/loops_by_task.py` | 04_loop_results |
 | `plot_loops_by_task` | `(summary) -> Figure` | Full-image accuracy against loop depth, one line per dataset. | `analysis/loops_by_task.py` | 04_loop_results |
 | `check_set_verifiers` | `(set_a) -> list[dict[str, Any]]` | Per dataset, check rule-verifier gold acceptance and wrong-answer rejection without calling a judge. | `orchestration/sets.py` | 04_verifiers |

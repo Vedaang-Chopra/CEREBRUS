@@ -20,6 +20,7 @@ The agent builds everything, CORE items included; Vedaang reviews.
 - Checks cover only the stage's Done-when, a few asserts each.
 - A feature is done only when its notebook ran on the GPU host and the output was pasted back.
 - **GPU work = script, viewing = notebook** (from Nov 27, 2026, for new and heavy work): a python script under `scripts/` only runs the model and saves data to `execution_results/`; a notebook reads the saved data (no GPU) and runs on the Mac after the data is pulled. One-sample viewing and batch analysis are separate notebooks.
+  Exception (Vedaang, Nov 29): quick tests on set A (1-2 items per dataset) may run the model live in a main notebook, behind a `RUN_LIVE` flag.
 - **Vedaang runs the notebooks himself**, step by step, on Inara. Agents write the code, say which notebook is ready, and wait for the output. Agents do not execute notebooks unless asked.
 - **While Inara is down (from Nov 27, 2026): PACE-ICE is the GPU host** (`~/scratch/projects/cerebrus`, synced with `scripts/sync_server.sh`; Slurm jobs only on Vedaang's yes). GPU runs are scripts; notebooks read saved data on the Mac or PACE. The Inara lines below apply again when it is back.
 - **Sync + results:** main-discussion reviews each commit and syncs it to Inara (`scripts/sync_inara.sh`; it backs up executed notebooks to `execution_results/notebook_runs/`). Vedaang runs notebooks on Inara and saves them; results are read over ssh with `scripts/nb_report.py`.
