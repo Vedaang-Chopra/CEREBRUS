@@ -104,7 +104,7 @@ adaloop/            the package (all logic)
 utils/              L5  stateless helpers: env/setup, gpus, hashing, images, io, paths, servers, timing
 scripts/            CLI entry points (thin; call adaloop.api); scripts/pace/*.sbatch for PACE jobs
 configs/            YAML settings; configs/splits/*.json frozen, hashed split manifests (34 files)
-notebooks/          15 main notebooks in 4 stage folders (hypothesis + analysis); they are the tests
+notebooks/          16 main notebooks: dataset preparation plus 4 stage folders (hypothesis + analysis); they are the tests
   NN_<stage>/execution/   runs that build the saved data (10 .py, 2 one-sample notebooks)
 tests/              optional pytest for CPU logic
 execution_results/  all run outputs (git-ignored)
@@ -153,7 +153,7 @@ Owner: all modules are A (agent-built), except `core/model/hooks.py`, `orchestra
 
 ---
 
-## 4. Notebooks (all 15)
+## 4. Notebooks (all 16)
 
 Generated from the notebook files (headings, `api` calls; `RUN_*` flags as currently set for the notebooks not yet split). "GPU host" = the
 notebook loads the model. The purpose of each, in one line, is in
@@ -161,6 +161,7 @@ notebook loads the model. The purpose of each, in one line, is in
 
 | Folder | Notebook | What it is for | Runs on |
 |---|---|---|---|
+| `00_dataset_prep` | `02_verifiers` | set A from saved grid rows; gold/wrong rule-verifier checks without models or judges | CPU |
 | `01_looping` | `01_load_model` | S0: load the model, loops change the output | GPU |
 | | `02_data_and_scoring` | S1: GQA/TextVQA splits, items, answer extraction, scoring, evaluation runner, audit | CPU (run: `execution/02_*`) |
 | | `03_thinking_off` | S2: answer prefill vs thinking budget; resolution check (`RUN_RESOLUTION`) | GPU |
@@ -337,6 +338,7 @@ Run from the repo root on the GPU host unless marked CPU. Each script's header h
 | `controller.yaml` | S11 tree, S12 controller |
 | `stop_gate.yaml`, `gate_train.yaml` | stop gate analysis, t1 gate data |
 | `stage_b.yaml` | Stage B capture |
+| `sets.yaml` | set A prefixes, saved-grid search roots and output path for `00_dataset_prep/02_verifiers` |
 | `hypothesis_checks.yaml`, `grounding_analysis.yaml`, `validation1.yaml` | H2/H5/H6, H3, validation track |
 | `judge.yaml` | LLM judge |
 | `train_lora.yaml`, `post_training_data.yaml` | post-training |

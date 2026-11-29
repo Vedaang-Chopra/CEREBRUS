@@ -23,6 +23,12 @@ Two things differ from running everything in one notebook:
 
 Not yet split (they still load the model themselves): `01_looping/01_load_model`, `03_thinking_off`, `02_pruning_effects/01_pruning_methods`, `02_compression_pareto`.
 
+## `00_dataset_prep/` : Dataset preparation
+
+| Notebook | Purpose | `api` functions used |
+|---|---|---|
+| `02_verifiers` | CPU-only set A selection from saved grid rows and gold/wrong rule-verifier checks; judge rows are reported but never judged | `setup_notebook`, `load_config`, `load_set_a`, `save_set_a`, `check_set_verifiers` |
+
 ## The notebooks
 
 Stages are from `docs/DEC3_MVP.md`. Notebooks live in four stage folders, `NN_<stage>/NN_<feature>.ipynb`; names below are relative to the section's folder. Notebooks and execution files import only `adaloop.api`, with one exception: the GPU choice from `utils.gpus`, called before `adaloop.api` is imported because it must precede CUDA init (`select_for_notebook`, `select_gpu_group`, and `full_gpu_overrides` in `02_pruning_effects/02`). The copy count and sample size are `n_copies` and `sample_items` in `configs/mvp.yaml`. The `api` columns below list what a main notebook and its execution files call together.

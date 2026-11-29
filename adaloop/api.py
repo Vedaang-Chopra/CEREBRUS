@@ -288,6 +288,7 @@ from adaloop.orchestration.teacher_cache import (
     teacher_total_records,
 )
 from adaloop.orchestration.stop_gate import load_stop_gate, run_stop_gate
+from adaloop.orchestration.sets import check_set_verifiers, load_set_a, save_set_a
 from adaloop.orchestration.token_scan import run_token_scan, token_scan_table
 from adaloop.orchestration.torch_trace import trace_item
 from adaloop.orchestration.train_lora import lora_run_dir, lora_run_estimate, require_compressor, train_lora
@@ -314,6 +315,9 @@ from utils.servers import is_gpu_host, server_name
 __all__ = [
     "run_stop_gate",
     "load_stop_gate",
+    "check_set_verifiers",
+    "load_set_a",
+    "save_set_a",
     "plot_stop_gate",
     "answers_table",
     "image_grids",

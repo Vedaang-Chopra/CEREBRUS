@@ -1,6 +1,6 @@
 # API reference: everything `adaloop.api` exports
 
-Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **403 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
+Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). **406 names.** Twelve Stage B names added by hand (Nov 28, uncommitted). Five names added and the "Used in" column refreshed after the execution-folder split (it counts a notebook's execution files too). Notebooks and scripts import only `from adaloop import api`; never the files named in the Source column.
 
 Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kinds: `def` function, `class`, `const` constant. "Used in" lists the notebooks that call it (none = used by scripts or other package code only).
 
@@ -12,7 +12,7 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 - 4. Datasets and splits (15)
 - 5. Answers, scoring, statistics, judge (18)
 - 6. Visual tokens, compression, key patches (33)
-- 7. Evaluation runs, grids, extra tasks (64)
+- 7. Evaluation runs, grids, extra tasks (67)
 - 8. Cost (FLOPs) and timing (23)
 - 9. Loop inspection, signals, grounding (48)
 - 10. Controller, stop gate, baselines (86)
@@ -179,6 +179,9 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `evaluate_item` | `(vlm, item, cfg, R) -> dict` | Answer one item at loop count R under `cfg["compressor"]` and `cfg["k"]`; return its result row. | `orchestration/evaluate.py` | 03_thinking_off |
 | `read_answer` | `(gen, cfg) -> str \| None` | The graded answer of one generation under the config's prefill and answer format. | `orchestration/evaluate.py` | 03_thinking_off, 02_compression_pareto |
 | `read_results` | `(path) -> list[dict]` | Load the rows of a results JSONL file. | `orchestration/evaluate.py` | 02_data_and_scoring, 03_thinking_off, 05_full_baseline |
+| `load_set_a` | `(settings, root) -> dict[str, Any]` | Load the first set-A dev ids per manifest from saved grid rows and name missing items. | `orchestration/sets.py` | 02_verifiers |
+| `save_set_a` | `(set_a, settings, root) -> Path` | Write the selected set-A rows as JSONL at the configured output path. | `orchestration/sets.py` | — |
+| `check_set_verifiers` | `(set_a) -> list[dict[str, Any]]` | Per dataset, check rule-verifier gold acceptance and wrong-answer rejection without calling a judge. | `orchestration/sets.py` | 02_verifiers |
 | `save_preview` | `(items, folder, name) -> Path` | Write `<name>.json` (every item without its image) and `<name>.jpg` (the first item's image). | `orchestration/preview.py` | 02_data_and_scoring |
 | `load_preview` | `(folder, name) -> list[dict]` | The rows `save_preview` wrote; the first row also gets `image_path`. | `orchestration/preview.py` | 02_data_and_scoring |
 | `run_evaluation` | `(vlm, items, cfg, R, out_path, resume, batch_size, vlms) -> dict` | Evaluate `items` at loop count R, appending rows to `out_path`; return the summary. | `orchestration/evaluate.py` | 02_data_and_scoring, 03_thinking_off, 05_full_baseline |
