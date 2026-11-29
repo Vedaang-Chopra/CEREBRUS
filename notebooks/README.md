@@ -27,8 +27,11 @@ Outside `execution/`, only `01_looping/01_load_model`, `01_looping/02_thinking` 
 
 | Notebook | Purpose | `api` functions used |
 |---|---|---|
-| `01_datasets` | CPU-only inventory: all 32 set-B manifests, split sizes, source repository, graders, and saved-grid coverage; MuirBench, AndroidControl, V* and multi-turn have probe runs only | `setup_notebook`, `load_config`, `dataset_table` |
-| `02_verifiers` | CPU-only set-A gold/wrong rule-verifier checks; an optional Mac-only local judge checks judge rows without saving outputs | `setup_notebook`, `load_config`, `load_set_a`, `check_set_verifiers`, `check_judge_verifiers` |
+| `01_set_a` | Build and inspect the first two dev items of every manifest; save `execution_results/sets/A.jsonl` | `setup_notebook`, `load_config`, `set_items`, `set_rows`, `save_set` |
+| `02_set_b` | Build and inspect up to 32 dev items per manifest; verify set A ids are prefixes; save `execution_results/sets/B.jsonl` | `setup_notebook`, `load_config`, `set_ids`, `set_items`, `set_rows`, `read_set`, `save_set` |
+| `03_set_c` | Counts-only training-set plan from manifests and config; writes no data and waits for approval | `setup_notebook`, `load_config`, `load_manifest` |
+| `04_verifiers` | Read set A, check deterministic graders, and optionally query the Mac-local judge | `setup_notebook`, `load_config`, `read_set`, `check_set_verifiers`, `check_judge_verifiers` |
+| `05_datasets` | CPU-only inventory of manifests, split sizes, source repository, graders, and saved-grid coverage | `setup_notebook`, `load_config`, `dataset_table` |
 
 ## The notebooks
 

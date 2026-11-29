@@ -180,16 +180,19 @@ Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Kin
 | `evaluate_item` | `(vlm, item, cfg, R) -> dict` | Answer one item at loop count R under `cfg["compressor"]` and `cfg["k"]`; return its result row. | `orchestration/evaluate.py` | 02_thinking |
 | `read_answer` | `(gen, cfg) -> str \| None` | The graded answer of one generation under the config's prefill and answer format. | `orchestration/evaluate.py` | 02_thinking, 02_best_method |
 | `read_results` | `(path) -> list[dict]` | Load the rows of a results JSONL file. | `orchestration/evaluate.py` | archived S1 workflow, 02_thinking, archived baseline workflow |
-| `load_set_a` | `(settings, root) -> dict[str, Any]` | Load the first set-A dev ids per manifest from saved grid rows and name missing items. | `orchestration/sets.py` | 02_verifiers |
+| `set_ids` | `(settings, n, root) -> dict[str, list[str]]` | First `n` dev ids per manifest, in configured manifest order. | `orchestration/sets.py` | 01_set_a, 02_set_b |
+| `set_items` | `(settings, n, root) -> tuple[list[Item], dict[str, list[str]]]` | Load manifest-selected dev items; report requested ids that the dataset loaders did not return. | `orchestration/sets.py` | 01_set_a, 02_set_b |
+| `set_rows` | `(items) -> list[dict]` | Convert loaded items to JSON-safe records with answers, grader, choices, and image id; no image bytes. | `orchestration/sets.py` | 01_set_a, 02_set_b |
+| `save_set` | `(set_, path) -> Path` | Write a set's rows as JSONL at `path`. | `orchestration/sets.py` | 01_set_a, 02_set_b |
+| `read_set` | `(path) -> dict[str, Any]` | Read set JSONL into datasets, rows, and empty missing-id lists for verifier checks. | `orchestration/sets.py` | 02_set_b, 04_verifiers |
 | `load_b_grid` | `(root, n_items) -> pd.DataFrame` | Load all set-B saved-grid rows; `DataFrame.attrs["coverage"]` names missing datasets or cells, and ChartQA carries `correct_clean` when regraded rows exist. | `analysis/b_grid.py` | — |
 | `dataset_table` | `(root, n_items) -> pd.DataFrame` | One row per set-B manifest with split sizes, source, grader, judge need, and saved-grid coverage. | `analysis/datasets.py` | 01_datasets |
 | `task_accuracy_by_r` | `(grid, settings) -> pd.DataFrame` | Accuracy and paired R=1 bootstrap intervals for each dataset and loop count. | `analysis/loops_by_task.py` | 04_loop_results |
 | `loop_transition_table` | `(grid, settings) -> pd.DataFrame` | Count items rescued or broken after R=1 without treating ungraded rows as wrong. | `analysis/loops_by_task.py` | 04_loop_results |
 | `loop_examples` | `(grid, settings, n_per_dataset) -> pd.DataFrame` | Predictions and grades at each R for changed saved full-image items per dataset. | `analysis/loops_by_task.py` | 04_loop_results |
 | `plot_loops_by_task` | `(summary) -> Figure` | Full-image accuracy against loop depth, one line per dataset. | `analysis/loops_by_task.py` | 04_loop_results |
-| `save_set_a` | `(set_a, settings, root) -> Path` | Write the selected set-A rows as JSONL at the configured output path. | `orchestration/sets.py` | — |
-| `check_set_verifiers` | `(set_a) -> list[dict[str, Any]]` | Per dataset, check rule-verifier gold acceptance and wrong-answer rejection without calling a judge. | `orchestration/sets.py` | 02_verifiers |
-| `check_judge_verifiers` | `(set_a, settings, root, opener) -> list[dict[str, Any]]` | Call the configured local OpenAI-style judge on right and wrong strings for set-A judge rows. | `orchestration/sets.py` | 02_verifiers |
+| `check_set_verifiers` | `(set_a) -> list[dict[str, Any]]` | Per dataset, check rule-verifier gold acceptance and wrong-answer rejection without calling a judge. | `orchestration/sets.py` | 04_verifiers |
+| `check_judge_verifiers` | `(set_a, settings, root, opener) -> list[dict[str, Any]]` | Call the configured local OpenAI-style judge on right and wrong strings for set-A rows. | `orchestration/sets.py` | 04_verifiers |
 | `save_preview` | `(items, folder, name) -> Path` | Write `<name>.json` (every item without its image) and `<name>.jpg` (the first item's image). | `orchestration/preview.py` | archived S1 workflow |
 | `load_preview` | `(folder, name) -> list[dict]` | The rows `save_preview` wrote; the first row also gets `image_path`. | `orchestration/preview.py` | archived S1 workflow |
 | `run_evaluation` | `(vlm, items, cfg, R, out_path, resume, batch_size, vlms) -> dict` | Evaluate `items` at loop count R, appending rows to `out_path`; return the summary. | `orchestration/evaluate.py` | archived S1 workflow, 02_thinking, archived baseline workflow |

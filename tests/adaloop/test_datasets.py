@@ -121,7 +121,8 @@ def test_check_judge_verifiers_marks_malformed_responses_invalid(tmp_path: Path)
 
 def test_dataset_notebooks_are_static_and_use_public_api() -> None:
     root = Path(__file__).resolve().parents[2]
-    for name in ("01_datasets", "02_verifiers"):
+    names = ("01_set_a", "02_set_b", "03_set_c", "04_verifiers", "05_datasets")
+    for name in names:
         notebook = json.loads((root / "notebooks" / "00_dataset_prep" / f"{name}.ipynb").read_text())
         code_cells = ["".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code"]
         for source in code_cells:

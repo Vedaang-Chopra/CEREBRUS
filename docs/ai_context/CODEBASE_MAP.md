@@ -142,7 +142,7 @@ Each area is a section of `API_REFERENCE.md` (same numbers). "Start with" = the 
 | 4 | Datasets and splits | `adaloop/data/gqa.py`, `textvqa.py`, `extra.py`, `extra_train.py`, `multiimage.py`, `multiturn.py`, `agentic.py`, `splits.py` | `load_gqa`, `load_textvqa`, `load_extra`, `load_extra_train`, `load_multiimage`, `load_androidcontrol`, `load_vstar`, `load_manifest` |
 | 5 | Answers, scoring, statistics, judge | `core/eval/` (`extract`, `scorers`, `extra_scorers`, `regrade`, `bootstrap`, `judge`) | `extract_answer`, `score`, `grade`, `add_correct_clean`, `paired_bootstrap_ci`, `wrong_predictions` |
 | 6 | Visual tokens, compression, key patches | `core/tokens/` (`prune`, selectors, `methods/`, `keypatch`); `orchestration/compress.py`, `compare.py`, `pareto.py`, `resolution.py`, `keypatch.py` | `extract_visual_tokens`, `compress`, `METHODS`, `n_keep_for`, `run_keypatch`, `keypatch_report` |
-| 7 | Evaluation runs, grids, extra tasks | `orchestration/evaluate.py`, `full_run.py`, `grid.py`, `cells.py`, `features.py`, `extra_grid.py`, `multiimage.py`, `multiturn.py`, `agentic.py`, `noise_check.py`, `analysis.py`, `pool.py`; `analysis/b_grid.py`, `analysis/loops_by_task.py`, `analysis/loop_cost.py` | `run_evaluation`, `run_grid`, `load_grid`, `load_b_grid`, `task_accuracy_by_r`, `loop_transition_table`, `loop_examples`, `cell_table`, `noise_rate`, `load_features`, `load_pool`, `noise_report` |
+| 7 | Evaluation runs, grids, extra tasks, dataset sets | `orchestration/evaluate.py`, `full_run.py`, `grid.py`, `cells.py`, `features.py`, `extra_grid.py`, `sets.py`, `multiimage.py`, `multiturn.py`, `agentic.py`, `noise_check.py`, `analysis.py`, `pool.py`; `analysis/b_grid.py`, `analysis/loops_by_task.py`, `analysis/loop_cost.py` | `run_evaluation`, `run_grid`, `load_grid`, `load_b_grid`, `set_ids`, `set_items`, `set_rows`, `save_set`, `read_set`, `task_accuracy_by_r`, `loop_transition_table`, `loop_examples`, `cell_table`, `noise_rate`, `load_features`, `load_pool`, `noise_report` |
 | 8 | Cost and timing | `core/cost/flops.py`, `meta.py`; `orchestration/cost_timing.py`, `profile.py` | `cost_params`, `row_flops`, `flops_total`, `cost_ref`, `flops_readout`, `time_prefill`, `profile_item` |
 | 9 | Loop inspection, signals, grounding | `core/inspect/`, `core/signals/`; `orchestration/loop_inspect.py`, `loop_tasks.py`, `loop_signals.py`, `loop_grounding.py`, `grounding_*.py`, `stage_b.py`; `core/model/gold_nll.py` | `load_loop_inspect`, `pass_cosines`, `readout_table`, `load_loop_signals`, `probe_table`, `stop_rule_table`, `load_grounding_tables` |
 | 10 | Controller, stop gate, baselines | `core/controller/` (tree, policy, objectives, baselines, stop_gate, probe_gate, look_labels); `orchestration/controller.py`, `baselines.py`, `upfront.py`, `headline.py`, `stop_gate.py`, `gate_train.py` | `pass_features`, `load_controller_inputs`, `run_controller`, `best_fixed_rows`, `oracle_rows`, `load_upfront`, `load_stop_gate`, `run_gate_train` |
@@ -153,7 +153,7 @@ Owner: all modules are A (agent-built), except `core/model/hooks.py`, `orchestra
 
 ---
 
-## 4. Notebooks (all 13)
+## 4. Notebooks
 
 Generated from the notebook files (headings, `api` calls; `RUN_*` flags as currently set for the notebooks not yet split). "GPU host" = the
 notebook loads the model. The purpose of each, in one line, is in
@@ -161,7 +161,7 @@ notebook loads the model. The purpose of each, in one line, is in
 
 | Folder | Notebook | What it is for | Runs on |
 |---|---|---|---|
-| `00_dataset_prep` | `01_datasets`, `02_verifiers` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
+| `00_dataset_prep` | `01_set_a`, `02_set_b`, `03_set_c`, `04_verifiers`, `05_datasets` | see `notebooks/README.md` | CPU dataset preparation and analysis |
 | `01_looping` | `01_load_model`, `02_thinking`, `03_loop_one_example`, `04_loop_results`, `05_loop_signals`, `execution/01_grid_run`, `execution/02_loop_captures`, `execution/03_cost_timing`, `execution/04_thinking_run` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
 | `02_pruning_effects` | `01_pruning_one_example`, `02_best_method`, `03_pruning_with_loops`, `04_pruning_results`, `execution/01_grid_one_sample`, `execution/02_resolution_check`, `execution/03_compression_comparison`, `execution/04_pareto_sweep`, `execution/05_multiturn` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
 | `03_training_adaptor` | `01_stop_or_loop`, `02_stop_loop_look`, `03_low_k_and_grounding`, `execution/01_stop_gate_run`, `execution/02_controller_run`, `execution/03_grounding_run` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
@@ -240,7 +240,7 @@ Run from the repo root on the GPU host unless marked CPU. Each script's header h
 | `controller.yaml` | S11 tree, S12 controller |
 | `stop_gate.yaml`, `gate_train.yaml` | stop gate analysis, t1 gate data |
 | `stage_b.yaml` | Stage B capture |
-| `sets.yaml` | set A prefixes, saved-grid search roots and output path for `00_dataset_prep/02_verifiers` |
+| `sets.yaml` | set A/B sizes and output paths, manifest selection, and proposed set-C training counts |
 | `hypothesis_checks.yaml`, `grounding_analysis.yaml`, `validation1.yaml` | H2/H5/H6, H3, validation track |
 | `judge.yaml` | LLM judge |
 | `train_lora.yaml`, `post_training_data.yaml` | post-training |

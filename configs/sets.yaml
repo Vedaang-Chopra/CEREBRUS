@@ -5,9 +5,43 @@ main_manifests:
   - mvp_gqa.json
   - mvp_textvqa.json
 extra_manifest_glob: extra_*.json
-main_result: grid_main
-extra_result: grid_extra
-output: execution_results/sets/A.jsonl
+main_config: configs/mvp.yaml
+extra_config: configs/extra_datasets.yaml
+output_a: execution_results/sets/A.jsonl
+output_b: execution_results/sets/B.jsonl
+set_c: # TODO Vedaang: approve counts
+  gqa: 512
+  textvqa: 512
+  visionthink: 256
+  docvqa: 128
+  chartqa: 256
+  mathvista: 128
+  mmstar: 128
+  clevr: 128
+  realworldqa: 128
+  mathvision: 0
+  mmmu_pro: 0
+  pope: 0
+  ocrbench: 0
+  screenspot: 0
+  babyvision: 0
+  cauldron_raven: 0
+  cauldron_geomverse: 0
+  cauldron_intergps: 0
+  cauldron_tabmwp: 0
+  cauldron_iconqa: 0
+  cauldron_finqa: 0
+  cauldron_tat_qa: 0
+  cauldron_hitab: 0
+  cauldron_robut_wtq: 0
+  cauldron_ai2d: 0
+  cauldron_tqa: 0
+  cauldron_scienceqa: 0
+  cauldron_figureqa: 0
+  cauldron_mapqa: 0
+  cauldron_vsr: 0
+  cauldron_aokvqa: 0
+  cauldron_screen2words: 0
 judge_prompt_config: configs/judge.yaml
 judge_endpoint:
   url: http://localhost:8001/v1/chat/completions

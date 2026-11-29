@@ -16,9 +16,11 @@ Rewrite all notebooks so that each one is simple, short and answers one question
 - Hermes only (profile `cerberus`): `gpt-5.6-terra` writes, `gpt-6-luna` audits. Two failures on a task: stop.
 
 ## Step 1: `00_dataset_prep`
-1. `01_datasets`: which datasets we have, items and results per dataset (a plain table read from the saved files).
-2. `02_verifiers`: does each dataset's grader work (right answer passes, wrong answer fails). Judge datasets: a
-   small cell that calls the judge at `localhost:8001` on the Mac.
+1. `01_set_a`: build and view the first two dev items from every manifest; save `A.jsonl`.
+2. `02_set_b`: build and view up to 32 dev items per manifest; confirm Set A ids are prefixes; save `B.jsonl`.
+3. `03_set_c`: show available and proposed training counts only; build after Vedaang approves.
+4. `04_verifiers`: read `A.jsonl`, check every deterministic grader, and optionally call the Mac-local judge.
+5. `05_datasets`: inventory datasets, split sizes, graders and saved-grid coverage.
 
 ## Step 2: `01_looping` (full image only)
 1. `01_load_model`

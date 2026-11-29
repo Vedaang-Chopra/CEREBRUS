@@ -1,17 +1,17 @@
-"""Build set A from saved grid rows and check its rule verifiers."""
+"""Build dataset sets from frozen manifests and check their verifiers."""
 import json
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-import pandas as pd
-
 from adaloop.core.eval.extra_scorers import grade
 from adaloop.core.eval.scorers import score
+from adaloop.data.extra_train import load_extra_train
+from adaloop.data.gqa import load_gqa
 from adaloop.data.splits import load_manifest
-from adaloop.orchestration.evaluate import read_results
-from adaloop.orchestration.results import result_path
+from adaloop.data.textvqa import load_textvqa
+from adaloop.schemas.items import Item
 from utils.io import load_config
 
 
@@ -27,62 +27,60 @@ def _manifest_paths(settings: dict[str, Any], root: Path) -> list[Path]:
     return [*main, *sorted(folder.glob(settings["extra_manifest_glob"]))]
 
 
-def _row_files(folder: Path) -> list[Path]:
-    """Result files under one grid folder, newest first."""
-    files = [*folder.rglob("*.jsonl"), *folder.rglob("grid.parquet")]
-    return sorted(files, key=lambda path: path.stat().st_mtime, reverse=True)
+def set_ids(settings: dict[str, Any], n: int, root: str | Path = ".") -> dict[str, list[str]]:
+    """Return the first `n` dev ids per dataset in manifest order."""
+    if n < 1:
+        raise ValueError(f"n must be positive, got {n}")
+    return {_dataset_name(path): [str(item_id) for item_id in load_manifest(path)["splits"]["dev"][:n]]
+            for path in _manifest_paths(settings, Path(root))}
 
 
-def _file_rows(path: Path) -> list[dict]:
-    """Rows of one supported grid result file."""
-    if path.suffix == ".jsonl":
-        return read_results(path)
-    return pd.read_parquet(path).to_dict("records")
-
-
-def _saved_rows(dataset: str, item_ids: list[str], roots: list[Path]) -> dict[str, dict]:
-    """One newest saved dev row for each requested item id."""
-    found: dict[str, dict] = {}
-    wanted = set(item_ids)
-    for folder in roots:
-        if not folder.exists():
-            continue
-        for path in _row_files(folder):
-            for row in _file_rows(path):
-                item_id = str(row.get("item_id", ""))
-                if (item_id in wanted and item_id not in found and row.get("benchmark") == dataset
-                        and row.get("split") == "dev" and row.get("rerun_id", 0) == 0):
-                    found[item_id] = row
-            if len(found) == len(wanted):
-                return found
-    return found
-
-
-def load_set_a(settings: dict[str, Any], root: str | Path = ".") -> dict[str, Any]:
-    """Load the first n_a dev ids per manifest from saved grid rows and name any missing items."""
+def set_items(settings: dict[str, Any], n: int, root: str | Path = ".") -> tuple[list[Item], dict[str, list[str]]]:
+    """Load the first `n` dev items per manifest; extras use the configured training loader."""
     base = Path(root)
-    rows, missing, datasets = [], {}, []
-    for path in _manifest_paths(settings, base):
-        dataset = _dataset_name(path)
-        datasets.append(dataset)
-        manifest = load_manifest(path)
-        item_ids = [str(item_id) for item_id in manifest["splits"]["dev"][: settings["n_b"]][: settings["n_a"]]]
-        if dataset in ("gqa", "textvqa"):
-            roots = [result_path(settings["main_result"], base)]
+    ids = set_ids(settings, n, base)
+    main_cfg = load_config(base / settings.get("main_config", "configs/mvp.yaml"))
+    extra_cfg = load_config(base / settings.get("extra_config", "configs/extra_datasets.yaml"))
+    items, missing = [], {}
+    for dataset, wanted in ids.items():
+        if dataset in {"gqa", "textvqa"}:
+            loader = load_gqa if dataset == "gqa" else load_textvqa
+            loaded = loader(main_cfg, "dev", limit=n, root=base, lazy=True)
         else:
-            roots = [result_path(settings["extra_result"], base, dataset)]
-        found = _saved_rows(dataset, item_ids, roots)
-        rows.extend(found[item_id] for item_id in item_ids if item_id in found)
-        missing[dataset] = [item_id for item_id in item_ids if item_id not in found]
-    return {"datasets": datasets, "rows": rows, "missing": missing}
+            if dataset not in extra_cfg["extra_benchmarks"]["sets"]:
+                missing[dataset] = wanted.copy()
+                continue
+            loaded = [item for item in load_extra_train(extra_cfg, dataset, root=base) if item.split == "dev"][:n]
+        by_id = {str(item.item_id): item for item in loaded}
+        items.extend(by_id[item_id] for item_id in wanted if item_id in by_id)
+        missing[dataset] = [item_id for item_id in wanted if item_id not in by_id]
+    return items, missing
 
 
-def save_set_a(set_a: dict[str, Any], settings: dict[str, Any], root: str | Path = ".") -> Path:
-    """Write the selected set A rows as JSONL at the configured output path."""
-    path = Path(root) / settings["output"]
+def set_rows(items: list[Item]) -> list[dict[str, Any]]:
+    """Convert dataset items to JSON-safe records without carrying image bytes."""
+    rows = []
+    for item in items:
+        meta = item.meta or {}
+        rows.append({"benchmark": item.benchmark, "item_id": str(item.item_id), "split": item.split,
+                     "question": item.question, "answers": list(item.answers), "grader": meta.get("grader"),
+                     "choices": meta.get("choices"), "image_id": str(item.image_id)})
+    return rows
+
+
+def save_set(set_: dict[str, Any], path: str | Path) -> Path:
+    """Write set rows as JSONL at `path`."""
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(json.dumps(row) + "\n" for row in set_a["rows"]))
+    path.write_text("".join(json.dumps(row) + "\n" for row in set_["rows"]))
     return path
+
+
+def read_set(path: str | Path) -> dict[str, Any]:
+    """Read JSONL set rows and group them in manifest order by benchmark."""
+    rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    datasets = list(dict.fromkeys(row["benchmark"] for row in rows))
+    return {"datasets": datasets, "rows": rows, "missing": {dataset: [] for dataset in datasets}}
 
 
 def _gold_prediction(row: dict) -> str:
