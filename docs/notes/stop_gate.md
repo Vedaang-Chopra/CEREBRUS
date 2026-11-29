@@ -3,7 +3,8 @@
 Verdict pending the new gate training data (`gate_train_t1`). Dev items only; test stays sealed. CPU.
 
 Run: `HF_HUB_OFFLINE=1 python scripts/stop_gate.py` (config `configs/stop_gate.yaml`), tables in
-`execution_results/mvp/stop_gate/`, notebook `notebooks/03_training_adaptor/01_stop_or_loop.ipynb`.
+`execution_results/mvp/stop_gate/`, notebook `notebooks/03_training_adaptor/01_stop_or_loop.ipynb`
+(low k and LOOK labels: `03_low_k_and_grounding.ipynb`).
 
 ## Setup
 - After pass p = 1..4: STOP or LOOP. Inputs: `h_last(p)` and kl_prev, entropy, top1_prob, top-2 margin, answer-changed.

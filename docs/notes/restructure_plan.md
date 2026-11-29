@@ -36,6 +36,7 @@ Rewrite all notebooks so that each one is simple, short and answers one question
 ## Step 4: `03_training_adaptor`
 1. `01_stop_or_loop`
 2. `02_stop_loop_look`
+3. `03_low_k_and_grounding`
 
 ## Step 5: `04_post_training_encoder`
 Simplify the three existing notebooks. No new experiments.

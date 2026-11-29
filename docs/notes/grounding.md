@@ -4,7 +4,7 @@ If at pass p layer 17 looks at the gold box, is the answer right, and can that s
 captures. No test rows. The samples are small (about 32 items per task).
 
 Rerun: `python scripts/grounding_analysis.py` (settings `configs/grounding_analysis.yaml`, needs an env with the
-varloop `transformers`; about 3-4 minutes). Viewer: Step-7 of `notebooks/03_training_adaptor/01_stop_or_loop.ipynb`.
+varloop `transformers`; about 3-4 minutes). Viewer: Part B of `notebooks/03_training_adaptor/03_low_k_and_grounding.ipynb`.
 All CSV names below are in `execution_results/mvp/validation1_analysis/`.
 
 ## Verdicts
