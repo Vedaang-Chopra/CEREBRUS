@@ -7,7 +7,7 @@ You are the implementation agent for AdaLoop-VLM in this repo. Your job: **write
 ## Read first (in this order)
 1. `docs/DEC3_MVP.md`: the build spec (stages S0–S17, layout §3, config §4, data contracts §5, cost model §6, analysis §7 S14). Read its **Amendment** at the top.
 2. `AGENTS.md`: repo rules (branches, commits, provenance comments).
-3. `notebooks/01_looping/01_load_model.ipynb` and `notebooks/02_pruning_effects/01_pruning_methods.ipynb`: working code for loading, loop control, visual-token extraction and pruning. Reuse it; do not reinvent it.
+3. `notebooks/01_looping/01_load_model.ipynb` and `notebooks/02_pruning_effects/01_pruning_one_example.ipynb`: working code for loading, loop control, visual-token extraction and pruning. Reuse it; do not reinvent it.
 4. `docs/02_loop/adaloop_build_spec.md` §5.3: the full-information controller objective.
 
 Nothing in `docs/IMPLEMENTATION.md` has been implemented yet. Start from an empty package.

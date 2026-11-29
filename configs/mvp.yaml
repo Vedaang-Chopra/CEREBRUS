@@ -130,7 +130,7 @@ pareto:
   seconds_per_answer: 1.0
   seconds_source: "S5 batch-1 medians at 512 px, 0.77-1.02 s (docs/decisions.md, Nov 25); not a 768 px number"
 
-# Inference profiling (01_looping/execution/05_profile.py): timing only, no accuracy. Not hashed; rows go to <out_dir>/profile/.
+# Inference profiling (archived notebook runner): timing only, no accuracy. Not hashed; rows go to <out_dir>/profile/.
 profile:
   R: 3
   n_items: 32  # dev items per benchmark, batch 1, one model copy

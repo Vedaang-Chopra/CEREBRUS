@@ -35,7 +35,7 @@ visual-token count, compression seconds, compression FLOPs (analytic where possi
 method. The per-pass loop-state extraction (`record_pass_states`, features) runs after compression, unchanged.
 
 ## Stages: one commit each, report each hash to main-discussion before moving on
-1. **S4a methods.** The methods above + `compress` + api exports. Notebook `02_pruning_effects/02_compression_pareto.ipynb`: per method, a
+1. **S4a methods.** The methods above + `compress` + api exports. Notebook `02_pruning_effects/02_best_method.ipynb`: per method, a
    1-item-per-benchmark check that prints kept count, raw_output, pred, gold (Vedaang pastes it before any batch);
    asserts: exact kept count at k = 25/50% (lowres: within one 2×2 row), `none` and every method at k = 100% give
    the same generated ids as no compression.
@@ -49,7 +49,7 @@ method. The per-pass loop-state extraction (`record_pass_states`, features) runs
 5. **S7 grid.** Extend `full_run.py` (today it refuses `k_grid != [1.0]`): cells = `compressor` (S5 winner, a config
    value) × k ∈ {25, 50, 100}% × R ∈ 1..5, features on, shards over copies, ctrl_train + dev, noise re-run
    (`rerun_id=1`). Use one R = 5 run for all R only if nb05 confirms the pass-state check; keep a config switch.
-   Notebook `03_training_adaptor/01_kr_grid.ipynb`: 1-item check, 20-item sample, full run behind `RUN_FULL = False`.
+   Notebook `02_pruning_effects/06_kr_grid.ipynb`: 1-item check, 20-item sample, full run behind `RUN_FULL = False`.
 
 Each stage updates `notebooks/README.md`, `docs/ai_context/CODEBASE_MAP.md`, `adaloop/README.md`, and
 `docs/notes/compression_baselines.md` where it applies. `code_version` bumps when outputs change.

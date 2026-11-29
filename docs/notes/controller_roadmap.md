@@ -22,10 +22,10 @@ One problem at a time. Pruning = DivPrune. All runs: frozen TML-d24-varloop, thi
 - Adds k = 10% and 75% cells to the existing 25/50/100 (separate config, main grid hash unchanged).
 - Output: per task, accuracy over the (k, R) grid.
 
-## Phase 4: inside the loop, one sample per task (notebook 03_training_adaptor/02_loop_inspection)
+## Phase 4: inside the loop, one sample per task (notebook 01_looping/03_loop_one_example)
 - Layer-17 last-token hidden state per pass, differences between passes, logit-lens answer + KL per pass,
   attention on the image per pass (overlay), which image patches still change.
-- Embedding distribution across the 5 passes (notebook 03_loop_signals, all items, per task).
+- Embedding distribution across the 5 passes (notebook 01_looping/06_loop_signals, all items, per task).
 
 ## Phase 4b: grounding hypothesis (Vedaang, Nov 27)
 "If after pass p the shared block attends to the right image region, strongly enough, the final answer is right."
@@ -75,7 +75,7 @@ validate on independent gold boxes.
 | 1 catalog + verifiers | 32 tasks have data + verifier; ChartQA cleaned grader; spot-check done (11 safe; visionthink, BabyVision not) | `task_catalog.md`, `grader_spotcheck.md` |
 | 2 loops at 100% | 32-item probes done for 08b, variety, MuirBench, AndroidControl, V*; Cauldron + multi-turn rest in job 7392663 | `execution_results/mvp/probe_extra_b8_padded.csv` |
 | 3 k × R | k = 25/50/100 done for probes; k = 10/75 cells not built | — |
-| 4 inspection | one needs-loop item per task (11) + 32-item summary captured; viewer + batch notebooks done | `notebooks/03_training_adaptor/02, 03` |
+| 4 inspection | one needs-loop item per task (11) + 32-item summary captured; viewer + batch notebooks done | `notebooks/01_looping/03, 06` |
 | 4b grounding | capture script ready (`scripts/pace/loop_capture.sbatch`, 160 gold-box items + never/always items), not run | — |
 | 4c key patches | proposed | — |
 | 5 gate | waits for 1–4; v1 lesson: must be able to stay at k = 100%, read h_last, weight loop-sensitive tasks | — |

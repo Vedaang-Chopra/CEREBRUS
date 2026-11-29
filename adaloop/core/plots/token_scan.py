@@ -20,7 +20,7 @@ def plot_token_scan(table: pd.DataFrame) -> Figure:
     One column per batch size, one row per time; colour = R, line = random, star = all tokens (`none`).
     """
     require_columns(table, ["method", "R", "batch_size", "n_vis", *METRICS], "table",
-                    "run notebooks/01_looping/execution/05_profile.py")
+                    "run the archived profile runner")
     # `kept` is empty on the `none` lines, so it is not in require_columns
     require_unique(table.assign(kept=table["kept"].fillna(-1)), ["method", "kept", "R", "batch_size"], "table")
     loops, batches = sorted(table["R"].unique()), sorted(table["batch_size"].unique())

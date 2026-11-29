@@ -1,4 +1,4 @@
-"""S11-S14 for notebooks/03_training_adaptor/04_controller: trees, controller training, baselines, headline tables.
+"""S11-S14 for notebooks/03_training_adaptor/02_stop_loop_look: trees, controller training, baselines, headline tables.
 
 CPU only, no model weights. Run from the repo root:
   python notebooks/03_training_adaptor/execution/04_controller_run.py [--grid-b8] [--grid-file F] [--synthetic]

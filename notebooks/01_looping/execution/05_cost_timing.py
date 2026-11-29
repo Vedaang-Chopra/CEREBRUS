@@ -1,4 +1,4 @@
-"""S6 measurements for notebooks/01_looping/05_full_baseline: typical item, grid cost, prefill timing, throughput.
+"""S6 measurements for the archived baseline workflow: typical item, grid cost, prefill timing, throughput.
 
 Run on the GPU host from the repo root:
   python notebooks/01_looping/execution/05_cost_timing.py [--grid-time 4]

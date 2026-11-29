@@ -1,6 +1,6 @@
 """Visual-token selectors. Each returns sorted indices of the tokens to keep.
 
-Ported from notebooks/02_pruning_effects/01_pruning_methods.ipynb.
+Ported from notebooks/02_pruning_effects/01_pruning_one_example.ipynb.
 """
 import torch
 from torch.nn import functional as F

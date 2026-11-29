@@ -80,7 +80,7 @@ flowchart LR
 
 ---
 
-## 2. Facts already established (from notebooks `01_looping/01_load_model` and `02_pruning_effects/01_pruning_methods`)
+## 2. Facts already established (from notebooks `01_looping/01_load_model` and `02_pruning_effects/01_pruning_one_example`)
 
 (Historical, Nov 24. Thinking is now off, positions are fixed and the pins are done: S0–S3b. See the current-state block above.)
 

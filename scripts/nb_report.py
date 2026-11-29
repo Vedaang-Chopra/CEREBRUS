@@ -1,6 +1,6 @@
 """Print the results of an executed notebook: checks (✓ / PASS), errors, and the last lines of each output.
 
-  python scripts/nb_report.py notebooks/01_looping/03_thinking_off.ipynb [--all]
+  python scripts/nb_report.py notebooks/01_looping/02_thinking.ipynb [--all]
 
 Used to read runs on Inara: ssh inara 'cd <repo> && python3 scripts/nb_report.py <notebook>'.
 """

@@ -1,6 +1,6 @@
 """Visual-token extraction and packed pruning.
 
-Ported from notebooks/02_pruning_effects/01_pruning_methods.ipynb.
+Ported from notebooks/02_pruning_effects/01_pruning_one_example.ipynb.
 """
 from collections.abc import Mapping
 from copy import copy
