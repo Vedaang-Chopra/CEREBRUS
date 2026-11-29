@@ -69,13 +69,49 @@ Computed by main-discussion on Inara, Nov 29 05:20 EST; per-dataset table in `no
 - Halving the image tokens costs about 6 points; keeping a quarter costs about 12. Text/table/OCR tasks lose most
   (robut_wtq 18.8 -> 3.1, tabmwp 40.6 -> 9.4, hitab 31.2 -> 9.4, ocrbench 65.6 -> 34.4 at k=0.25).
 
-### Pruning x loops (02/03)
-- At k=0.25 the best R reaches 45.7 on average: loops win back about half of the 12 points pruning lost, but stay
-  below the full image at R=1 (51.2).
+### Pruning x loops (02/03), set B, top-2 methods (stage 2 done Nov 29 08:15)
+Mean accuracy over 30 rule-graded datasets, % (mean GFLOPs per item in brackets; `06_set_compare` rows + set-B grid):
 
-### Pruning method choice (02/02)
-- Running: set-B method comparison stage 1 (8 methods x k 0.25/0.5 x R=1, 14,336 new rows), see
-  `notebooks/02_pruning_effects/execution/06_set_compare.ipynb`. Filled after the run.
+| Input | R=1 | R=2 | R=3 | R=4 | R=5 |
+|---|---|---|---|---|---|
+| full image (k=1) | 51.2 (2320) | 56.2 (3255) | 60.1 (4195) | 59.3 (5135) | 60.4 (6074) |
+| lowres k=0.5 | 49.9 (1669) | 52.9 (2402) | 55.8 (3136) | 56.3 (3873) | 56.1 (4614) |
+| lowres k=0.25 | 43.4 (1360) | 46.2 (1992) | 47.9 (2628) | 48.0 (3263) | 48.4 (3900) |
+| divprune k=0.5 | 45.1 (1923) | 46.8 (2654) | 48.6 (3387) | 48.2 (4122) | 47.9 (4863) |
+| divprune k=0.25 | 39.1 (1725) | 41.8 (2355) | 43.3 (2987) | 43.3 (3621) | 42.0 (4256) |
+
+- Loops help every input; most of the gain is by R=3, R=4-5 add ~0.
+- At equal compute, lowres + loops matches or beats the full image only at LOW budgets: ~2.4 TFLOPs ->
+  lowres k=0.5 R=2 52.9 vs full R=1 51.2; ~3.2 TFLOPs -> lowres k=0.5 R=3 55.8 vs full R=2 56.2 (tie);
+  ~4.2 TFLOPs -> full R=3 60.1 beats every pruned cell (best 56.3).
+- DivPrune + loops is dominated by lowres + loops at every budget.
+- Implication for the controller / adaptor: "look less, loop more" pays only under a tight budget; above ~3 TFLOPs
+  keep the full image and loop. The adaptor config still trains with DivPrune; lowres is the better student input.
+- Caveats: 32 items per dataset; means over datasets, no CIs here; "best R" not used in this table.
+
+### Pruning method choice (02/02), set B, R = 1
+Stage 1 of `notebooks/02_pruning_effects/execution/06_set_compare.ipynb` (14,336 new rows, done Nov 29 06:00; DivPrune
+and k=1 rows from the grid). Mean accuracy over the 30 rule-graded datasets, %:
+
+| Method | k=0.25 | k=0.5 | mean |
+|---|---|---|---|
+| none (full image, k=1) | — | — | 51.2 |
+| **lowres** | **43.4** | **49.9** | **46.6** |
+| divprune | 39.1 | 45.1 | 42.1 |
+| rediprune | 38.4 | 45.7 | 42.0 |
+| random | 36.8 | 44.2 | 40.5 |
+| uniform | 36.9 | 43.6 | 40.2 |
+| visionzip | 36.4 | 43.3 | 39.8 |
+| crisp_lite | 36.2 | 43.1 | 39.7 |
+| text_mean | 33.8 | 40.1 | 37.0 |
+
+- lowres (a smaller image, all its tokens) beats every token-selection method on set B, by 4-5 points over
+  DivPrune; at k=0.5 it is within 1.3 points of the full image. It is also the cheapest per item in the GQA S5 run
+  (1981 vs ~2230 GFLOPs, `02_best_method` Step-2).
+- Selection methods are close to `random` (within ~2 points): on set B, which tokens are kept matters less than how
+  many. Per-dataset winners: `notebooks/02_pruning_effects/02_best_method.ipynb` Step-3.
+- On the older GQA/TextVQA S5 run (n=100, R=3) the saved pick was visionzip; set B (32 tasks) does not confirm it.
+- Stage 2 (top-2 = lowres, divprune, x R 1..5): done, see "Pruning x loops".
 
 ## Compute
 
@@ -85,10 +121,19 @@ Computed by main-discussion on Inara, Nov 29 05:20 EST; per-dataset table in `no
 - PACE-ICE is secondary. Use it only as needed under the project's run-approval rules.
 - Source for host, paths, branch, and runner: `docs/session_state.md`. The GPU count is also stated in the Nov 29 run context supplied for this update.
 
-## Next
+## Next (decisions for Vedaang, Nov 29 morning)
 
-1. Get approval for the proposed set-C counts; the `03_set_c` notebook is counts-only and does not build data before approval.
-2. Build set C after approval.
-3. Post-train the adaptor in `notebooks/03_training_adaptor/`; use its saved results to decide the controller path.
+Readiness report: `docs/notes/adaptor_readiness.md` (what the adaptor is, data and training paths, ordered steps).
+1. **Role of set C.** The trainer accepts only `lora_train` items (GQA/TextVQA). The draft set C (2,176 items in
+   `configs/sets.yaml`) is built from `dev` ids, so training on it would leak eval items. Decide: set C = training
+   rows from `ctrl_train`/`lora_train` (needs a loader change), or keep the current GQA/TextVQA `lora_train`.
+2. **Adaptor student input.** `configs/train_lora.yaml` compresses with DivPrune; set B says lowres is 4-5 points
+   better at the same k. Decide which compressor the adaptor trains with.
+3. Then, on GPU: teacher-cache sample -> full teacher cache (4 shards, one per A40 pair) -> LoRA checks ->
+   one-step + 100-step smoke (first measured A40 memory/speed) -> eval probe on dev
+   (`notebooks/04_post_training_encoder/execution/02-05`).
 
-For notebook status and execution instructions, see `notebooks/README.md`. For the controlling build sequence, see `docs/DEC3_MVP.md`.
+Executed notebooks with outputs (view on Inara, `/coc/scratch/vchopra/cerberus_v2/notebooks/`): all of 00, 01
+(01-06), 02 (01-04); the flagged set-compare run is
+`execution_results/notebook_runs/20261129/notebooks/02_pruning_effects/execution/06_set_compare.ipynb`.
+For notebook status see `notebooks/README.md`; build sequence `docs/DEC3_MVP.md`.

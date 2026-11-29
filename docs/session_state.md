@@ -23,7 +23,9 @@
 - GPUs: 0,1 used by another process (pid 468297); 2-7 free at 04:00.
 - Vedaang's earlier run outputs: `execution_results/notebook_runs/pre_pull_20261129/` + `git stash` @{0}, @{1}.
 
-## Live runs on Inara (Nov 29, 04:31 EST) — tmux `cerebrus_runs`
+## Done by 08:20 EST: all 00/01/02 notebooks PASS on Inara; set-compare stage 1 (14,336 rows) + stage 2 (8,192 rows) done; results in docs/STATUS.md. Next decisions: docs/STATUS.md "Next".
+
+## Live runs on Inara (Nov 29, 04:31 EST, historical) — tmux `cerebrus_runs`
 - PASS: all of 00 (sets A 64 rows, B), 01/01, 01/03 (set A live), 01/04, 01/05, 01/06.
 - Running: 01/02_thinking (GPUs 2-3) -> then 02/01_pruning_one_example (window gpu2).
 - Running: 02/execution/06_set_compare stage 1 (window stage1, GPUs [4,5],[6,7], 2 copies), 14,336 rows,
