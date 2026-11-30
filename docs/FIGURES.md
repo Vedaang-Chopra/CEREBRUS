@@ -51,7 +51,6 @@ Notebooks show the figure inline and save it. Small-sample runs save drafts; ful
 | T7 | Per-task loop gain: accuracy at R = 1 / 3 / 5, k = 100%, by task, with n and CI (frozen task list pending) | `03_training_adaptor/` (to build) |
 | T8 | Headline with the new baseline: controller vs best fixed vs best fixed R per task vs oracle | S14 |
 | T6 | Setup and reproducibility (model, precision BF16, GPUs, hours, seeds, hyperparameters) | S16 |
-|| T6 | Setup and reproducibility (model, precision BF16, GPUs, hours, seeds, hyperparameters) | S16 |
 
 ### Training-free experiment plots and tables
 
