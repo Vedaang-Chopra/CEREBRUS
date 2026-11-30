@@ -14,6 +14,8 @@ evidence:
   layer: 17
   sink_top_frac: 0.05
   conditions: [full, random, divprune, lowres, text_mean, crisp_lite, rediprune, keymap, gold_box]
-  output: execution_results/04_post_training_encoder/evidence
+  output: execution_results/04_post_training_encoder/evidence_v2  # Nov 30: v1 keymap used its own top as sinks (invalid)
   bootstrap_samples: 2000
   seed: 42
+  # unrelated questions whose attention marks sink patches (same list as configs/validation1.yaml keypatch)
+  sink_questions: ["What color is the sky?", "How many people are there?", "What day of the week is it?"]

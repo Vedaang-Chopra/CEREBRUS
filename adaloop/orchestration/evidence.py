@@ -1,6 +1,7 @@
 """Run deployable and oracle visual-evidence conditions, one JSONL per dataset."""
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Sequence
 
@@ -115,10 +116,20 @@ def _row_for_condition(vlm: LoadedVLM, item: Item, cfg: dict, settings: dict, in
     if condition == "keymap":
         scores = attention.float()
         n_keep = n_keep_for(len(scores), k)
-        sinks = sink_patches([scores], settings["sink_top_frac"])
+        # Sinks = patches that are high under unrelated questions (as in keypatch_item), not this map's own top.
+        probes, probe_flops = [], 0
+        for question in settings["sink_questions"]:
+            other = replace(item, question=question)
+            packed, probe_info = compress(vlm, item_inputs(vlm, other, cfg), other, 1.0, full_cfg, vision=vision)
+            probe_map, probe_gen = attention_map(vlm, packed, cfg, settings["layer"], R)
+            probes.append(probe_map.float())
+            probe_row = row_flops(params, result_row(other, cfg, R, probe_gen, 1, probe_info))
+            probe_flops += int(probe_row["flops_total"] - probe_row["flops_vit"])
+        sinks = sink_patches(probes, settings["sink_top_frac"])
         if int((~sinks).sum()) < n_keep:
             sinks = torch.zeros_like(sinks)
         kept = keypatch_select(scores, sinks, n_keep)
+        selector_flops += probe_flops
         base_inputs = prune_inputs(vlm, inputs, vision.outputs, kept.to(vision.tokens.device))
         base_info = {**full_info, "method": condition, "k": k, "n_vis": n_keep}
         gen = generate_answers(vlm, [base_inputs], cfg)[0]

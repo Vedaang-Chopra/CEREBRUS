@@ -32,6 +32,6 @@ exp_kr_k075:
 exp_latency:
   - 02_pruning/latency_b1
 evidence:
-  - 04_post_training_encoder/evidence
+  - 04_post_training_encoder/evidence_v2
 qafe_d1:
   - 04_post_training_encoder/qafe_d1
