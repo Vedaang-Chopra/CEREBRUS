@@ -106,6 +106,10 @@ def load_paper_rows(cfg: dict[str, Any], root: str | Path) -> pd.DataFrame:
         if column not in table:
             table[column] = pd.NA
     key = ["dataset", "item_id", "method", "k", "R", "rerun_id"]
+    # sources store ids as int or str, and k / R as int or float: normalise before matching rows across sources
+    table["item_id"] = table["item_id"].astype(str)
+    table[["k", "R"]] = table[["k", "R"]].astype(float)
+    table["rerun_id"] = table["rerun_id"].fillna(0).astype(int)
     table["_order"] = range(len(table))
     before = len(table)
     table = table.sort_values([*key, "_source_mtime", "_order"]).drop_duplicates(key, keep="last")
