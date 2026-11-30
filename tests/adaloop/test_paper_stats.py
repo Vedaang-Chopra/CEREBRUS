@@ -124,6 +124,24 @@ def test_best_r_noise_oracle_uses_single_rerun_pair():
     assert result["noise_oracle_gain"].notna().all()
 
 
+def test_best_r_noise_oracle_uses_first_32_complete_reruns():
+    from adaloop.analysis.loop_depth import best_r_comparison
+
+    records = []
+    for item in range(128):
+        for R in range(1, 6):
+            correct = int((item + R) % 5 == 0)
+            records.append({"dataset": "fixture", "item_id": str(item), "method": "none", "k": 1.0,
+                            "R": R, "correct": correct, "rerun_id": 0})
+            if item < 32:
+                records.append({"dataset": "fixture", "item_id": str(item), "method": "none", "k": 1.0,
+                                "R": R, "correct": int((item + R + 1) % 5 == 0), "rerun_id": 1})
+    result = best_r_comparison(pd.DataFrame(records), 2).iloc[0]
+    assert result["n_noise"] == 32
+    assert np.isfinite(result["noise_oracle_gain"])
+    assert np.isfinite(result["noise_corrected_oracle_gain"])
+
+
 def test_compression_analysis_functions():
     from adaloop.analysis.compression import capability_sensitivity, compression_table, interpretation_note, matched_cost_summary
 

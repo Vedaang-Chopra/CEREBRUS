@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 from adaloop.core.eval.bootstrap import paired_bootstrap_ci
+from adaloop.core.eval.extra_scorers import grade
 
 CONTRASTS = (("global_relevant", "lowres"), ("global_relevant", "global_random"),
              ("global_oracle", "lowres"))
@@ -29,6 +30,13 @@ def qafe_tables(cfg: dict, root: str | Path) -> dict[str, pd.DataFrame]:
         raise ValueError(f"QAFE D1 rows are missing required columns: {sorted(missing)}")
     if (frame["split"] == "test").any():
         raise ValueError("QAFE D1 analysis refuses sealed test rows")
+    chartqa = frame["dataset"].eq("chartqa")
+    if chartqa.any():
+        frame.loc[chartqa, "correct"] = frame.loc[chartqa].apply(
+            lambda row: grade("relaxed_clean", row["pred"] if isinstance(row.get("pred"), str) else "",
+                              list(row["answers"]) if isinstance(row.get("answers"), (list, tuple)) else []),
+            axis=1)
+        print(f"chartqa relaxed_clean regraded={int(chartqa.sum())}")
     matched = frame[frame["matched"] & frame["budget_role"].ne("partial")].copy()
     accuracy = matched.groupby(["dataset", "budget", "condition"], as_index=False)["correct"].agg(
         accuracy="mean", n="count")

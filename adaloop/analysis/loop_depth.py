@@ -4,7 +4,7 @@ import pandas as pd
 
 from adaloop.analysis.stats import accuracy_table
 from adaloop.core.eval.bootstrap import paired_bootstrap_ci
-from adaloop.core.eval.oracle import noise_oracle_gain
+
 
 
 def accuracy_by_r(rows: pd.DataFrame, n_boot: int, seed: int) -> pd.DataFrame:
@@ -90,29 +90,33 @@ def best_r_comparison(rows: pd.DataFrame, seed: int) -> pd.DataFrame:
         fixed = float(report[chosen_r].mean())
         oracle = float(report.max(axis=1).mean())
         noise_gain = float("nan")
+        noise_corrected_gain = float("nan")
+        n_noise = 0
         if "rerun_id" in group:
             baseline = group[group["rerun_id"].fillna(0) == 0].pivot_table(
                 index="item_id", columns="R", values="correct", aggfunc="last")
             again = group[group["rerun_id"] == 1].pivot_table(
                 index="item_id", columns="R", values="correct", aggfunc="last")
-            shared = baseline.index.intersection(again.index)
-            shared_r = baseline.columns.intersection(again.columns)
-            if len(shared) and len(shared_r):
-                first = baseline.loc[shared, shared_r]
-                second = again.loc[shared, shared_r]
+            required_r = [1, 2, 3, 4, 5]
+            if set(required_r).issubset(baseline.columns) and set(required_r).issubset(again.columns):
+                shared = baseline.index.intersection(again.index)
+                first = baseline.loc[shared, required_r]
+                second = again.loc[shared, required_r]
                 valid = first.notna().all(axis=1) & second.notna().all(axis=1)
-                values = first.loc[valid].to_numpy(float)
-                values_again = second.loc[valid].to_numpy(float)
-                if len(values):
-                    noise = noise_oracle_gain(values, np.zeros_like(values), values_again,
-                                              np.zeros_like(values_again), 0.0)
-                    if noise is not None:
-                        noise_gain = float(noise.mean())
+                first = first.loc[valid]
+                second = second.loc[valid]
+                n_noise = len(first)
+                if n_noise:
+                    # Noise oracle: pick the better of two equal runs at the best fixed R (gain from noise alone).
+                    best_r = first.mean(axis=0).idxmax()
+                    noise_gain = float(np.maximum(first[best_r], second[best_r]).mean() - first[best_r].mean())
+                    oracle_gain = float(first.max(axis=1).mean() - first[best_r].mean())
+                    noise_corrected_gain = oracle_gain - noise_gain
         output.append({**dict(zip(groups, cell if isinstance(cell, tuple) else (cell,))),
                        "selected_R": chosen_r, "n_dev": len(dev), "n_report": len(report),
                        "fixed_accuracy": fixed, "question_oracle_accuracy": oracle,
-                       "noise_oracle_gain": noise_gain,
-                       "noise_corrected_oracle_gain": oracle - fixed - noise_gain if np.isfinite(noise_gain) else float("nan")})
+                       "n_noise": n_noise, "noise_oracle_gain": noise_gain,
+                       "noise_corrected_oracle_gain": noise_corrected_gain})
     return pd.DataFrame(output)
 
 
