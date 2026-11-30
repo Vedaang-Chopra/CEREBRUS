@@ -48,7 +48,7 @@ Core per-dataset gain table (accuracy percentage-point difference; paired 95% CI
 
 Transitions: wrong→right / right→wrong are 101/53 at R1→R2, 78/38 at R2→R3, 28/31 at R3→R4, and 23/17 at R4→R5, summed across 12 core datasets (1,488 item pairs), `loop_transitions.csv`.
 
-Noise: same-item reshuffled batches flip 3.4% of k=1 predictions (0.9% correct flips); DivPrune flips 5–7%, verified facts. In `loop_rerun_noise.csv`, per-cell GQA/TextVQA rates vary by method, k and R. Best fixed vs question-oracle R: `loop_best_r.csv`; the oracle is 3–30 points above on hard sets. Noise-corrected oracle estimates exist only for GQA (+4.7 points) and TextVQA (+4.1 points); missing for other datasets.
+Noise: same-item reshuffled batches flip 3.4% of k=1 predictions (0.9% correct flips); DivPrune flips 5–7%, verified facts. In `loop_rerun_noise.csv`, per-cell GQA/TextVQA rates vary by method, k and R. Best fixed vs question-oracle R: `loop_best_r.csv`; the oracle is 3–30 points above on hard sets. Noise-corrected oracle (23 datasets with a rerun at every R, 32 items each; best fixed R chosen in-sample): per-question oracle R gains +4.1 pts on average, of which +1.1 is reachable by noise alone (better of two equal runs at the best fixed R); corrected headroom +3.0 pts. Largest corrected gains: InterGPS, MathVision, MMMU-Pro +12.5; IconQA, MapQA +6.2; 0 on 12 of 23 datasets. Source: `final_nov30/noise_corrected_oracle.csv` (computed from raw rows; the notebook's `loop_best_r.csv` noise columns are incomplete because its row filter excludes the noise source).
 
 Caveats: R1–R5 macro values are the Nov 30 recomputation in `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv`, not the earlier summary. The CSV accuracy fractions were converted to percent; values in `T2_loop_depth.csv` and `loop_gains.csv` are fractions. Full per-dataset results: [looping DETAILS](01_looping/DETAILS.md#nov-30-training-free-runs).
 
@@ -195,8 +195,8 @@ Source: `T3_controller_policies.csv`; it labels these selections exploratory. Wh
 - Results use dev only; the test protocol is not frozen and sealed test data were not touched.
 - Set B is 32 items × 32 datasets; judge-graded VisionThink, BabyVision and Screen2Words are excluded from macro means. Core-loop sizes vary; DocVQA has 80 items.
 - ChartQA uses `relaxed_clean` for headline analysis, while some saved run rows use `relaxed`; analysis regrades them.
-- Batch composition causes prediction flips. Noise-corrected oracle estimates are missing outside GQA and TextVQA.
-- Batch-1 latency is missing for k=.75 cells. Current-config thinking-mode comparison was not run.
+- Batch composition causes prediction flips (3.4% at k=1). Noise-corrected oracle covers 23 datasets (ScreenSpot, CLEVR, MathVista, MMStar, POPE, RealWorldQA reruns are in the older `h1_noise` folder, not included).
+- Batch-1 latency exists for all cells (2 items x 32 datasets per cell, `latency_b1`). Current-config thinking-mode comparison was not run.
 - Cauldron VSR/AI2D `s8_check` remains pending because the post-training store is not on Inara.
 - Full-image R1 compute is not reconciled across older documents (2,332 vs 2,320 GFLOPs); retain source-specific figures.
 
