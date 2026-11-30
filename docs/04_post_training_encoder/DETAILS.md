@@ -1179,6 +1179,72 @@ Every sample is converted to **short-answer form**. Drop items whose image hash 
 - **P3b:** main table vs all baselines; ablation tables; Gate Q3 entry.
 - **P4:** upgrade / zoom tests pass; loop-coupled results; Gate Q4 entry.
 
+## Nov 30 training-free runs
+
+Exploratory, frozen-model dev runs. Evidence and QAFE accuracy fractions are converted to percentages below.
+
+### Experiment 4: evidence_v2
+
+Accuracy (%) by dataset and condition (n=32 each). Source: `execution_results/inara_pull/nov30/tables/final_nov30/evidence_v2_accuracy.csv`.
+
+| Dataset | Condition | Oracle | Accuracy (%) |
+|---|---|---:|---:|
+| DocVQA | crisp_lite | no | 50.0 |
+| DocVQA | divprune | no | 62.5 |
+| DocVQA | full | no | 90.6 |
+| DocVQA | keymap | yes | 93.8 |
+| DocVQA | lowres | no | 81.2 |
+| DocVQA | random | no | 40.6 |
+| DocVQA | rediprune | no | 62.5 |
+| DocVQA | text_mean | no | 46.9 |
+| GQA | crisp_lite | no | 43.8 |
+| GQA | divprune | no | 53.1 |
+| GQA | full | no | 59.4 |
+| GQA | keymap | yes | 53.1 |
+| GQA | lowres | no | 50.0 |
+| GQA | random | no | 46.9 |
+| GQA | rediprune | no | 40.6 |
+| GQA | text_mean | no | 40.6 |
+| ScreenSpot | crisp_lite | no | 6.2 |
+| ScreenSpot | divprune | no | 0.0 |
+| ScreenSpot | full | no | 56.2 |
+| ScreenSpot | gold_box | yes | 12.5 |
+| ScreenSpot | keymap | yes | 15.6 |
+| ScreenSpot | lowres | no | 21.9 |
+| ScreenSpot | random | no | 3.1 |
+| ScreenSpot | rediprune | no | 3.1 |
+| ScreenSpot | text_mean | no | 9.4 |
+| TextVQA | crisp_lite | no | 21.9 |
+| TextVQA | divprune | no | 49.4 |
+| TextVQA | full | no | 72.8 |
+| TextVQA | keymap | yes | 69.7 |
+| TextVQA | lowres | no | 51.9 |
+| TextVQA | random | no | 31.2 |
+| TextVQA | rediprune | no | 43.1 |
+| TextVQA | text_mean | no | 19.7 |
+
+Full-correct subset accuracy: `final_nov30/evidence_v2_accuracy_full_correct.csv`; ScreenSpot recall: `final_nov30/evidence_v2_recall.csv`;
+vision/selector/prefill/decode/total FLOPs: `final_nov30/evidence_v2_cost.csv` (all paths relative to
+`execution_results/inara_pull/nov30/tables/`).
+
+Bug and backup note: evidence v1 incorrectly used attention sinks from the same question; v2 uses sinks from three unrelated
+questions. The invalid v1 rows were retained in backup and are excluded from this report. Keymap (full image + three probes,
+all charged) and gold_box are oracle/privileged, not deployable variants.
+
+### Experiment 5: QAFE D1 crop-window rerun
+
+The complete paired-common accuracy, mean visible-token count, and n table is `final_nov30/qafe_paired_common.csv`;
+paired differences with 95% CIs are `final_nov30/qafe_paired_common_differences.csv`; all-condition paired differences are
+`final_nov30/qafe_paired_differences.csv`; matched-token exclusions are `final_nov30/qafe_unmatched.csv`; costs are
+`final_nov30/qafe_cost.csv` (paths relative to the same tables directory). These CSVs preserve every dataset × budget ×
+condition row without loss. The matched paired view is used; do not substitute absolute accuracy on unmatched items.
+
+No deployable QAFE variant beat lowres. The sole significant positive paired result is oracle `global_attn_full` on
+ChartQA at 25% budget: +12.5 percentage points [95% CI 3.1, 25.0], n=32. Crop-window bug: the search window previously
+covered the entire thumbnail and forced relevant/attention crops to center crops. The four crop conditions were rerun
+after fixing it. Original rows are backed up in `qafe_d1_v1_centercrop_20261130`; report only post-fix `qafe_*.csv`.
+ChartQA uses the `relaxed` grader; paired differences are valid but absolute accuracy is low.
+
 
 ### Training signal from Phase 4c (added Nov 27, 2026)
 - Key-patch maps: the model's own attention over image patches (layer 17, also 10 and 14, sinks removed) on items it answers correctly, a self-teacher.

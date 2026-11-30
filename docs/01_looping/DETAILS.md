@@ -127,3 +127,28 @@ log-softmax of the generation's own logits (batched, KV cache); nb09 compares th
 Layout: `execution_results/teacher/<hash>/R<r>/shard<i>of<n>_copy<j>_part<k>.pt` + `index_shard<i>of<n>_copy<j>.jsonl`.
 `n_answer_tokens` = number of answer ids, end token included. The hash covers model, res_px, prompts, answer format,
 prefill, reasoning effort, `code_version`, `top_n` and `max_new_tokens`: bumping `code_version` starts a new cache.
+
+## Nov 30 training-free runs
+
+Loop-depth B128 uses frozen TML-d24-varloop, BF16, greedy decoding, seed 42, dev split, full image (k=1), 768 px.
+Accuracy and confidence-bound values below are percentages converted from fractions in `T2_loop_depth.csv`. Each cell
+shows accuracy [95% CI]; n is per dataset, shown in parentheses. The CSV also contains non-core Set-B datasets; this
+table lists the 12 core datasets from the verified facts file.
+
+| Dataset (n) | R1 | R2 | R3 | R4 | R5 |
+|---|---:|---:|---:|---:|---:|
+| ScreenSpot (128) | 28.9 [21.1,36.7] | 39.8 [31.3,48.4] | 46.9 [38.3,55.5] | 48.4 [39.8,57.0] | 49.2 [40.6,57.8] |
+| MMStar (128) | 60.2 [51.6,68.8] | 63.3 [55.5,71.1] | 71.9 [64.1,79.7] | 68.8 [60.9,76.6] | 71.9 [64.1,79.7] |
+| MathVista (128) | 47.7 [39.1,56.3] | 52.3 [43.8,60.9] | 58.6 [50.0,67.2] | 57.0 [48.4,65.6] | 57.0 [48.4,65.6] |
+| CLEVR (128) | 75.0 [67.2,82.0] | 82.0 [75.0,88.3] | 84.4 [77.3,90.6] | 84.4 [77.3,90.6] | 83.6 [76.6,89.8] |
+| VSR (128) | 68.8 [60.2,76.6] | 71.1 [62.5,78.9] | 75.8 [68.0,82.8] | 75.0 [67.2,82.0] | 77.3 [70.3,84.4] |
+| GQA (128) | 54.7 [46.1,63.3] | 57.8 [49.2,66.4] | 60.2 [51.6,68.8] | 60.2 [51.6,68.8] | 57.8 [49.2,66.4] |
+| OCRBench (128) | 66.4 [58.6,74.2] | 67.2 [58.6,75.0] | 69.5 [61.7,77.3] | 71.1 [63.3,78.9] | 71.1 [63.3,78.9] |
+| TextVQA (128) | 68.3 [60.5,75.8] | 70.4 [62.8,77.7] | 70.4 [62.8,77.7] | 72.0 [64.5,79.1] | 73.0 [65.5,80.1] |
+| AI2D / Cauldron AI2D (128) | 92.2 [87.5,96.1] | 93.0 [88.3,96.9] | 93.8 [89.1,97.7] | 93.0 [88.3,96.9] | 93.0 [88.3,96.9] |
+| DocVQA (80) | 88.8 [81.3,95.0] | 90.0 [82.5,96.3] | 90.0 [83.8,96.3] | 90.0 [82.5,96.3] | 90.0 [82.5,96.3] |
+| ChartQA (128) | 79.7 [72.7,86.7] | 82.0 [75.0,88.3] | 79.7 [72.7,86.7] | 78.9 [71.9,85.9] | 79.7 [72.7,86.7] |
+| POPE (128) | 85.2 [78.9,91.4] | 85.2 [78.9,90.6] | 84.4 [78.1,90.6] | 84.4 [78.1,90.6] | 84.4 [78.1,90.6] |
+
+Source for every cell: `execution_results/inara_pull/nov30/tables/T2_loop_depth.csv`; metadata: `T2_loop_depth.meta.json`
+(experiment loop_depth, config `configs/paper_analysis.yaml`, split dev, n=1745 total source rows).

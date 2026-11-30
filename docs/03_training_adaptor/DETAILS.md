@@ -1175,3 +1175,58 @@ A written plan (not yet run) already proposes:
 
 Question for you: given the above, is the utility gate worth it, or should we pivot to "loop benefit is task-dependent
 and simple rules capture most of it"?
+
+## Nov 30 training-free runs
+
+These controller analyses are exploratory, use dev only, and compare frozen-model policies on GQA and TextVQA. Accuracy,
+confidence intervals, costs and AUROCs below are percentages or raw AUROC values as labeled in source CSVs. Policy accuracy
+and confidence-bound columns are already percentages; difference columns are percentage points.
+
+### Matched-compute headline policies (k=1)
+
+| Policy | Accuracy (%) | Mean GFLOPs | Mean passes | Difference vs matched fixed, pp [95% CI] |
+|---|---:|---:|---:|---:|
+| Fixed R4 (best fixed) | 66.1 | 5098.9 | 4.00 | reference |
+| Oracle stop | 69.6 | 2529.1 | 1.14 | +7.8 [4.9,10.8] |
+| Repeat answer string | 64.1 | 3630.4 | 2.36 | −0.4 [−1.6,1.0] |
+| Entropy threshold | 61.3 | 2519.8 | 1.13 | −0.6 [−1.2,−0.1] |
+| Top-1 probability threshold | 60.9 | 2511.2 | 1.11 | −0.9 [−2.0,−0.2] |
+| KL-to-previous threshold | 62.9 | 3382.2 | 2.09 | −1.3 [−2.6,−0.3] |
+
+Source: `execution_results/inara_pull/nov30/tables/T3_controller_policies.csv`. All listed conditions are exploratory.
+Oracle stop is privileged because it uses outcome knowledge. At k=.5, the corresponding policy rows and costs are in the
+same CSV; oracle accuracy is 66.9% at 1.18 mean passes, versus fixed R3 at 61.6% and 3.00 passes.
+
+### Per-task policy table (k=1)
+
+| Policy | GQA accuracy (%) | TextVQA accuracy (%) | GQA mean GFLOPs | TextVQA mean GFLOPs |
+|---|---:|---:|---:|---:|
+| Fixed R3 | 60.2 | 70.4 | 3519.6 | 4869.0 |
+| Fixed R4 | 60.2 | 72.0 | 4295.1 | 5902.8 |
+| Oracle | 64.1 | 75.2 | 2102.2 | 2956.0 |
+| Repeat string | 57.8 | 70.5 | 2951.0 | 4309.9 |
+| Entropy threshold | 54.7 | 67.8 | 2086.2 | 2953.4 |
+| Top-1 probability threshold | 54.7 | 67.0 | 2088.2 | 2934.1 |
+| KL threshold | 55.5 | 70.4 | 2840.5 | 3923.9 |
+
+Source: `T3_controller_per_task.csv`; n=128 per task and policy. The file also contains k=.5 rows.
+
+### Signal table
+
+| k | Signal | Target | Task | AUROC (95% CI) | Positive / negative items |
+|---:|---|---|---|---|---:|
+| 1.0 | h_last | Correct now, pass 1 | GQA | 0.63 [0.53,0.72] | 70 / 58 |
+| 1.0 | h_last | Correct now, pass 1 | TextVQA | 0.79 [0.69,0.87] | 92 / 36 |
+| 1.0 | h_last | Later fix, pass 1 | GQA | 0.78 [0.66,0.89] | 12 / 46 |
+| 1.0 | h_last | Later fix, pass 1 | TextVQA | unavailable | 9 / 27 |
+| 1.0 | top-1 probability | Correct now, pass 1 | GQA | 0.74 [0.66,0.82] | 70 / 58 |
+| 1.0 | top-1 probability | Correct now, pass 1 | TextVQA | 0.63 [0.51,0.75] | 92 / 36 |
+| .5 | h_last | Correct now, pass 1 | GQA | 0.66 [0.56,0.75] | 67 / 61 |
+| .5 | h_last | Correct now, pass 1 | TextVQA | 0.77 [0.68,0.85] | 82 / 46 |
+
+Source: `T8_controller_signals.csv`. Scalar entropy and KL signals are weak in these rows. Later-fix positive counts are
+small, so some AUROCs and intervals are unavailable. Full signal rows by pass, task and feature remain in that CSV.
+
+Why the simple rules fail: answer stability and confidence do not reliably identify items that a further pass will fix.
+The hidden state is more informative about current correctness, but later-fix labels are sparse and the analysis remains
+exploratory. The controller is not established as a learned-gate win.

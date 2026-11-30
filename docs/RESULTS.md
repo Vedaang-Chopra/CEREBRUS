@@ -1,20 +1,241 @@
-# Headline results
+# Results for the Dec 3 paper
 
-Updated Nov 29, 2026. These are reported results, not a claim that every analysis was independently re-audited. Set-B summaries average 30 rule-graded datasets, typically 32 development items per dataset; no confidence intervals are reported. Detailed tables and protocols live in the phase [DETAILS](00_datasets/DETAILS.md) files.
+Updated Nov 30, 2026. Accuracy values are percentages. For CSVs with accuracy fractions, values are multiplied by 100; CSVs already in percent remain unchanged. Detailed per-dataset tables are linked below.
+All Nov 30 experiments in this report are exploratory; none is confirmatory because the protocol is not frozen.
 
-## Phase 00 — Datasets
+## 1. Setup
+
+| Item | Protocol |
+|---|---|
+| Model | Frozen `thinkingmachines/TML-d24-varloop-research` (TML-d24-varloop) |
+| Precision / resolution | BF16; full image 768 px |
+| Hardware | Inara, 4× A40; two model copies, one per GPU pair ([0,1], [2,3]) |
+| Decoding / seed | Greedy; seed 42 |
+| Split | Dev only; sealed GQA and TextVQA test splits untouched |
+| Item counts | Set B: 32 items × 32 datasets; 29 rule-graded datasets in macro means. Core loop-depth set: 128 items per dataset, except DocVQA n=80. CSV table n can vary; see each table metadata. |
+| Graders | Rule graders; ChartQA headline grading uses `relaxed_clean`. New run rows graded `relaxed` are regraded for analysis. |
+| Excluded datasets | Judge-graded VisionThink, BabyVision, Screen2Words excluded from macro means. |
+| Confidence intervals | 95% paired item bootstrap where supplied by the source table. |
+| Noise | Reshuffled-batch reruns estimate batch-composition effects; greedy decoding is deterministic per batch. |
+
+## 2. Preregistration and research evolution
+
+- The Oct 1 course rule: match baseline accuracy within a 2% margin while reducing visual FLOPs.
+- Mapping: baseline is full image (k=1) at R=3. The proposed absolute-point and CI-bound reading is not yet fixed.
+- Closest reported configurations (Set-B macro): lowres k=.75 R5, 60.1% vs 62.3%, visual FLOPs −28%, total FLOPs +27%; lowres k=.75 R3, 58.6%, visual FLOPs −28%, total FLOPs −13%. DivPrune k=.75 R3 is 56.1% with no visual-FLOPs saving. Source: `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv` and verified facts in `.hermes/msg/results_facts_nov30.md`.
+- verdict pending: margin reading not yet fixed
+
+Research evolution (per `docs/decisions.md`, 2026-11-30):
+- Matryoshka depth became recurrent decoder loop depth because the model exposes a frozen R control without retraining.
+- A conventional VLM became TML-d24-varloop for the same compute and training-cost reason.
+- Question-conditioned patch selection evolved into adaptive visual compression and QAFE after Set B found question-scored pruning did not beat lowres.
+- Visual-only compute became joint visual and reasoning compute because looping changed accuracy.
+
+## 3. Experiment 1 — Loop depth (exploratory)
+
+What this shows:
+- Core B128 paired gains from R1 to R3 are largest on pointing, general reasoning and math; gains taper after R3.
+- Set-B earlier macro results rise through R3, then are nearly flat through R5.
+- Batch composition changes some predictions; oracle R is an upper bound, not an implementable policy.
+
+| Set-B macro, 29 rule-graded datasets | R1 | R2 | R3 | R4 | R5 | Total GFLOPs/item |
+|---|---:|---:|---:|---:|---:|---|
+| Accuracy (%) | 54.0 | 58.2 | 62.3 | 61.5 | 62.1 | — |
+| Cost | — | — | — | — | — | 2338 / 3285 / 4241 / 5186 / 6136 at R1–R5 |
+| Vision GFLOPs | — | — | — | — | — | 479 at each R |
+
+Core per-dataset gain table (accuracy percentage-point difference; paired 95% CI): `loop_gains.csv`. Core macro: n=128 per dataset except DocVQA n=80. ScreenSpot +18.0 [9.4, 26.6]; MMStar +11.7 [4.7, 18.8]; MathVista +10.9 [3.1, 19.5]; CLEVR +9.4 [1.6, 17.2]; VSR +7.0 [0.8, 14.1]; GQA +5.5 [0.0, 10.9]; OCRBench +3.1 [−1.6, 7.8]; TextVQA +2.1 [−2.3, 6.9]; AI2D +1.6 [−3.1, 6.2]; DocVQA +1.2 [−3.8, 7.5]; ChartQA 0.0 [−5.5, 5.5]; POPE −0.8 [−3.9, 2.3].
+
+Transitions: wrong→right / right→wrong are 101/53 at R1→R2, 78/38 at R2→R3, 28/31 at R3→R4, and 23/17 at R4→R5, summed across 12 core datasets (1,488 item pairs), `loop_transitions.csv`.
+
+Noise: same-item reshuffled batches flip 3.4% of k=1 predictions (0.9% correct flips); DivPrune flips 5–7%, verified facts. In `loop_rerun_noise.csv`, per-cell GQA/TextVQA rates vary by method, k and R. Best fixed vs question-oracle R: `loop_best_r.csv`; the oracle is 3–30 points above on hard sets. Noise-corrected oracle estimates exist only for GQA (+4.7 points) and TextVQA (+4.1 points); missing for other datasets.
+
+Caveats: R1–R5 macro values are the Nov 30 recomputation in `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv`, not the earlier summary. The CSV accuracy fractions were converted to percent; values in `T2_loop_depth.csv` and `loop_gains.csv` are fractions. Full per-dataset results: [looping DETAILS](01_looping/DETAILS.md#nov-30-training-free-runs).
+
+## 4. Experiment 2 — Compression
+
+| Setup | Conditions |
+|---|---|
+| Evaluation | Set B; k=.25, .5, .75; R=1 unless a row specifies otherwise; rule-graded macro excludes judge datasets. |
+| Compared methods | lowres, DivPrune, ReDiPrune, CRISP-Lite, uniform, random, VisionZip, text_mean; full image reference. |
+| Cost | Report vision FLOPs and total GFLOPs separately. Post-ViT pruning does not reduce vision-encoder FLOPs; lowres does. |
+
+What this shows:
+- On Set-B R1 macro, lowres is the only method here that reduces vision-encoder compute; pruning methods leave vision cost essentially at full-image levels.
+- Lowres k=.75 improves from 51.6% at R1 to 60.1% at R5, still below full-image R3 (62.3%).
+- DivPrune k=.75 R1–R5 progresses 51.5, 53.9, 56.1, 56.6, 56.6%; this replaces the provisional, incorrect 60.7% values.
+
+| Method | k=.25 accuracy / vision / total GFLOPs | k=.5 accuracy / vision / total GFLOPs | k=.75 accuracy / vision / total GFLOPs |
+|---|---:|---:|---:|
+| lowres | 44.9 / 105.7 / 1381.4 | 51.6 / 213.0 / 1688.7 | 51.6 / 345.0 / 2000.4 |
+| DivPrune | 39.4 / 479.1 / 1743.6 | 46.1 / 479.1 / 1941.9 | 51.5 / 479.1 / 2138.8 |
+| ReDiPrune | 39.2 / 458.0 / 1744.6 | 46.5 / 458.0 / 1943.1 | 50.1 / 479.1 / 2147.8 |
+| CRISP-Lite | 36.7 / 458.0 / 1742.5 | 43.2 / 458.0 / 1941.6 | 48.2 / 479.1 / 2148.6 |
+| Uniform | 37.8 / 458.0 / 1745.2 | 44.0 / 458.0 / 1943.5 | 48.3 / 479.1 / 2161.1 |
+| Random | 37.4 / 458.0 / 1746.8 | 45.2 / 458.0 / 1941.2 | 51.2 / 479.1 / 2143.7 |
+| VisionZip | 37.4 / 458.0 / 1752.2 | 44.6 / 458.0 / 1941.4 | 48.0 / 479.1 / 2148.2 |
+| text_mean | 34.1 / 458.0 / 1742.6 | 40.7 / 458.0 / 1941.9 | 46.6 / 479.1 / 2154.7 |
+| Full (k=1) | 54.0 / 479.1 / 2338.2 at R1 | — | — |
+
+Table source: `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv` (29 rule-graded datasets; accuracy is percent, costs are GFLOPs/item). Here and in source tables with compact k labels, .2/.5/.8 correspond to k=.25/.5/.75. Full method-by-k source table is in [pruning DETAILS](02_pruning/DETAILS.md#nov-30-training-free-runs).
+
+## 5. Experiment 3 — Joint k × R
+
+| Setup | Conditions |
+|---|---|
+| Evaluation | Set-B macro; lowres and DivPrune across k and R=1–5; full-image R3 reference. |
+| Analyses | Equal-compute and recovery comparisons use `kr_equal_compute.csv` and `kr_recovery.csv`. |
+| Cost | Vision and total GFLOPs are distinct; post-ViT pruning changes decoder cost, not vision-encoder cost. |
+
+What this shows:
+- More reasoning loops recover part of the compression loss, but the low-k cells do not reach full-image R3 accuracy.
+- Lowres k=.75 reaches 60.1% at R5; DivPrune k=.75 plateaus at 56.6% from R4 to R5.
+- Total cost rises with R; vision cost is constant across R for each compressed input size.
+
+Accuracy (%) / total GFLOPs per item, Nov 30 Set-B macro:
+
+| Method | k | R1 | R2 | R3 | R4 | R5 |
+|---|---:|---:|---:|---:|---:|---:|
+| lowres | .25 | 44.9 / 1381.4 | 46.8 / 2027.6 | 48.2 / 2681.8 | 48.9 / 3323.3 | 49.6 / 3973.4 |
+| lowres | .5 | 51.6 / 1688.7 | 54.5 / 2434.5 | 57.6 / 3179.9 | 58.2 / 3929.7 | 57.9 / 4683.0 |
+| lowres | .75 | 51.6 / 2000.4 | 57.3 / 2844.4 | 58.6 / 3690.4 | 59.1 / 4535.5 | 60.1 / 5386.8 |
+| DivPrune | .25 | 39.4 / 1743.6 | 42.0 / 2388.2 | 43.6 / 3031.5 | 43.7 / 3678.9 | 42.7 / 4325.7 |
+| DivPrune | .5 | 46.1 / 1941.9 | 48.0 / 2686.7 | 49.9 / 3430.6 | 49.4 / 4178.3 | 49.2 / 4930.8 |
+| DivPrune | .75 | 51.5 / 2138.8 | 53.9 / 2983.2 | 56.1 / 3831.6 | 56.6 / 4678.0 | 56.6 / 5530.0 |
+
+Grid source: `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv`. Equal-compute pairs and their paired comparisons: `execution_results/inara_pull/nov30/tables/kr_equal_compute.csv`. Recovery/headroom values: `execution_results/inara_pull/nov30/tables/kr_recovery.csv` and `execution_results/inara_pull/nov30/tables/kr_headroom.csv`. Full per-dataset grid: [pruning DETAILS](02_pruning/DETAILS.md#nov-30-training-free-runs).
+
+## 6. Experiment 4 — Question-relevant evidence
+
+| Setup | Conditions |
+|---|---|
+| Evaluation | R=3, k=.25, Set B, 32 items each for TextVQA, DocVQA, ScreenSpot and GQA. |
+| Conditions | Full, lowres, DivPrune, random, text_mean, CRISP-Lite, ReDiPrune, keymap, gold_box. Keymap and gold_box are oracle/privileged; keymap requires a full-image pass and three probe passes, charged. |
+| Measures | Accuracy over all items and the full-correct subset; recall and cost. |
+
+What this shows:
+- The right 25% of tokens is enough: the oracle keymap (model's own full-image attention, sinks removed) keeps DocVQA at 93.8% (full 90.6%) and TextVQA at 69.7% (full 72.8%), far above DivPrune (62.5%, 49.4%) at the same token count. It needs a full-image pass, so it is an upper bound, not a deployable method.
+- Deployable question-conditioned selectors (text_mean, CRISP-Lite, ReDiPrune) do not find that evidence: they are at or below random/DivPrune and below lowres.
+- ScreenSpot evidence recall is higher for DivPrune and keymap than random/text_mean, while lowres/full retain all evidence by construction.
+- Oracle gold-box is reported only for ScreenSpot; keymap uses a full-image pass plus three probes, and all of that cost is charged.
+
+Accuracy (%) over all items (n=32 per dataset), from `execution_results/inara_pull/nov30/tables/final_nov30/evidence_v2_accuracy.csv`:
+
+| Dataset | Full | lowres | DivPrune | text_mean | CRISP-Lite | ReDiPrune | random | keymap (oracle) | gold_box (oracle) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| DocVQA | 90.6 | 81.2 | 62.5 | 46.9 | 50.0 | 62.5 | 40.6 | 93.8 | — |
+| TextVQA | 72.8 | 51.9 | 49.4 | 19.7 | 21.9 | 43.1 | 31.2 | 69.7 | — |
+| GQA | 59.4 | 50.0 | 53.1 | 40.6 | 43.8 | 40.6 | 46.9 | 53.1 | — |
+| ScreenSpot | 56.2 | 21.9 | 0.0 | 9.4 | 6.2 | 3.1 | 3.1 | 15.6 | 12.5 |
+
+Full-correct-subset accuracy table: `execution_results/inara_pull/nov30/tables/final_nov30/evidence_v2_accuracy_full_correct.csv`. Recall table: `execution_results/inara_pull/nov30/tables/final_nov30/evidence_v2_recall.csv`. FLOPs by condition: `execution_results/inara_pull/nov30/tables/final_nov30/evidence_v2_cost.csv`. CSV accuracy values were converted from fractions to percent. Fixed bug: v1 used sinks from the same question's attention map; v2 uses sinks from three unrelated questions. The v1 rows were backed up before the rerun; v2 is the only reported evidence result. Full tables: [post-training encoder DETAILS](04_post_training_encoder/DETAILS.md#nov-30-training-free-runs).
+
+## 7. Experiment 5 — QAFE D1
+
+| Setup | Conditions |
+|---|---|
+| Evaluation | R=3; token budgets 15% and 25% of full; global share .5; Set B, 32 items per dataset across TextVQA, DocVQA, ChartQA, GQA and ScreenSpot. |
+| Conditions | Global thumbnail plus local crop; crop sizes use whole-token units for exact budget. Compare global_relevant, global_attn, global_attn_full and local_only; paired common-item view required. |
+| Protocol | Exclude rows outside max(token tolerance, fractional tolerance × target tokens) from matched-budget tables. ChartQA uses relaxed grading in these rows; paired comparisons remain usable, absolute scores are low. No gold-box global_oracle on these datasets. |
+
+What this shows:
+- In paired common-item comparisons, no deployable QAFE condition beats lowres overall; losses are significant for several text-heavy cases.
+- The only positive significant paired result is oracle `global_attn_full` at ChartQA 25%: +12.5 pp [3.1, 25.0].
+- ChartQA uses the `relaxed` grader here, so paired differences are meaningful but absolute scores are low.
+
+Paired common-item accuracy (%), mean visible tokens (`mean_n_vis`), n; source `execution_results/inara_pull/nov30/tables/final_nov30/qafe_paired_common.csv` (fractional accuracy converted to percent):
+
+| Dataset | Budget | Condition | Accuracy (%) | Mean n_vis | n |
+|---|---:|---|---:|---:|---:|
+| ChartQA | 15% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 15.6 / 15.6 / 9.4 / 12.5 / 9.4 / 18.8 | 39.8 / 41.5 / 41.5 / 41.5 / 41.5 / 41.5 | 32 each |
+| ChartQA | 25% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 21.9 / 12.5 / 18.8 / 18.8 / 21.9 / 34.4 | 69.6 / 69.2 / 69.2 / 69.2 / 69.2 / 69.2 | 32 each |
+| DocVQA | 15% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 62.5 / 56.2 / 40.6 / 50.0 / 37.5 / 68.8 | 40.9 / 39.6 / 39.4 / 39.4 / 39.4 / 39.4 | 32 each |
+| DocVQA | 25% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 81.2 / 62.5 / 56.2 / 59.4 / 62.5 / 75.0 | 68.5 / 65.9 / 65.9 / 65.9 / 65.9 / 65.9 | 32 each |
+| GQA | 15% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 56.2 / 40.6 / 56.2 / 53.1 / 50.0 / 62.5 | 27.3 / 27.1 / 27.2 / 27.2 / 27.2 / 27.2 | 32 each |
+| GQA | 25% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 50.0 / 53.1 / 56.2 / 56.2 / 59.4 / 59.4 | 47.6 / 46.1 / 46.1 / 46.1 / 46.1 / 46.1 | 32 each |
+| ScreenSpot | 15% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 12.5 / 3.1 / 6.2 / 6.2 / 12.5 / 9.4 | 36.6 / 36.8 / 36.7 / 36.7 / 36.7 / 36.7 | 32 each |
+| ScreenSpot | 25% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 21.9 / 0.0 / 12.5 / 9.4 / 6.2 / 18.8 | 61.9 / 61.2 / 61.2 / 61.2 / 61.2 / 61.2 | 32 each |
+| TextVQA | 15% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 43.4 / 38.4 / 21.9 / 25.0 / 27.8 / 29.1 | 44.4 / 42.8 / 42.6 / 42.6 / 42.6 / 42.6 | 32 each |
+| TextVQA | 25% | lowres / DivPrune / random / relevant / global_attn / global_attn_full | 51.9 / 49.4 / 37.5 / 37.5 / 55.9 / 46.6 | 74.3 / 71.4 / 71.4 / 71.4 / 71.4 / 71.4 | 32 each |
+
+Paired common-item difference for `global_relevant − lowres`, percentage points [95% paired CI], from `execution_results/inara_pull/nov30/tables/final_nov30/qafe_paired_common_differences.csv`:
+
+| Dataset | 15% budget | 25% budget |
+|---|---:|---:|
+| ChartQA | −3.1 [−18.8, 12.5] | −3.1 [−18.8, 9.4] |
+| DocVQA | −12.5 [−31.2, 9.4] | −21.9 [−37.5, −9.4] |
+| GQA | −3.1 [−15.6, 9.4] | +6.2 [−12.5, 25.0] |
+| ScreenSpot | −6.2 [−15.6, 0.0] | −12.5 [−28.1, 0.0] |
+| TextVQA | −18.4 [−36.4, −3.0] | −14.4 [−29.4, 0.0] |
+
+Other QAFE condition contrasts are in `qafe_paired_common_differences.csv`; secondary comparisons: `qafe_paired_differences.csv`. Token matching exclusions: `qafe_unmatched.csv`; token costs: `qafe_cost.csv`. Bug fixed: crop search windows previously covered the whole thumbnail, forcing center crops; all four crop conditions were rerun, with original rows backed up in `qafe_d1_v1_centercrop_20261130`. There is no deployable QAFE win over lowres; oracle full-attention crop helps only ChartQA 25%. Full per-dataset tables: [post-training encoder DETAILS](04_post_training_encoder/DETAILS.md#nov-30-training-free-runs).
+
+## 8. Experiment 6 — Adaptive looping/controller (exploratory)
+
+What this shows:
+- At k=1, the best fixed policy in the new GQA+TextVQA grid is R4; oracle stop has higher accuracy at fewer mean passes.
+- Repeat-answer and confidence-threshold policies do not show a reliable win over matched fixed compute.
+- Hidden state predicts current correctness better than scalar signals, but evidence for predicting later fixes remains limited.
+
+| k | Policy | Accuracy (%) | Mean GFLOPs | Mean passes | Difference vs matched fixed (95% CI, pp) |
+|---:|---|---:|---:|---:|---:|
+| 1.0 | fixed R4 | 66.1 | 5098.9 | 4.00 | — |
+| 1.0 | oracle stop | 69.6 | 2529.1 | 1.14 | +7.8 [4.9, 10.8] |
+| 1.0 | repeat string | 64.1 | 3630.4 | 2.36 | −0.4 [−1.6, 1.0] |
+| 1.0 | entropy threshold | 61.3 | 2519.8 | 1.13 | −0.6 [−1.2, −0.1] |
+| 1.0 | top-1 probability threshold | 60.9 | 2511.2 | 1.11 | −0.9 [−2.0, −0.2] |
+| 1.0 | KL threshold | 62.9 | 3382.2 | 2.09 | −1.3 [−2.6, −0.3] |
+| .5 | fixed R3 | 61.6 | 3136.8 | 3.00 | — |
+| .5 | oracle stop | 66.9 | 1993.1 | 1.18 | +9.9 [6.7, 13.1] |
+
+Source: `T3_controller_policies.csv`; it labels these selections exploratory. Why simple policies fail: signals are weak for later fixes, confidence thresholds are not reliable stop criteria, and oracle stop is privileged by access to outcomes. Signal AUROC and per-task tables: `T8_controller_signals.csv`, `T3_controller_per_task.csv`; full tables in [controller DETAILS](03_training_adaptor/DETAILS.md#nov-30-training-free-runs).
+
+## 9. Limitations and known gaps
+
+- Results use dev only; the test protocol is not frozen and sealed test data were not touched.
+- Set B is 32 items × 32 datasets; judge-graded VisionThink, BabyVision and Screen2Words are excluded from macro means. Core-loop sizes vary; DocVQA has 80 items.
+- ChartQA uses `relaxed_clean` for headline analysis, while some saved run rows use `relaxed`; analysis regrades them.
+- Batch composition causes prediction flips. Noise-corrected oracle estimates are missing outside GQA and TextVQA.
+- Batch-1 latency is missing for k=.75 cells. Current-config thinking-mode comparison was not run.
+- Cauldron VSR/AI2D `s8_check` remains pending because the post-training store is not on Inara.
+- Full-image R1 compute is not reconciled across older documents (2,332 vs 2,320 GFLOPs); retain source-specific figures.
+
+## 10. Figure and table index
+
+All CSVs below are under `execution_results/inara_pull/nov30/tables/`; metadata accompanies the tables where present. Figure files are under `execution_results/inara_pull/nov30/figures/`.
+
+| Section | File | Experiment / config / split / n |
+|---|---|---|
+| 3 | `T2_loop_depth.csv` | Loop depth; `configs/paper_analysis.yaml`; dev; meta n=1745 |
+| 3 | `loop_gains.csv` | Paired R1→R3 gains; `configs/paper_analysis.yaml`; dev; 12 core datasets, 128 items except DocVQA 80 |
+| 3 | `loop_transitions.csv` | Loop transitions; same config and dev source; item-pair totals in facts file |
+| 3 | `loop_rerun_noise.csv` | Reshuffled-batch noise; same config; dev; per-dataset n in CSV |
+| 3 | `loop_best_r.csv` | Best fixed/oracle R; same config; dev; per-dataset n in CSV |
+| 8 | `T3_controller_policies.csv` | Controller policies; exploratory; GQA+TextVQA grids at k=1 and .5; n=256 per policy aggregate |
+| 8 | `T8_controller_signals.csv` | Signal AUROC; exploratory; GQA/TextVQA; n_pos/n_neg in CSV |
+| 8 | `T3_controller_per_task.csv` | Controller policies per task; exploratory; GQA/TextVQA, n=128 per task |
+| 3 | `F15_loops_by_task.png`, `F15_loops_by_task.pdf` | Loop-depth accuracy by task |
+| 3 | `loop_transitions.png`, `loop_transitions.pdf` | Loop transitions |
+| 8 | `F10_controller_policies.png`, `F10_controller_policies.pdf` | Controller policy comparison |
+| 8 | `F10_controller_signals.png`, `F10_controller_signals.pdf` | Controller signal analysis |
+
+## 11. Earlier results (Nov 25-29, kept as recorded)
+
+These are the headline results recorded before the Nov 30 runs (Set B at 32 items, older analysis code). Where the Nov 30 sections above report the same quantity, the Nov 30 value is current.
+
+### Phase 00 — Datasets
 Set A contains 2 items per dataset. Set B contains up to 32 development items per dataset across 32 datasets. Set C is a draft inventory of 2,176 rows derived from dev IDs; it is unapproved and may leak evaluation items. Verifier checks are reported complete; judge-graded VisionThink/BabyVision rows are excluded from headline grades. ChartQA cleaning changed the reported score from 31% to 78–84%; training uses `correct_clean`. See [dataset details](00_datasets/DETAILS.md).
 
-## Phase 01 — Looping
+### Phase 01 — Looping
 At full image (k=1), reported accuracy is 51.2%, 60.1%, and 60.4% at R=1, 3, and 5; selected best-R accuracy is 62.4%. Mean cost is 2,332, 4,193, and 6,059 GFLOPs/item at R=1, 3, and 5; batch-1 latency is 450, 994, and 1,539 ms. Coverage reports 32 datasets and 480 rows per dataset; this is saved coverage, not a full reviewed analysis. Small per-dataset samples make best-R optimistic. Current-configuration thinking comparison is missing. See [looping details](01_looping/DETAILS.md).
 
-## Phase 02 — Pruning
+### Phase 02 — Pruning
 At R=1, lowres leads the method comparison: mean 46.6% across k=.25/.5, versus 42.1% for DivPrune; stage 1 contains 14,336 rows. Stage 2 contains 8,192 rows. The pruning × loop comparison reports full-image R=3 at 60.1% and lowres's best cell at 56.3%; DivPrune + loops is dominated by lowres + loops in this comparison. No CIs; samples are small. Older GQA/TextVQA results selected VisionZip and are not confirmed by Set B. See [pruning details](02_pruning/DETAILS.md) for method and per-cell tables.
 
 **Compute discrepancy:** full-image R=1 is reported as **2,332 GFLOPs** in the looping results and **2,320 GFLOPs** in the pruning × loops results. Both source values are retained; do not reconcile silently.
 
-## Phase 03 — Controller
+### Phase 03 — Controller
 Layer-17 state AUROC for current correctness is 0.76/0.78 on GQA/TextVQA; predicting whether more loops fix an error is weak (AUROC 0.54, 95% CI 0.41–0.68, n=349). Interim stop-gate comparison: 0 clear wins, 8 unclear, 9 clear losses. The best interim probe-threshold variant was −1.7 points versus best fixed R per task (95% CI −4.8 to 1.4; threshold selected after seeing results). Grounding capture (95 items: ScreenSpot 32, V* 32, AndroidControl 31) reports 44–47% at 3.6–3.7 passes versus fixed R=3 at 51.6%. These are exploratory/interim findings, not a learned-gate win. Stage B capture is CPU-tested but not GPU-run. See [controller details](03_training_adaptor/DETAILS.md).
 
-## Phase 04 — Post-training encoder
+### Phase 04 — Post-training encoder
 No verified S8/S9 training, S10 evaluation, QAFE, or PT-3 performance result is reported. PT-1 code/config readiness is not a training result; GPU smoke, memory, and speed remain unmeasured. See [post-training details](04_post_training_encoder/DETAILS.md).

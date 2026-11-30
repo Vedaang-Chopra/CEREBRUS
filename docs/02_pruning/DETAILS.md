@@ -121,3 +121,42 @@ medians per cell (`latency_table`). S5: nb07 runs it into `<compare folder>_late
 (features on) into `grid_timing/grid_timing.csv`; `grid.parquet`'s `t_prefill_ms` / `t_decode_ms` stay empty for batched
 rows. `t_prefill_ms` includes the vision tower for `none` and `lowres` only. Batched features differ from batch 1 in floating-point bits.
 Checks: nb07 step 6 (same generated ids), nb08 (same outputs, features within tolerance).
+
+## Nov 30 training-free runs
+
+These Set-B dev results are exploratory. Accuracy is percentage, rounded to one decimal place; FLOPs are GFLOPs per item.
+The run's compact k labels .2/.5/.8 map to retained-token fractions .25/.5/.75. Each cell below is accuracy / vision FLOPs /
+total FLOPs at R=1. Source for every cell: `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv`
+(29 rule-graded datasets; n_ds is recorded per row).
+
+| Method | k=.25 | k=.5 | k=.75 |
+|---|---:|---:|---:|
+| lowres | 44.9 / 105.7 / 1381.4 | 51.6 / 213.0 / 1688.7 | 51.6 / 345.0 / 2000.4 |
+| DivPrune | 39.4 / 479.1 / 1743.6 | 46.1 / 479.1 / 1941.9 | 51.5 / 479.1 / 2138.8 |
+| ReDiPrune | 39.2 / 458.0 / 1744.6 | 46.5 / 458.0 / 1943.1 | 50.1 / 479.1 / 2147.8 |
+| CRISP-Lite | 36.7 / 458.0 / 1742.5 | 43.2 / 458.0 / 1941.6 | 48.2 / 479.1 / 2148.6 |
+| Uniform | 37.8 / 458.0 / 1745.2 | 44.0 / 458.0 / 1943.5 | 48.3 / 479.1 / 2161.1 |
+| Random | 37.4 / 458.0 / 1746.8 | 45.2 / 458.0 / 1941.2 | 51.2 / 479.1 / 2143.7 |
+| VisionZip | 37.4 / 458.0 / 1752.2 | 44.6 / 458.0 / 1941.4 | 48.0 / 479.1 / 2148.2 |
+| text_mean | 34.1 / 458.0 / 1742.6 | 40.7 / 458.0 / 1941.9 | 46.6 / 479.1 / 2154.7 |
+
+### Joint k × R macro grid
+
+Each cell is accuracy (%) / total GFLOPs per item. Source for every cell:
+`execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv`.
+
+| Method | k | R1 | R2 | R3 | R4 | R5 |
+|---|---:|---:|---:|---:|---:|---:|
+| lowres | .25 | 44.9 / 1381.4 | 46.8 / 2027.6 | 48.2 / 2681.8 | 48.9 / 3323.3 | 49.6 / 3973.4 |
+| lowres | .5 | 51.6 / 1688.7 | 54.5 / 2434.5 | 57.6 / 3179.9 | 58.2 / 3929.7 | 57.9 / 4683.0 |
+| lowres | .75 | 51.6 / 2000.4 | 57.3 / 2844.4 | 58.6 / 3690.4 | 59.1 / 4535.5 | 60.1 / 5386.8 |
+| DivPrune | .25 | 39.4 / 1743.6 | 42.0 / 2388.2 | 43.6 / 3031.5 | 43.7 / 3678.9 | 42.7 / 4325.7 |
+| DivPrune | .5 | 46.1 / 1941.9 | 48.0 / 2686.7 | 49.9 / 3430.6 | 49.4 / 4178.3 | 49.2 / 4930.8 |
+| DivPrune | .75 | 51.5 / 2138.8 | 53.9 / 2983.2 | 56.1 / 3831.6 | 56.6 / 4678.0 | 56.6 / 5530.0 |
+
+DivPrune k=.75 accuracy is 51.5/53.9/56.1/56.6/56.6 for R1–R5; the earlier 60.7 figure was provisional and wrong.
+The complete per-dataset grid (all 448 rows, including n) is retained in `execution_results/inara_pull/nov30/tables/T7_kr_grid.csv`.
+Equal-compute table: `execution_results/inara_pull/nov30/tables/kr_equal_compute.csv`; recovery table:
+`execution_results/inara_pull/nov30/tables/kr_recovery.csv`; additional headroom and best-R tables:
+`kr_headroom.csv` and `kr_best_r_by_k.csv` in the same tables directory. Interpret vision and total FLOPs separately:
+only lowres reduces vision-encoder compute; post-ViT pruning leaves vision cost unchanged and reduces decoder inputs.
