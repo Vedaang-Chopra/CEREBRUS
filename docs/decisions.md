@@ -239,3 +239,16 @@ One entry per gate or design decision. Newest at the bottom. Format:
   ctrl_train items allowed for baseline analysis when labelled, not for controllers trained on them. Sealed test only
   after methods, thresholds and protocol are frozen. Dataset pools: the 32/64 dev limits are config sizes, not data
   limits; 12 core datasets grow to 128 dev items (prefix-preserving, same dedupe).
+
+## 2026-11-30 · Training-free runs: fixes found on real data, reruns, GPU use
+- Runs on Inara GPUs 0-3 only (Vedaang); 4-7 kept for post-training. One model copy needs 2 A40s, so 2 copies max.
+- Bugs found after the first real-data analysis, fixed, and rerun (originals kept, never overwritten):
+  (1) evidence `keymap` treated the top 5% of the question's own attention map as sinks (removed the most relevant
+  patches); fixed to sinks from 3 unrelated questions (as H4); rerun to `evidence_v2` (v1 kept in `evidence/`).
+  (2) QAFE crop search window covered the whole thumbnail, so every relevant/attention crop was a center crop; fixed to
+  the crop footprint; 4 conditions rerun (backup `qafe_d1_v1_centercrop_20261130/`). Crops now sized in whole token units.
+  (3) analysis: rerun pairing (flip rate 80% -> 3.4%), ChartQA `relaxed_clean` regrade of new rows, item-id type
+  mismatch that double-counted items across sources.
+- Inara rebooted ~10:53; all runs resumed from saved rows (append-only, skip done).
+- Results are exploratory (dev only; protocol not frozen; sealed test untouched). The 2% preregistration verdict waits
+  for Vedaang's reading of the margin; numbers are in `docs/RESULTS.md`.
