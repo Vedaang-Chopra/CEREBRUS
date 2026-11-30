@@ -275,7 +275,7 @@ def controller_tables(cfg: dict, root: str | Path) -> dict[str, pd.DataFrame]:
         task_result.insert(0, "k", k)
         policies.append(result)
         tasks.append(task_result)
-        signal_rows.append(_signal_table(keys, correct, cfg))
+        signal_rows.append(_signal_table(keys, correct, cfg).assign(k=k))
         oracle = np.argmax(correct - 0.25 * costs / costs[:, -1:], axis=1)
         exit_rows.append(pd.DataFrame([{"k": k, "share_exit_best": float((oracle == 0).mean()), "selection": "exploratory"}]))
         best_fixed = max(float(correct[:, p].mean()) for p in range(correct.shape[1]))

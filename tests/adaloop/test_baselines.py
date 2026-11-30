@@ -100,7 +100,7 @@ def test_headroom_gate_by_hand() -> None:
             for split, scores in (("ctrl_train", train), ("dev", dev))
             for i in range(4) for rerun in ((0, 1) if split == "dev" else (0,))]
     with tempfile.TemporaryDirectory() as tmp:
-        cfg = {"out_dir": tmp, "grid_batch": {"size": 8}, "batch_grouping": "equal_length", "splits": {"seed": 0},
+        cfg = {"out_dir": "execution_results", "grid_batch": {"size": 8}, "batch_grouping": "equal_length", "splits": {"seed": 0},
                "headroom": {"select_split": "ctrl_train", "report_split": "dev", "cap_fracs": [0.5],
                             "headline_frac": 0.5, "min_pts": 30.0, "n_boot": 200}}
         folder = grid_dir(cfg, tmp)

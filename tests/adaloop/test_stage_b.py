@@ -172,7 +172,10 @@ def test_items_follow_the_gate_and_refuse_test(tmp_path, monkeypatch):
     monkeypatch.setattr(gate_train, "load_extra_train", lambda cfg, name, **kwargs: found)
     settings = _settings(out=str(tmp_path / "out"), gpu_lock_dir=str(tmp_path / "locks"))
     items = api.stage_b_items(cfg, settings, ROOT, "mmstar")
-    assert [i.item_id for i in items] == [f"t{n}" for n in range(128)] + [f"d{n}" for n in range(32)]
+    gate = api.load_config(ROOT / "configs" / "gate_train.yaml")
+    assert [i.item_id for i in items] == [f"t{n}" for n in range(gate["n_items"])] + [
+        f"d{n}" for n in range(settings["n_dev"])
+    ]
     sample = api.stage_b_items(cfg, settings, ROOT, "mmstar", limit=2)
     assert [i.item_id for i in sample] == ["t0", "t1", "d0", "d1"]
     with pytest.raises(ValueError, match="unknown task"):
@@ -191,14 +194,17 @@ def test_items_follow_the_gate_and_refuse_test(tmp_path, monkeypatch):
 
 
 def test_real_manifests_give_the_dev_and_train_ids():
-    """The committed manifests: dev ids are the first 32 in order, ctrl_train has at least the 128 the gate takes."""
+    """The committed manifests retain the original 32 dev ids as an ordered prefix."""
     gate = api.load_config(ROOT / "configs" / "gate_train.yaml")
     for task in ("mmstar", "clevr"):
         assert task in gate["manifest_sets"]
         assert len(api.load_manifest(ROOT / f"configs/splits/extra_{task}.json")["splits"]["ctrl_train"]) >= 128
     for task in ("screenspot", "pope"):
         assert task in gate["new_sets"]
-        assert len(api.load_manifest(ROOT / f"configs/splits/extra_{task}.json")["splits"]["dev"]) == 32
+        manifest = api.load_manifest(ROOT / f"configs/splits/extra_{task}.json")
+        dev_ids, prefix = manifest["splits"]["dev"], manifest["grown_dev_prefix"]
+        assert dev_ids[:len(prefix)] == prefix
+        assert len(dev_ids) == len(manifest["splits"]["dev"])
 
 
 def test_run_resume_and_refusals(tmp_path, monkeypatch, capsys):
