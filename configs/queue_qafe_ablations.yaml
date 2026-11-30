@@ -1,0 +1,12 @@
+# Nov 30 (P2): QAFE D1 ablations, one factor at a time around the main setting (budgets .15/.25, share .5, scale 1, R3).
+# Datasets split by GPU group so two processes never append to the same file.
+status_dir: execution_results/logs/queue/queue_qafe_ablations
+jobs:
+  - {name: abl_r_g0, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 0, gpu: true, priority: 0, overrides: {SET: B, RUN: true, N_ITEMS: null, DATASETS: [gqa, textvqa, chartqa], R_LIST: [1, 5]}}
+  - {name: abl_share_g0, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 0, gpu: true, priority: 1, overrides: {SET: B, RUN: true, N_ITEMS: null, DATASETS: [gqa, textvqa, chartqa], SHARES: [0.25, 0.75]}}
+  - {name: abl_scale_g0, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 0, gpu: true, priority: 2, overrides: {SET: B, RUN: true, N_ITEMS: null, DATASETS: [gqa, textvqa, chartqa], CROP_SCALES: [0.75, 1.5]}}
+  - {name: abl_budget_g0, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 0, gpu: true, priority: 3, overrides: {SET: B, RUN: true, N_ITEMS: null, DATASETS: [gqa, textvqa, chartqa], BUDGETS: [0.5]}}
+  - {name: abl_r_g1, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 1, gpu: true, priority: 0, overrides: {SET: B, RUN: true, N_ITEMS: null, DATASETS: [docvqa, screenspot], R_LIST: [1, 5]}}
+  - {name: abl_share_g1, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 1, gpu: true, priority: 1, overrides: {SET: B, RUN: true, N_ITEMS: null, DATASETS: [docvqa, screenspot], SHARES: [0.25, 0.75]}}
+  - {name: abl_scale_g1, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 1, gpu: true, priority: 2, overrides: {SET: B, RUN: true, N_ITEMS: null, DATASETS: [docvqa, screenspot], CROP_SCALES: [0.75, 1.5]}}
+  - {name: abl_budget_g1, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 1, gpu: true, priority: 3, overrides: {SET: B, RUN: true, N_ITEMS: null, DATASETS: [docvqa, screenspot], BUDGETS: [0.5]}}
