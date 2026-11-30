@@ -1,0 +1,4 @@
+# Nov 30: second QAFE process on group 0 for the datasets the group-1 run reaches last (per-item done check avoids duplicates).
+status_dir: execution_results/logs/queue/queue_qafe_split
+jobs:
+  - {name: qafe_split, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 0, gpu: true, priority: 0, overrides: {SET: B, RUN: true, N_ITEMS: null, DATASETS: [screenspot]}}
