@@ -237,10 +237,12 @@ def sample_d1(vlm, item, cfg: dict, budget: float, share: float, crop_scale: flo
                                        conditions, full_inputs):
         inputs = condition["inputs"]
         n_vis = int((inputs["input_ids"] == vlm.model.config.image_token_id).sum().item())
-        if len(inputs["image_grid_thw"]) > 1:
+        # packed (pruned) inputs carry encoder outputs instead of a grid; the vision tower ran on the full grid
+        grid_thw = inputs["image_grid_thw"] if "image_grid_thw" in inputs else api.item_inputs(vlm, item, cfg)["image_grid_thw"]
+        if len(grid_thw) > 1:
             slots = api.image_slots(vlm, inputs)
             slot_counts = [int(slot.numel()) for slot in slots]
-            grid_counts = [int(grid.prod()) for grid in inputs["image_grid_thw"]]
+            grid_counts = [int(grid.prod()) for grid in grid_thw]
             if slot_counts != grid_counts:
                 raise RuntimeError(f"Multi-image slots {slot_counts} do not match processor grids {grid_counts}")
         tolerance = max(cfg.get("tol_tokens", 4), cfg.get("tol_frac", .05) * condition["target"])
@@ -254,7 +256,7 @@ def sample_d1(vlm, item, cfg: dict, budget: float, share: float, crop_scale: flo
                        "R": R, "n_vis": n_vis, "N_b": condition["target"],
                        "matched": abs(n_vis - condition["target"]) <= tolerance,
                        "crop_box": condition["crop_box"], "inputs": inputs,
-                       "grids": inputs["image_grid_thw"].detach().cpu().tolist(), "full_n": condition["full_n"],
+                       "grids": grid_thw.detach().cpu().tolist(), "full_n": condition["full_n"],
                        "selector_vit": condition["selector_vit"], "selector_cost": condition["selector_cost"],
                        "evidence_area": condition["evidence_area"]})
     return result
