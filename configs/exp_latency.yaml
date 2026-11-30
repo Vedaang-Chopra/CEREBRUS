@@ -4,7 +4,7 @@ gpu_groups: [[0, 1], [2, 3]]
 n_copies: 1
 run_tag: latency_b1
 out_dir: execution_results/02_pruning/latency_b1
-latency_items: 4
+latency_items: 2  # 2 items x 32 datasets per cell, batch 1 (Nov 30: smoke rows reused)
 eval_batch_size: 1
 latency:
   cells:
