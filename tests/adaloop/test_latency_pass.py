@@ -25,6 +25,7 @@ def test_latency_pass_writes_required_metrics_and_skips_done(tmp_path: Path, mon
     path = tmp_path / "latency.jsonl"
     written = latency_pass.run_latency_pass(SimpleNamespace(model=object()), {"gqa": [item]}, config, path)
     assert len(written) == 1
+    assert written[0]["method"] == "random" and written[0]["k"] == 0.75 and written[0]["R"] == 1
     assert written[0]["flops_vit"] == 1 and written[0]["latency_s"] == 1.0
     assert written[0]["decode_s"] == pytest.approx(0.1) and written[0]["peak_mem_gb"] == 1.2
     before = path.read_text()

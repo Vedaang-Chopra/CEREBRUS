@@ -17,6 +17,7 @@ from adaloop.orchestration.run_meta import expected_rows, read_meta
 KEY = ("benchmark", "item_id", "rerun_id", "k", "R")
 # columns that may be empty (None / NaN); every other column of COLUMNS must have a value
 NULLABLE = {"pred", "fallback", "format_ok", "answer_len_ok"}
+OPTIONAL_COLUMNS = {"oom_splits", "vit_in_generate", "run_tag"}
 BATCHED_NULLABLE = {"t_prefill_ms", "t_decode_ms", "peak_mem_gb"}  # only when batch_size > 1
 NO_VIT_SELECTORS = {"none", "lowres"}  # t_vit_ms is empty: the vision tower runs inside the prefill
 SCALARS = ("delta_norm", "vis_attn_mass", "entropy", "kl_prev", "top1_prob", "tail_mass", "flops_readout",
@@ -30,7 +31,7 @@ def _empty(value: object) -> bool:
 
 def _row_problems(row: dict) -> list[str]:
     """Columns of one row that are missing or empty although they must not be."""
-    allowed = set(NULLABLE)
+    allowed = NULLABLE | OPTIONAL_COLUMNS
     if (row.get("batch_size") or 0) > 1:
         allowed |= BATCHED_NULLABLE
     if row.get("selector") in NO_VIT_SELECTORS:

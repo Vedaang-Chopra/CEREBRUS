@@ -1,0 +1,29 @@
+extends: mvp.yaml
+# Training-free runs use GPU pairs 0-3 only (Vedaang, Nov 30). One model copy per process.
+gpu_groups: [[0, 1], [2, 3]]
+n_copies: 1
+output_dir: execution_results/04_post_training_encoder/qafe_d1
+benchmarks: [textvqa, docvqa, chartqa, gqa, screenspot]
+budgets: [0.15, 0.25]
+global_shares: [0.5]
+crop_scales: [1.0]
+R_list: [3]
+ablation_budgets: [0.5]
+ablation_global_shares: [0.25, 0.75]
+ablation_crop_scales: [0.75, 1.5]
+ablation_R_list: [1, 5]
+layout: two_images
+fallback_layout: side_by_side
+qafe_attention_layer: 17
+qafe_prompt: "Image 1 is the whole image at low resolution; image 2 is a zoomed region of image 1 at full resolution."
+qafe_prompt_grounding_suffix: "Give coordinates relative to image 1."
+qafe_prompt_global: "This is the whole image at low resolution."
+qafe_prompt_local: "This is a full-resolution crop from the image. Answer the question using the crop."
+qafe_prompt_side_by_side: "The left panel is the whole image at low resolution. The right panel is a full-resolution crop."
+batch_size: 1
+tol_tokens: 4
+tol_frac: 0.05
+
+n_boot: 500
+seed: 42
+attention_max_new_tokens: 1

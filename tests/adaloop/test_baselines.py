@@ -2,6 +2,7 @@
 
 Run: `python tests/adaloop/test_baselines.py` (or pytest) from the repo root.
 """
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -105,6 +106,10 @@ def test_headroom_gate_by_hand() -> None:
         folder = grid_dir(cfg, tmp)
         folder.mkdir(parents=True)
         pd.DataFrame(rows).to_parquet(folder / "grid.parquet", index=False)
+        results_config = Path(tmp) / "configs" / "results.yaml"
+        results_config.parent.mkdir(parents=True)
+        relative_folder = os.path.relpath(folder, Path(tmp) / "execution_results")
+        results_config.write_text(f"grid_main:\n  - {relative_folder}\n")
         gate = headroom_gate(cfg, tmp).iloc[0]  # no Step-2b rows here: re-run noise only
         # a controller point at cost 2 with 75% accuracy: the same hull (50) and oracle (75) as the gate
         policy = pd.DataFrame({"method": "controller", "split": "dev", "k0": 0.25, "lam": 0.0, "correct": [1, 1, 1, 0],

@@ -38,4 +38,4 @@ dependencies = [
 later = ["statsmodels"]
 
 [tool.setuptools.packages.find]
-include = ["adaloop*", "utils*"]
+include = ["adaloop*", "qafe*", "utils*"]

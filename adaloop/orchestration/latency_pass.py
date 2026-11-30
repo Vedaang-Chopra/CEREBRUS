@@ -16,7 +16,7 @@ def run_latency_pass(vlm: LoadedVLM, items_by_dataset: Mapping[str, Sequence[Ite
     path = Path(out_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     existing = read_results(path) if path.is_file() else []
-    done = {(row["dataset"], str(row["item_id"]), row["method"], row["k"], row["R"]) for row in existing}
+    done = {(row["dataset"], str(row["item_id"]), row["method"], row.get("k"), row["R"]) for row in existing}
     params = cost_params(vlm.model)
     written = []
     with path.open("a") as handle:
@@ -29,7 +29,8 @@ def run_latency_pass(vlm: LoadedVLM, items_by_dataset: Mapping[str, Sequence[Ite
                         continue
                     row = evaluate_item(vlm, item, cell_cfg, cell["R"])
                     row.update(row_flops(params, row))
-                    row.update(dataset=dataset, method=cell["method"], rerun_id=0, batch_size=1,
+                    row.update(dataset=dataset, method=cell["method"], k=cell["k"], R=cell["R"],
+                               rerun_id=0, batch_size=1,
                                run_tag=cfg.get("run_tag"),
                                vit_in_generate=cell["method"] in ("none", "lowres"),
                                latency_s=row_latency(row),

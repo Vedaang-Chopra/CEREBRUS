@@ -112,14 +112,18 @@ def _grid_rows(rows: list[dict], cfg: dict, params, rerun_id: int, meta: dict) -
         row = {**row, **row_flops(params, row)}
         ttft, total = row["ttft_s"], row["generate_s"]  # batched rows: no ttft, generate_s = batch time / size
         row.update(
-            n_txt=row["n_input"] - row["n_vis"],
-            t_vit_ms=ms(row["vit_s"]),  # None for none/lowres: the vision tower is inside t_prefill_ms
-            t_compression_ms=ms(row["compression_s"]),
-            t_prefill_ms=ms(ttft),
-            t_decode_ms=None if ttft is None else ms(total - ttft),
-            rerun_id=rerun_id,
-            vit_in_generate=row["selector"] in ("none", "lowres"),
-            **meta,
+            **{
+                "n_txt": row["n_input"] - row["n_vis"],
+                "t_vit_ms": ms(row["vit_s"]),  # None for none/lowres: vision runs inside t_prefill_ms
+                "t_compression_ms": ms(row["compression_s"]),
+                "t_prefill_ms": ms(ttft),
+                "t_decode_ms": None if ttft is None else ms(total - ttft),
+                "rerun_id": rerun_id,
+                **meta,
+                "oom_splits": row.get("oom_splits") or 0,
+                "vit_in_generate": row["selector"] in ("none", "lowres"),
+                "run_tag": cfg.get("run_tag"),
+            }
         )
         out.append({name: row[name] for name in (*COLUMNS, *(c for c in GRADED_COLUMNS if c in row))})
     return out

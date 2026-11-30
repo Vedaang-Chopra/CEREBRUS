@@ -83,7 +83,7 @@ def test_open_cells_skips_existing_item_ids(tmp_path: Path) -> None:
     config = {"compare": {"methods": ["random"], "ks": [0.75], "R": 1}}
     cell_cfg = {**config, "compressor": "random", "k": 0.75}
     path = compare._cell_path(tmp_path, "gqa", "random", 0.75, 1, len(items), cell_cfg)
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"item_id": "g1", "config_hash": api.config_hash(cell_cfg)}) + "\n")
 
     paths, done = compare._open_cells(items, config, tmp_path, "gqa", 1)
