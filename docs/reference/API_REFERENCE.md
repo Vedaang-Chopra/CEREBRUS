@@ -506,3 +506,26 @@ Overview, notebooks, scripts and configs: `docs/reference/CODEBASE_MAP.md`. Set-
 | `set_paper_style` | `() -> None` | Apply paper rcParams: one-column width, 7-8 pt text, Type 42 (TrueType) fonts in PDF, colour-blind-safe cycle. | `core/plots/style.py` | 02_thinking, archived S3/S3b workflow, archived baseline workflow, 02_best_method, 06_kr_grid, 03_loop_one_example, 02_stop_loop_look |
 | `plot_thinking_off` | `(variants, resolution) -> Figure` | F02 figure. | `core/plots/thinking_off.py` | 02_thinking |
 | `plot_token_scan` | `(table) -> Figure` | F04b figure. | `core/plots/token_scan.py` | archived baseline workflow |
+## Nov 30 additions
+
+The table above is a historical signature snapshot. The following public names are present in the current
+`adaloop.api` exports and support the training-free experiment notebooks. Verify signatures in code before use.
+
+| Name | Purpose |
+|---|---|
+| `capability_table` | Build the dataset capability catalogue from config. |
+| `controller_tables` | Analyze saved controller policies, signals, and headroom. |
+| `evidence_examples`, `evidence_tables` | Select evidence examples and build saved-row tables. |
+| `plot_evidence_accuracy`, `plot_recall_accuracy`, `plot_evidence_overlay` | Plot evidence comparison and visual overlays. |
+| `run_latency_pass` | Run resumable batch-1 latency measurements over configured cells. |
+| `accuracy_by_r`, `loop_gain_table`, `transition_table`, `best_r_comparison`, `transition_to_best` | Analyze loop depth and transitions. |
+| `plot_accuracy_by_capability`, `plot_kr_heatmaps`, `plot_pareto_panels`, `plot_headroom_paper`, `plot_transitions` | Plot loop depth, k × R, compression, headroom, and transition analyses. |
+| `load_paper_rows` | Combine saved experiment rows for paper analysis. |
+
+QAFE has a separate public surface: `from qafe import api as qapi`.
+
+| Name | Purpose |
+|---|---|
+| `d1_items`, `sample_d1`, `run_d1` | Load items and run or sample frozen-model QAFE D1 conditions. |
+| `qafe_tables`, `qafe_examples` | Analyze saved QAFE rows and select examples. |
+| `plot_cost`, `plot_qualitative` | Plot QAFE costs and qualitative examples. |

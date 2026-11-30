@@ -290,3 +290,36 @@ so the set carries little signal at this size.
 ## Not done
 No other grader was changed. Accepted answers were read only for the judge rows and ocrbench, so false accepts elsewhere
 are not covered.
+
+## Dev pool growth (Nov 30)
+
+The configured 32-item Cauldron and 64-item extra-dataset pools were limits in `configs/extra_datasets.yaml`; they do not
+show that the source data ends there. `grow_dev` sets a larger target for selected datasets. Growth keeps the existing
+`ctrl_train` and `dev` IDs unchanged and in order, then appends eligible dev IDs. Set builders take the first N dev IDs,
+so Set A and Set B remain prefixes and retain their existing membership.
+
+The growth path excludes images already used by any split of that dataset, GQA/TextVQA evaluation-image hashes, and the
+post-training store. It records the old manifest hash, eligible pool size, source files, and a shortfall when fewer rows
+are available than requested. Extra source shards are appended after the original files so old IDs still resolve.
+Cauldron manifests use `s8_check: pending` when the post-training store is missing; re-filter before post-training use.
+
+`configs/sets.yaml` sets B128 to the first 128 dev IDs for the core dataset list. It writes
+`execution_results/sets/B128.jsonl`. The CPU dataset notebook reports pool sizes, capabilities, prefixes, split
+disjointness, and shortfalls. Build grown manifests with `python scripts/mvp.py extra-splits --grow`; select datasets with
+`--datasets name1,name2`.
+
+| Capability | Datasets |
+|---|---|
+| general | cauldron_aokvqa, mmstar, realworldqa, visionthink (judge; excluded from headline) |
+| spatial | cauldron_vsr |
+| math | mathvista, mathvision, cauldron_geomverse, cauldron_intergps, mmmu_pro |
+| compositional_counting | gqa, clevr, cauldron_raven, cauldron_iconqa |
+| ocr_scene_text | textvqa, ocrbench |
+| docs_charts_tables | docvqa, chartqa, cauldron_figureqa, cauldron_tabmwp, cauldron_finqa, cauldron_tat_qa, cauldron_hitab, cauldron_robut_wtq, cauldron_mapqa, cauldron_ai2d, cauldron_tqa, cauldron_scienceqa |
+| fine_grained | babyvision; V* (`agentic_vstar` source) |
+| grounding | screenspot |
+| multi_image | muirbench, cauldron_nlvr2, multihiertt |
+| multi_turn | multiturn_gqa |
+| agentic | androidcontrol, vstar |
+| hallucination | pope |
+| judge_only | cauldron_screen2words (excluded from headline) |

@@ -859,6 +859,44 @@ def evidence_units(boxes, image_hw, Hu, Wu, patch_px, merge) -> Tensor: ...     
 - **Analysis:** accuracy by condition × stratum × evidence-area-ratio bins; paired bootstrap of (b − a), (c − a), (c − d).
 - **Decision (Gate Q1 input):** H-F holds if (b − a) ≥ `<Y_F>` on small-target, CI excluding 0.
 
+#### As built: training-free D1 (Nov 30)
+
+The S1.2 experiment is implemented in `qafe/`, with execution in `notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb`
+and saved-row analysis in `notebooks/04_post_training_encoder/05_qafe_d1.ipynb`. It runs a frozen model; it does not
+implement a trainable QAFE encoder. Outputs go to `execution_results/04_post_training_encoder/qafe_d1/`.
+
+The implementation differs from this proposal:
+
+| Topic | As built |
+|---|---|
+| Relevance selection | Scores thumbnail tokens with the question-noun relevance scorer, then selects the best crop window. It does not run a separate full-resolution CRISP pass. |
+| Conditions | Includes full, lowres, divprune, global_only, local_only, global_random, global_relevant, global_attn, global_oracle, and global_attn_full. The last two use privileged information and carry `oracle: true`. |
+| Partial budgets | `global_only` and `local_only` use partial token budgets and remain separate conditions; matched-budget analysis filters by the recorded tolerance. |
+| Prompts | Prompt text is config-driven. The two-image prompt identifies image 1 as the global thumbnail and image 2 as the crop; grounding coordinates refer to image 1. Separate prompts cover global-only, local-only, and side-by-side fallback layouts. |
+| FLOPs | Thumbnail ViT cost is charged conservatively when the thumbnail pass supports scoring or attention. Selector and attention costs are recorded; oracle and full-attention arms are not deployable baselines. |
+
+`configs/qafe_d1.yaml` sets budgets, shares, crop scales, R values, conditions, prompts, layout, token-match tolerance,
+bootstrap count, and output directory. The run notebook checks one item before its batch. The analysis notebook reports
+matched-token comparisons, costs, ablations, and qualitative examples. No result values are recorded here until the
+GPU-host notebooks have run.
+
+#### Question-relevant evidence comparison (Nov 30)
+
+The separate evidence experiment runs at R=3 and k=0.25 on TextVQA, DocVQA, ScreenSpot, and GQA by default. It uses
+Set B unless config selects B128. Rows are saved under `execution_results/04_post_training_encoder/evidence/`.
+
+| Condition | Selection | Label / cost note |
+|---|---|---|
+| full | Full visual input | Reference, k=1.0 |
+| random, divprune, lowres | Existing compression methods at the configured budget | Deployable comparisons |
+| text_mean, crisp_lite, rediprune | Existing question-conditioned selectors | Deployable comparisons |
+| keymap | Top patches by model attention, after a full-image pass | `oracle: true`; selector FLOPs include that pass |
+| gold_box | Gold-box overlap first, then uniform fill to K | `oracle: true`; privileged evidence condition |
+
+The runner reuses a vision pass per item and an attention pass for keymap. It records accuracy, full-condition correctness,
+evidence recall, attention-in-box metrics, selector FLOPs, and total cost. Gold-box rows are skipped when annotations are
+unavailable. The main notebook separates unconditional accuracy from accuracy on items answered correctly by `full`.
+
 **S1.3 D2 — Tolerance to coarse tokens** (`exp_d2_tolerance.py`)
 - At b ∈ {0.25, 0.5}, with the `crisp` and `oracle_box` level maps, compare:
   - (i) **drop** non-selected

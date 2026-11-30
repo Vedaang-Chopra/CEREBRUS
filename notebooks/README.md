@@ -90,3 +90,23 @@ Set A is built from two dev items per dataset. Set B contains up to 32 dev items
 | `execution/03_lora_checks` | GPU host: one step, targets, gradients, loop count, loss at k = 1. | `load_models`, `attach_lora`, `one_step_check`, `lora_grad_norms`, `probe_loss` |
 | `execution/04_lora_smoke` | GPU host: smoke training per variant, probe loss before and after. | `load_models`, `attach_lora`, `train_lora`, `lora_run_dir`, `probe_loss` |
 | `execution/05_lora_eval_probe` | GPU host: base against smoke adapter on dev items. | `load_models`, `load_lora`, `lora_eval_probe`, `load_gqa`, `load_textvqa` |
+
+## Nov 30 training-free execution and analysis notebooks
+
+GPU execution notebooks save resumable rows. Main notebooks read those rows and make analysis tables or figures; they do
+not rerun model work. The CPU main analysis notebook `mvp_results.ipynb` reads configured artifacts and rebuilds the
+paper tables and figures.
+
+| Notebook | Role | Saves or reads |
+|---|---|---|
+| `01_looping/execution/05_loop_depth_run` | GPU: `PART=loop_depth` runs missing Set B128 loop-depth cells; `PART=noise` reruns configured Set B rows. | Saves loop rows/features to `execution_results/01_looping/loop_depth_b128/` and `execution_results/01_looping/noise_rerun/`. |
+| `02_pruning_effects/execution/07_kr_and_compress_run` | GPU: `PART=compress_k075` or `PART=kr_k075`. | Saves comparison rows to `execution_results/02_pruning/k075/` or `execution_results/02_pruning/kr_k075/`. |
+| `02_pruning_effects/execution/08_latency_run` | GPU: batch-1 timing pass for configured cells. | Saves latency rows to `execution_results/02_pruning/latency_b1/`. |
+| `04_post_training_encoder/execution/06_evidence_run` | GPU: compares deployable selectors and privileged evidence conditions. | Saves per-item rows to `execution_results/04_post_training_encoder/evidence/`. |
+| `04_post_training_encoder/execution/07_qafe_d1_run` | GPU: frozen-model thumbnail/crop conditions, with a one-item check first. | Saves per-item rows to `execution_results/04_post_training_encoder/qafe_d1/`. |
+| `04_post_training_encoder/04_evidence_patches` | CPU: evidence accuracy, recall, attention, costs, overlays, and examples. | Reads evidence rows from the evidence output folder. |
+| `04_post_training_encoder/05_qafe_d1` | CPU: matched-token tables, condition costs, ablations, and qualitative panels. | Reads QAFE D1 rows from the QAFE output folder. |
+| `mvp_results` | CPU: paper summary of datasets, loop depth, compression, k × R, evidence, QAFE, and controller. | Reads saved rows through configured result paths; writes paper tables and figures under `execution_results/`. |
+
+The queue runs execution jobs with `scripts/run_queue.py configs/queue_smoke.yaml` or
+`scripts/run_queue.py configs/queue_overnight.yaml`; see `docs/OPERATIONS.md` for group and restart rules.

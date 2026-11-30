@@ -166,7 +166,26 @@ notebook loads the model. The purpose of each, in one line, is in
 | `03_training_adaptor` | `01_stop_or_loop`, `02_stop_loop_look`, `03_low_k_and_grounding`, `execution/01_stop_gate_run`, `execution/02_controller_run`, `execution/03_grounding_run` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
 | `04_post_training_encoder` | `01_post_training_data`, `02_teacher_cache`, `03_post_training`, `execution/01_data_build`, `execution/02_teacher_cache_run`, `execution/03_lora_checks`, `execution/04_lora_smoke`, `execution/05_lora_eval_probe` | see `notebooks/README.md` | CPU analysis; model runs in `execution/` |
 
-`notebooks/mvp_results.ipynb` (paper tables and figures from saved artifacts) is planned, not created.
+`notebooks/mvp_results.ipynb` reads saved artifacts and builds paper tables and figures; GPU execution remains in stage execution notebooks.
+
+### Nov 30 training-free additions
+
+The training-free experiment additions are implemented in these modules. Run notebooks are listed in
+`notebooks/README.md`; GPU outputs remain under `execution_results/`.
+
+| Area | Modules / entry points | Main outputs |
+|---|---|---|
+| Dataset growth and taxonomy | `adaloop/data/extra.py`, `extra_train.py`, `splits.py`, `capabilities.py`; `adaloop/orchestration/sets.py` | Grown split manifests, capability table, Set B128 |
+| Runs | `adaloop/orchestration/grid.py`, `compare.py`, `latency_pass.py`; `scripts/run_queue.py` | loop-depth, k=0.75, batch-1 latency, evidence and QAFE rows; resumable queue status |
+| Paper analysis | `adaloop/analysis/paper_rows.py`, `loop_depth.py`, `compression.py`, `kr_grid.py`, `retention.py`, `stats.py` | Combined rows, statistics, tables |
+| Evidence selection | `adaloop/orchestration/evidence.py`, `adaloop/analysis/evidence.py`, `adaloop/core/tokens/evidence_select.py` | Evidence-condition rows and analysis |
+| Controller analysis | `adaloop/analysis/controller.py`, `adaloop/orchestration/headroom_gate.py` | Policy, signal, and headroom tables; configured grid lookup |
+| QAFE D1 | `qafe/core/`, `qafe/orchestration/d1.py`, `qafe/analysis/d1_tables.py`, `qafe/plots.py`, `qafe/api.py` | Frozen-model global-thumbnail/local-crop rows and tables |
+
+`qafe/` is a separate package. Its notebook API is `from qafe import api as qapi`; host model and dataset functions are
+accessed through `adaloop.api`. `configs/capabilities.yaml`, `configs/exp_*.yaml`, `configs/paper_analysis.yaml`,
+`configs/qafe_d1.yaml`, and `configs/queue_*.yaml` define these runs. Controller analysis uses saved data only; the
+`headroom_gate` path fix resolves the configured result through `result_path`.
 
 ### Per notebook: steps, flags, `api` calls
 

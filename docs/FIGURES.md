@@ -51,6 +51,26 @@ Notebooks show the figure inline and save it. Small-sample runs save drafts; ful
 | T7 | Per-task loop gain: accuracy at R = 1 / 3 / 5, k = 100%, by task, with n and CI (frozen task list pending) | `03_training_adaptor/` (to build) |
 | T8 | Headline with the new baseline: controller vs best fixed vs best fixed R per task vs oracle | S14 |
 | T6 | Setup and reproducibility (model, precision BF16, GPUs, hours, seeds, hyperparameters) | S16 |
+|| T6 | Setup and reproducibility (model, precision BF16, GPUs, hours, seeds, hyperparameters) | S16 |
+
+### Training-free experiment plots and tables
+
+The IDs below extend the existing plan. They name analysis targets, not completed or measured results.
+
+| ID | Figure / table | Plot or analysis function | Source notebook / data |
+|---|---|---|---|
+| F05, F15 | Accuracy by loop depth and capability | `plot_accuracy_by_capability` | `mvp_results.ipynb`; loop-depth and noise rows |
+| F07, F16 | k × R accuracy surfaces and task heatmaps | `plot_kr_accuracy`, `plot_kr_heatmaps` | `mvp_results.ipynb`; grid and k=0.75 rows |
+| F06, F08 | Compression Pareto panels | `plot_pareto_panels` | `mvp_results.ipynb`; compression rows |
+| F09 | Headroom by compute cap | `plot_headroom_paper` | `mvp_results.ipynb`; grid and reruns |
+| F21 | Evidence-condition accuracy and evidence recall | `plot_evidence_accuracy`, `plot_recall_accuracy` | `04_evidence_patches`; evidence rows |
+| F22 | Evidence image, gold box, selected patches, and attention overlay | `plot_evidence_overlay` | `04_evidence_patches`; selected examples |
+| F23 | QAFE condition accuracy against vision and total FLOPs | `qafe.api.plot_cost` | `05_qafe_d1`; QAFE D1 rows |
+| F24 | QAFE qualitative global view and crop | `qafe.api.plot_qualitative` | `05_qafe_d1`; selected examples |
+| T7 | Loop gain by task with confidence intervals | `loop_gain_table` | `mvp_results.ipynb`; loop rows |
+| T9 | Evidence accuracy, recall, attention, and cost | `evidence_tables` | `04_evidence_patches`; evidence rows |
+| T10 | QAFE matched-budget comparisons and ablations | `qafe.api.qafe_tables` | `05_qafe_d1`; QAFE D1 rows |
+| T11 | Controller policies, signal AUROC, and headroom | `controller_tables` | `mvp_results.ipynb`; controller inputs |
 
 ## Rules
 - A notebook that produces a figure has a `### Step-N:- Figure Fxx` section near the end: build the DataFrame, call the plot function, show it, save it.

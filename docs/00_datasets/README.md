@@ -13,6 +13,7 @@ The project vision described in `docs/STATUS.md` depends on comparable answers a
 | Review proposed Set C counts; do not build pending approval | `notebooks/00_dataset_prep/03_set_c.ipynb` | `load_manifest` | `configs/sets.yaml` | No data written |
 | Check rule verifiers and optional local judge | `notebooks/00_dataset_prep/04_verifiers.ipynb` | `check_set_verifiers`, `check_judge_verifiers` | `configs/sets.yaml` | Notebook output |
 | Inventory datasets, graders, and saved-grid coverage | `notebooks/00_dataset_prep/05_datasets.ipynb` | `dataset_table` | `configs/mvp.yaml` | Notebook output |
+| Grow configured dev pools; inspect capability catalogue and Set B128 | `notebooks/00_dataset_prep/05_datasets.ipynb` | `capability_table`, `build_extra_splits`, `set_items`, `save_set` | `configs/extra_datasets.yaml`, `configs/capabilities.yaml`, `configs/sets.yaml` | `execution_results/sets/B128.jsonl`; grown manifests under `configs/splits/` |
 
 Set A and B are evaluation samples. Set C is a draft of 2,176 items derived from `dev` IDs; using it for training could leak evaluation items. Wait for Vedaang's decision. Rule verifiers are used for headline grades. Judge-graded VisionThink and BabyVision items are excluded from training because the judge failed validation. ChartQA uses `correct_clean` for training. See [DETAILS.md](DETAILS.md) for evaluation, task catalog, and grader spot-check.
 
@@ -24,6 +25,7 @@ Set A and B are evaluation samples. Set C is a draft of 2,176 items derived from
 | Set C | Blocked (Vedaang approval) | Draft uses dev IDs; `docs/STATUS.md` §Next |
 | Dataset verifiers and inventory | Done (verified) | `notebooks/README.md`; `docs/session_state.md` |
 | Grader spot-check | Done (not verified) | `DETAILS.md`, grader spot-check section; small hand-read sample; images unavailable |
+| Dev pool growth, capability catalogue, Set B128 | Built, smoke pending | `scripts/mvp.py extra-splits --grow`; `notebooks/00_dataset_prep/05_datasets.ipynb` |
 
 ## 4. Results
 Set A and B are evaluation samples; Set C remains unapproved because its dev IDs risk leakage. The grader spot-check did not validate gold labels because images were unavailable. ChartQA cleaning materially changes scores, with known limitations.

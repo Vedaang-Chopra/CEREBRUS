@@ -14,6 +14,7 @@ The project vision in `docs/STATUS.md` gives the model a choice to exit, loop ag
 | Analyze saved loop grid, transitions, FLOPs, latency | `notebooks/01_looping/04_loop_results.ipynb` | `load_b_grid`, `task_accuracy_by_r`, `loop_transition_table`, `summarize_loop_flops`, `load_loop_latency` | `configs/mvp.yaml` | `execution_results/` saved grid and timing rows |
 | Analyze pass signals and loop inspection | `notebooks/01_looping/05_loop_signals.ipynb` | `load_loop_signals`, `pass_feature_table`, `load_loop_inspect`, `probe_table` | `configs/mvp.yaml` | `execution_results/` saved features and captures |
 | Run full Set-B grid and supporting capture/timing jobs | `notebooks/01_looping/execution/01_grid_run.ipynb`, `02_loop_captures.ipynb`, `03_cost_timing.ipynb`, `04_thinking_run.ipynb` | `grid_config`, `load_models`, `run_evaluation` | `configs/mvp.yaml` | `execution_results/` grid, captures, timing, thinking rows |
+| Loop-depth Set B128 and noise rerun | `notebooks/01_looping/execution/05_loop_depth_run.ipynb` | `run_grid`, `load_b_grid`, `PART` selects loop depth or noise | `configs/exp_loop_depth.yaml` | `execution_results/01_looping/loop_depth_b128/`, `execution_results/01_looping/noise_rerun/` |
 
 Gate 0 order is mandatory: first test that logits differ for R=1 and R=3; next test readout equivalence (pass r against a fresh R=r run); only then run a grid. The Nov 29 notebook run is complete. The thinking evidence uses older res512 `nb04` files; the current-config run has not been done. Set-A live checks are allowed behind `RUN_LIVE`. The main grid/analysis notebooks read saved results; heavy GPU runs belong in execution notebooks.
 
@@ -26,6 +27,7 @@ Gate 0 order is mandatory: first test that logits differ for R=1 and R=3; next t
 | Set-B loop grid | Done (verified) | `docs/session_state.md`; 32 datasets, 480 rows per dataset |
 | Thinking at current config | Not started | Existing `02_thinking` data uses older res512 `nb04`; `docs/session_state.md` |
 | Loop signals, inspection, FLOPs, latency analyses | Done (verified) | `docs/STATUS.md` §Nov 29 set-B results; handoff reports 01 notebooks PASS |
+| Loop-depth B128 and noise rerun | Built, smoke pending | `configs/exp_loop_depth.yaml`; execution notebook `05_loop_depth_run` |
 
 ## 4. Results
 Full-image accuracy improves with loop count at higher compute and latency. The best-R figure is an optimistic same-item upper bound; the current-config R=3 thinking comparison is unavailable.

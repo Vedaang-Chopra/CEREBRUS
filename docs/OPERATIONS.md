@@ -20,6 +20,31 @@ The active tmux session used in the Nov 29 run is `cerebrus_runs` on Inara. Chec
 ### GPU groups and memory
 Training config pairs GPUs as `[0,1]`, `[2,3]`, `[4,5]`, `[6,7]`; `gpu_groups` usually refers to 0–3, and `full_gpu_groups` to 0–7 for large approved jobs. All 8 A40 GPUs were reported free at 08:20 EST on Nov 29; recheck live before use. `06_set_compare` had an A40 out-of-memory event at batch size 8 on table images, so its notebook uses a smaller `BATCH_SIZE`. Do not infer a safe batch size for other work from this adjustment.
 
+### Overnight queue
+
+Use `scripts/run_queue.py` to run independent, resumable notebook jobs. Start or attach to the Inara tmux session, then inspect the plan before launching:
+
+```bash
+tmux new -s cerebrus_runs
+python scripts/run_queue.py configs/queue_overnight.yaml --dry-run
+python scripts/run_queue.py configs/queue_overnight.yaml --group 0
+python scripts/run_queue.py configs/queue_overnight.yaml --group 1
+```
+
+Queue definitions are `configs/queue_smoke.yaml` and `configs/queue_overnight.yaml`. Each lists job name, notebook,
+overrides, GPU group, priority, and dependencies. Status JSON files go to
+`execution_results/logs/queue/<queue-name>/`; notebook logs go to
+`execution_results/logs/notebook_runs/`. Follow logs with `tail -f` and inspect the matching job JSON for state.
+
+Completed jobs are skipped on restart. Failed jobs are skipped unless `--retry-failed` is set. A stale RUNNING record
+with no live process is marked failed. Each notebook runner resumes from saved rows, so retrying a failed job does not
+overwrite completed item-condition rows. `--only job1,job2` limits the selected jobs; its dependencies must already be
+DONE or included in the selection.
+
+For this batch's training-free queue, use GPU pairs `[0,1]` and `[2,3]` only. GPUs 4–7 are reserved for post-training.
+Run one queue process per group. Before the overnight queue, run the smoke queue and confirm its outputs. On Inara, run
+pytest with `PYTHONPATH=execution_results/tools/pytest_pkg:.`; CUDA is required for tiny-model tests.
+
 ### Hermes workflow and quirks
 The Nov 29 handoff used `hermes-delegate` scripts from `~/agent-governance/skills/optional/hermes-delegate/`, copied into session scratch with `models.json` set to profile `cerberus`. Commands were `python3 $D start --batch <id> --spec .hermes/plans/NNN.md --target luna [--group g]` and `resume --kind answer|fix`. The approval system may deny `python -c`, `git show`, or reads of governance files. Supply raw notebook JSON copies and approved context instead of repeatedly trying blocked commands. Hermes may write `<name>.new.ipynb` when it cannot overwrite a notebook; review before replacing. Static notebook checks do not catch runtime errors, wrong arguments, scorer issues, or OOM; the GPU-host notebook run remains the runtime verification. Do not bypass a denied command.
 
