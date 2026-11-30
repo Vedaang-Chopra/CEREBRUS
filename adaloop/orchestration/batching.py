@@ -4,13 +4,36 @@
 one k then keeps them equally long, so a batch holds no padding. Anything else: consecutive items, left-padded.
 """
 import random
-from collections.abc import Hashable, Sequence
+from collections.abc import Callable, Hashable, Sequence
+
+import torch
 
 from adaloop.orchestration.inputs import item_inputs
 from adaloop.schemas.items import Item
 from adaloop.schemas.vlm import LoadedVLM
 
 EQUAL_LENGTH = "equal_length"
+
+
+def configured_batch_size(cfg: dict, benchmark: str, fallback: int) -> int:
+    """Batch size for one benchmark, with config default and caller fallback."""
+    sizes = cfg.get("batch_sizes", {})
+    return int(sizes.get(benchmark, sizes.get("default", fallback)))
+
+
+def run_with_oom_split(items: Sequence[Item], run: Callable[[Sequence[Item]], Sequence]) -> tuple[list, int]:
+    """Run a batch, recursively bisecting CUDA OOMs; return outputs and split count."""
+    try:
+        return list(run(items)), 0
+    except torch.cuda.OutOfMemoryError as exc:
+        torch.cuda.empty_cache()
+        if len(items) <= 1:
+            ids = [item.item_id for item in items]
+            raise RuntimeError(f"CUDA OOM at batch size 1 for item ids {ids}") from exc
+        middle = len(items) // 2
+        left, left_splits = run_with_oom_split(items[:middle], run)
+        right, right_splits = run_with_oom_split(items[middle:], run)
+        return left + right, 1 + left_splits + right_splits
 
 
 def input_key(vlm: LoadedVLM, item: Item, cfg: dict) -> tuple[int, int]:

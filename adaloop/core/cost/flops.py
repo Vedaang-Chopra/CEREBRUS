@@ -239,3 +239,16 @@ def row_flops(params: CostParams, row: dict) -> dict[str, int | float]:
 def cost_ref(params: CostParams, n_tokens_full: int, n_out: int, image_grid_thw: Sequence[Sequence[int]]) -> int:
     """Total FLOPs with all visual tokens (k = 1.0) at R = 3."""
     return flops_total(params, n_tokens_full, n_out, REF_R, image_grid_thw)["flops_total"]
+
+
+def flops_multi_image(params: CostParams, n_tokens: int, n_out: int, R: int,
+                      image_grid_thw: Sequence[Sequence[int]], flops_selector: int = 0) -> dict[str, int]:
+    """Count multiple image vision passes, one decoder sequence, and selector work."""
+    if flops_selector < 0:
+        raise ValueError(f"flops_selector must be non-negative, got {flops_selector}")
+    parts = {"flops_vit": flops_vit(params, image_grid_thw),
+             "flops_selector": flops_selector,
+             "flops_prefill": flops_prefill(params, n_tokens, R),
+             "flops_decode": flops_decode(params, n_out, n_tokens, R)}
+    parts["flops_total"] = sum(parts.values())
+    return parts

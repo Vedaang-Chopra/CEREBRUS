@@ -7,6 +7,7 @@ import pandas as pd
 
 from adaloop.analysis.b_grid import load_b_grid
 from adaloop.core.cost.flops import cost_params, row_flops
+from adaloop.orchestration.batching import run_with_oom_split
 from adaloop.orchestration.compare import comparison_cells
 from adaloop.orchestration.evaluate import read_results, run_chunks
 from adaloop.schemas.items import Item
@@ -83,11 +84,16 @@ def run_set_compare(vlms: Sequence[LoadedVLM], items: Sequence[Item], cfgs_by_da
             pending = [item for item in dataset_items if str(item.item_id) not in done]
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("a") as handle:
-                for copy_index, chunk_rows in run_chunks(vlms, pending, cell_cfg, cell["R"], batch_size):
-                    for row in chunk_rows:
+                chunk_rows, oom_splits = run_with_oom_split(
+                    pending, lambda part: [(copy, row) for copy, rows in
+                                           run_chunks(vlms, part, cell_cfg, cell["R"], batch_size) for row in rows])
+                for copy_index, row in chunk_rows:
                         handle.write(json.dumps({**row, "stage": cell["stage"], "method": cell["method"],
                                                  "k": cell["k"], "R": cell["R"],
-                                                 "flops_total": row_flops(params, row)["flops_total"],
+                                                 **row_flops(params, row),
+                                                 "vit_in_generate": cell["method"] in ("none", "lowres"),
+                                                 "oom_splits": oom_splits,
+                                                 "run_tag": cfg.get("run_tag"),
                                                  "config_hash": digest, "copy": copy_index,
                                                  "n_copies": len(vlms)}) + "\n")
     return paths

@@ -1,0 +1,32 @@
+sources:
+  - grid_main
+  - grid_extra
+  - set_compare
+  - exp_loop_depth
+  - exp_compress_k075
+  - exp_kr_k075
+  - exp_latency
+  - noise_rerun
+  - evidence
+  - qafe_d1
+source_methods:
+  grid_main: divprune
+  grid_extra: divprune
+  exp_loop_depth: none
+  exp_kr_k075: lowres
+  noise_rerun: none
+reference:
+  method: none
+  k: 1.0
+  R: 3
+n_boot: 10000
+seed: 0
+k_values: [0.25, 0.5, 0.75, 1.0]
+R_values: [1, 2, 3, 4, 5]
+retention:
+  margin: null
+  mode: null
+  use_ci_bound: null
+  reference_R: 3
+heatmap_method: divprune
+compute_cap_fracs: [0.25, 0.35, 0.5, 0.65, 0.8, 1.0, 1.25, 1.5]

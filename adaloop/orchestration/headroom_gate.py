@@ -12,14 +12,14 @@ from adaloop.core.cost.flops import REF_R
 from adaloop.core.eval.bootstrap import diff_of_means_ci
 from adaloop.core.eval.oracle import noise_oracle_gain, oracle_choices
 from adaloop.orchestration.analysis import headroom_table
-from adaloop.orchestration.cell_policies import cell_arrays, grid_cells
-from adaloop.orchestration.grid import grid_dir
+
+from adaloop.orchestration.results import result_path
 
 
-def load_batch_rows(cfg: dict, root: str | Path, variant: str, name: str = "grid") -> tuple | None:
+def load_batch_rows(cfg: dict, root: str | Path, variant: str, name: str = "grid_main") -> tuple | None:
     """(batch-1 rows, grid-batch rows) of `scripts/mvp.py grid-check`; None with a printed line if they are not there."""
     size = cfg["grid_batch"]["size"]
-    folder = grid_dir(cfg, root, name) / f"b1_vs_b{size}"
+    folder = result_path(name, root) / f"b1_vs_b{size}"
     paths = [folder / f"b{n}" / "grid.parquet" for n in (1, size)]
     if not all(path.is_file() for path in paths):
         print(f"NOTE batch noise not available (`mvp.py grid-check` rows missing under {folder}): re-run noise only")
@@ -36,6 +36,8 @@ def batch_noise(b1: pd.DataFrame, bn: pd.DataFrame, benchmark: str | None, frac:
     than over the 15 cells of the grid; this number can understate the batch noise of the grid oracle.
     `benchmark` None: the items of all benchmarks together.
     """
+    from adaloop.orchestration.cell_policies import cell_arrays, grid_cells
+
     on = ["benchmark", "item_id", "k", "R"]
     first = b1 if benchmark is None else b1[b1["benchmark"] == benchmark]
     pair = first.merge(bn[on + ["correct"]], on=on, suffixes=("", "_bn"), validate="one_to_one")
@@ -59,6 +61,8 @@ def rerun_noise(rows: pd.DataFrame, variant: str, benchmark: str | None, frac: f
     part = rows[rows["model_variant"] == variant]
     if benchmark is not None:
         part = part[part["benchmark"] == benchmark]
+    from adaloop.orchestration.cell_policies import cell_arrays, grid_cells
+
     again = part[part["rerun_id"] == 1]
     if again.empty:
         return None
@@ -79,7 +83,12 @@ def noise_pending(rows: pd.DataFrame, variant: str, benchmark: str | None) -> bo
     return bool(set(part["benchmark"]) - set(part.loc[part["rerun_id"] == 1, "benchmark"]))
 
 
-def headroom_gate(cfg: dict, root: str | Path, variant: str = "base", name: str = "grid",
+def _collapse_flag(flags: pd.Series, k0: float, lam: float) -> bool | float:
+    """Collapse flag for a controller point, or NaN when no diagnostic row was saved."""
+    return bool(flags.loc[(k0, lam)]) if (k0, lam) in flags.index else np.nan
+
+
+def headroom_gate(cfg: dict, root: str | Path, variant: str = "base", name: str = "grid_main",
                   file: str = "grid.parquet") -> pd.DataFrame:
     """Per benchmark at `headroom.headline_frac`: headroom = oracle - best_fixed - max(re-run noise, batch noise).
 
@@ -92,7 +101,7 @@ def headroom_gate(cfg: dict, root: str | Path, variant: str = "base", name: str 
     """
     settings = cfg["headroom"]
     frac, split = settings["headline_frac"], settings["report_split"]
-    grid = pd.read_parquet(grid_dir(cfg, root, name) / file)  # main and re-run rows
+    grid = pd.read_parquet(result_path(name, root) / file)  # main and re-run rows
     rows = grid[grid["split"] != "test"]  # this gate is a dev measurement
     table = headroom_table(rows, cfg, variant)
     table = table[np.isclose(table["cap_frac"], frac)]
@@ -100,6 +109,8 @@ def headroom_gate(cfg: dict, root: str | Path, variant: str = "base", name: str 
     main = rows[(rows["model_variant"] == variant) & (rows["rerun_id"] == 0)]
     out = []
     for row in table.itertuples():
+        from adaloop.orchestration.cell_policies import cell_arrays, grid_cells
+
         bench = main[main["benchmark"] == row.benchmark]
         cells = grid_cells(bench)
         _, select_values, _, _ = cell_arrays(bench, settings["select_split"], cells)
@@ -153,14 +164,17 @@ def headroom_by_lambda(policy: pd.DataFrame, collapse: pd.DataFrame, cfg: dict, 
     benchmarks are pooled, like the headline (equal counts). `policy`: policy_eval rows; `collapse`: `collapse_table`.
     While any benchmark lacks re-run rows: noise_status "noise pending", noise and headroom NaN.
     """
+    from adaloop.orchestration.cell_policies import cell_arrays, grid_cells
+
     split, variant = ctrl["splits"]["dev"], ctrl["variant"]
-    grid = pd.read_parquet(grid_dir(cfg, root, ctrl["grid_name"]) / ctrl.get("grid_file", "grid.parquet"))
+    result_name = ctrl.get("result_name", "grid_main")
+    grid = pd.read_parquet(result_path(result_name, root) / ctrl.get("grid_file", "grid.parquet"))
     rows = grid[grid["split"] != "test"]
     main = rows[(rows["model_variant"] == variant) & (rows["rerun_id"] == 0)]
     cells = grid_cells(main)
     _, select_values, _, _ = cell_arrays(main, ctrl["splits"]["train"], cells)
     _, values, costs, cost_ref = cell_arrays(main, split, cells)
-    batch = load_batch_rows(cfg, root, variant, ctrl["grid_name"])
+    batch = load_batch_rows(cfg, root, variant, result_name)
     pending = noise_pending(rows, variant, None)
     flags = collapse[collapse["who"] == "controller"].set_index(["k0", "lam"])["collapsed"]
     part = policy[(policy["method"] == "controller") & (policy["split"] == split)]
@@ -180,6 +194,6 @@ def headroom_by_lambda(policy: pd.DataFrame, collapse: pd.DataFrame, cfg: dict, 
         accuracy = 100.0 * point["correct"].mean()
         out.append({"k0": k0, "lam": lam, "cost_frac": frac, "controller": accuracy, "best_fixed": best,
                     "oracle": oracle, "noise": noise, "noise_status": "noise pending" if pending else "measured", "headroom": oracle - best - noise, "gain": accuracy - best,
-                    "collapsed": bool(flags.loc[(k0, lam)])})
+                    "collapsed": _collapse_flag(flags, k0, lam)})
     return pd.DataFrame(out)
 

@@ -36,7 +36,9 @@ def test_run_batches_resumes_and_never_runs_grid_covered_divprune(tmp_path: Path
     item = _item("i1")
     calls = []
     monkeypatch.setattr(set_compare, "cost_params", lambda model: object())
-    monkeypatch.setattr(set_compare, "row_flops", lambda params, row: {"flops_total": 12})
+    monkeypatch.setattr(set_compare, "row_flops", lambda params, row: {
+        "flops_vit": 1, "flops_prefill": 2, "flops_decode": 3, "flops_total": 12,
+    })
     monkeypatch.setattr(set_compare, "run_chunks", lambda vlms, items, cfg, R, batch: calls.append((cfg["compressor"], R, batch)) or
                         [(0, [{"item_id": it.item_id, "correct": 1.0} for it in items])])
     cells = [
@@ -52,6 +54,8 @@ def test_run_batches_resumes_and_never_runs_grid_covered_divprune(tmp_path: Path
     assert calls == [("random", 1, 8)]
     saved = [json.loads(line) for line in paths[0].read_text().splitlines()]
     assert saved[0]["flops_total"] == 12 and saved[0]["method"] == "random"
+    assert all(saved[0][name] > 0 for name in ("flops_vit", "flops_prefill", "flops_decode"))
+    assert saved[0]["vit_in_generate"] is False
     contents = paths[0].read_text()
     set_compare.run_set_compare([SimpleNamespace(model=object())], [item], {"gqa": base_cfg}, cells, output)
     assert paths[0].read_text() == contents

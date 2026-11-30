@@ -65,3 +65,17 @@ def plot_pareto(table: pd.DataFrame) -> Figure:
         row_axes[0].set_ylabel(f"{BENCH_LABELS[bench]}: accuracy (%)")
     fig.legend(handles.values(), handles.keys(), loc="outside upper center", ncols=4)
     return fig
+
+
+def plot_compression_table(table: pd.DataFrame) -> Figure:
+    """Plot accuracy against actual kept visual tokens, grouped by compression method."""
+    require_columns(table, ["method", "k", "accuracy", "n_vis"], "table", "build the compression table")
+    table = table.groupby(["method", "k"], as_index=False)[["accuracy", "n_vis"]].mean()
+    fig, ax = plt.subplots(figsize=(ONE_COLUMN_WIDTH_IN, 2.6), layout="constrained")
+    for method, group in table.groupby("method", sort=True):
+        ax.plot(group["n_vis"], group["accuracy"], marker="o", label=method,
+                color=STYLES.get(method, {}).get("color"))
+    ax.set_xlabel("kept visual tokens (mean)")
+    ax.set_ylabel("accuracy (%)")
+    ax.legend()
+    return fig

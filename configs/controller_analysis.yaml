@@ -1,0 +1,10 @@
+# CPU analysis of saved loop-depth rows; no training or model loading.
+result_name: grid_main
+policy_result: controller
+split: dev
+ks: [1.0, 0.5]
+R_values: [1, 2, 3, 4, 5]
+confidence_features: [entropy, top1_prob, kl_prev]
+threshold_lam: 0.25
+n_boot: 2000
+seed: 0

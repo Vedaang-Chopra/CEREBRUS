@@ -339,6 +339,32 @@ from utils.io import load_config
 from utils.paths import latest_saved, require_saved
 from utils.servers import is_gpu_host, server_name
 
+from adaloop.core.cost.flops import flops_multi_image
+from adaloop.core.model.conversation import prepare_multi_image
+from adaloop.core.tokens.methods.crisp_lite import noun_relevance, question_nouns, word_embeddings
+from adaloop.orchestration.compress import lowres_res_px
+from adaloop.orchestration.keypatch import attention_map
+from adaloop.orchestration.multiimage import image_slots, multiimage_inputs
+from adaloop.data.capabilities import capability_table
+from adaloop.analysis.controller import controller_tables
+from adaloop.core.plots.controller_paper import plot_controller_policies, plot_controller_signals
+from adaloop.analysis.evidence import evidence_examples, evidence_tables
+from adaloop.core.plots.evidence import plot_evidence_accuracy, plot_evidence_overlay, plot_recall_accuracy
+from adaloop.orchestration.evidence import run_evidence
+from adaloop.core.tokens.evidence_select import evidence_recall, gold_box_select
+from adaloop.orchestration.latency_pass import run_latency_pass
+from adaloop.analysis.compression import compression_table, capability_sensitivity, matched_cost_summary, interpretation_note
+from adaloop.analysis.loop_depth import accuracy_by_r, loop_gain_table, transition_table, best_r_comparison, transition_to_best
+from adaloop.analysis.paper_rows import load_paper_rows
+from adaloop.analysis.retention import retention_table
+from adaloop.analysis.stats import accuracy_table, paired_reference_table, rerun_noise
+from adaloop.analysis.stats import paper_headline_table
+from adaloop.core.plots.accuracy_vs_r import plot_accuracy_by_capability
+from adaloop.core.plots.compression import plot_compression_table
+from adaloop.core.plots.grid_surface import plot_kr_heatmaps
+from adaloop.core.plots.pareto_paper import plot_pareto_panels, plot_retention_scatter
+from adaloop.core.plots.transitions import plot_transitions, plot_headroom_paper
+from adaloop.analysis.kr_grid import kr_accuracy, recovery_table, best_r_by_k, equal_compute_table, oracle_headroom, allocation_headroom_table
 __all__ = [
     "load_b_grid",
     "dataset_table",
@@ -791,4 +817,54 @@ __all__ += [
     "stage_b_items",
     "target_ids",
     "teacher_forced_logp",
+    "flops_multi_image",
+    "prepare_multi_image",
+    "noun_relevance",
+    "question_nouns",
+    "word_embeddings",
+    "lowres_res_px",
+    "attention_map",
+    "image_slots",
+    "multiimage_inputs",
+    "capability_table",
+    "controller_tables",
+    "plot_controller_policies",
+    "plot_controller_signals",
+    "evidence_examples",
+    "evidence_tables",
+    "plot_evidence_accuracy",
+    "plot_evidence_overlay",
+    "plot_recall_accuracy",
+    "run_evidence",
+    "evidence_recall",
+    "gold_box_select",
+    "run_latency_pass",
+    "compression_table",
+    "capability_sensitivity",
+    "matched_cost_summary",
+    "interpretation_note",
+    "accuracy_by_r",
+    "loop_gain_table",
+    "transition_table",
+    "best_r_comparison",
+    "transition_to_best",
+    "load_paper_rows",
+    "retention_table",
+    "accuracy_table",
+    "paired_reference_table",
+    "rerun_noise",
+    "paper_headline_table",
+    "plot_accuracy_by_capability",
+    "plot_compression_table",
+    "plot_kr_heatmaps",
+    "plot_pareto_panels",
+    "plot_retention_scatter",
+    "plot_transitions",
+    "plot_headroom_paper",
+    "kr_accuracy",
+    "recovery_table",
+    "best_r_by_k",
+    "equal_compute_table",
+    "oracle_headroom",
+    "allocation_headroom_table",
 ]

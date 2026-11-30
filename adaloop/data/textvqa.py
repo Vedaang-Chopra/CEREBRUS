@@ -54,6 +54,10 @@ def load_textvqa(cfg: dict, split: str, limit: int | None = None, root: str | Pa
     for qid in ids:
         row = columns[row_of_question[qid]]
         image = partial(row_image, data, row_of_question[qid])
+        boxes = _ocr_boxes(row)
+        if not boxes and row.get("ocr_info", row.get("ocr")):
+            boxes = _ocr_boxes(row, image().size)
+        meta = {"boxes": boxes} if boxes else {}
         items.append((LazyItem if lazy else Item)(
             item_id=qid,
             benchmark=BENCHMARK,
@@ -62,5 +66,36 @@ def load_textvqa(cfg: dict, split: str, limit: int | None = None, root: str | Pa
             image=image if lazy else image(),
             question=row["question"],
             answers=tuple(row["answers"]),
+            meta=meta,
         ))
     return items
+
+
+def _ocr_boxes(row: dict, size: tuple[int, int] | None = None) -> list[tuple[float, float, float, float]]:
+    """Read normalized OCR boxes or convert pixel xyxy boxes using (width, height)."""
+    source = row.get("ocr_info", row.get("ocr"))
+    if not isinstance(source, (list, tuple)):
+        return []
+    boxes = []
+    for token in source:
+        if not isinstance(token, dict):
+            continue
+        box = token.get("bbox", token.get("box", token.get("bounding_box")))
+        if isinstance(box, dict):
+            if all(key in box for key in ("x1", "y1", "x2", "y2")):
+                coords = [box[key] for key in ("x1", "y1", "x2", "y2")]
+            elif all(key in box for key in ("left", "top", "right", "bottom")):
+                coords = [box[key] for key in ("left", "top", "right", "bottom")]
+            else:
+                continue
+        elif isinstance(box, (list, tuple)) and len(box) == 4:
+            coords = list(box)
+        else:
+            continue
+        if all(isinstance(value, (int, float)) for value in coords):
+            x1, y1, x2, y2 = map(float, coords)
+            if 0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1:
+                boxes.append((x1, y1, x2, y2))
+            elif size and 0 <= x1 < x2 <= size[0] and 0 <= y1 < y2 <= size[1]:
+                boxes.append((x1 / size[0], y1 / size[1], x2 / size[0], y2 / size[1]))
+    return boxes

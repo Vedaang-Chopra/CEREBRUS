@@ -1,4 +1,5 @@
 """CPU checks for skipping a completed pulled main grid."""
+import json
 from argparse import Namespace
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import pandas as pd
 from PIL import Image
 
 from adaloop import api
+from adaloop.orchestration import compare
 from adaloop.schemas.items import Item
 from scripts import mvp
 
@@ -74,3 +76,17 @@ def test_saved_grid_complete_rejects_other_config_hash(tmp_path: Path) -> None:
 
     assert not api.saved_grid_complete(CFG, tmp_path, items, rerun_rows)
     print("PASS grid_skip: another config hash prevents a skip")
+
+
+def test_open_cells_skips_existing_item_ids(tmp_path: Path) -> None:
+    items, _ = _items()
+    config = {"compare": {"methods": ["random"], "ks": [0.75], "R": 1}}
+    cell_cfg = {**config, "compressor": "random", "k": 0.75}
+    path = compare._cell_path(tmp_path, "gqa", "random", 0.75, 1, len(items), cell_cfg)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"item_id": "g1", "config_hash": api.config_hash(cell_cfg)}) + "\n")
+
+    paths, done = compare._open_cells(items, config, tmp_path, "gqa", 1)
+    assert paths["random", 0.75] == path
+    assert done["random", 0.75] == {"g1"}
+    print("PASS grid_skip: comparison cells reuse saved item ids")

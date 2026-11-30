@@ -1,5 +1,7 @@
 n_a: 2
 n_b: 32
+n_b128: 128
+b128_datasets: [gqa, textvqa, mmstar, cauldron_vsr, mathvista, clevr, ocrbench, docvqa, chartqa, screenspot, pope, cauldron_ai2d]
 manifest_dir: configs/splits
 main_manifests:
   - mvp_gqa.json
@@ -12,6 +14,7 @@ main_config: configs/mvp.yaml
 extra_config: configs/extra_datasets.yaml
 output_a: execution_results/sets/A.jsonl
 output_b: execution_results/sets/B.jsonl
+output_b128: execution_results/sets/B128.jsonl
 set_c: # TODO Vedaang: approve counts
   gqa: 512
   textvqa: 512

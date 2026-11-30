@@ -84,3 +84,24 @@ def plot_cell_pareto(table: pd.DataFrame) -> Figure:
     axes[0].set_ylabel("accuracy (%)")
     fig.legend(handles.values(), handles.keys(), loc="outside upper center", ncols=len(handles))
     return fig
+
+
+def plot_kr_heatmaps(table: pd.DataFrame) -> Figure:
+    """F16: generic dataset or capability k×R accuracy heatmaps."""
+    require_columns(table, ["dataset", "k", "R", "accuracy"], "table", "build the k×R accuracy table")
+    panels = sorted(table["dataset"].dropna().unique())
+    if not panels:
+        raise ValueError("k×R table has no datasets")
+    fig, axes = plt.subplots(1, len(panels), figsize=(2 * ONE_COLUMN_WIDTH_IN, 2.4), squeeze=False,
+                             layout="constrained")
+    for ax, dataset in zip(axes[0], panels):
+        grid = table[table["dataset"] == dataset].pivot(index="k", columns="R", values="accuracy").sort_index(ascending=False)
+        image = ax.imshow(grid.to_numpy(), cmap="cividis", aspect="auto")
+        ax.set_title(str(dataset))
+        ax.set_xticks(range(len(grid.columns)), [str(value) for value in grid.columns])
+        ax.set_yticks(range(len(grid.index)), [f"{value:.0%}" for value in grid.index])
+        fig.colorbar(image, ax=ax, label="accuracy")
+    axes[0, 0].set_ylabel("tokens kept k")
+    for ax in axes[0]:
+        ax.set_xlabel("loop passes R")
+    return fig

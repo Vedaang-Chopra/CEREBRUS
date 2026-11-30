@@ -18,3 +18,20 @@ timing:
   - full_baseline
 stage_b:
   - inara_pull/stage_b
+# Nov 30 training-free experiments (batches 060a-060f)
+set_compare:
+  - 02_pruning/set_compare
+exp_loop_depth:
+  - 01_looping/loop_depth_b128
+exp_noise:
+  - 01_looping/noise_rerun
+exp_compress_k075:
+  - 02_pruning/k075
+exp_kr_k075:
+  - 02_pruning/kr_k075
+exp_latency:
+  - 02_pruning/latency_b1
+evidence:
+  - 04_post_training_encoder/evidence
+qafe_d1:
+  - 04_post_training_encoder/qafe_d1

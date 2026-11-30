@@ -14,6 +14,7 @@ export HF_HOME="${HF_HOME:-/coc/scratch/vchopra/learning_env/Deep-Learning/model
 export HF_DATASETS_CACHE="$HF_HOME/datasets"
 
 NAME="$(basename "$NB" .ipynb)"
+if [ -n "${RUN_NAME:-}" ]; then NAME="${NAME}__${RUN_NAME}"; fi
 LOGDIR="$ROOT/execution_results/logs/notebook_runs"; mkdir -p "$LOGDIR"
 LOG="$LOGDIR/$NAME.log"
 TARGET="$ROOT/$NB"

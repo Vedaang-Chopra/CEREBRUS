@@ -11,7 +11,7 @@ import torch
 
 from adaloop.core.cost.flops import cost_params, row_flops
 from adaloop.core.eval.bootstrap import paired_bootstrap_ci
-from adaloop.orchestration.batching import item_chunks
+from adaloop.orchestration.batching import configured_batch_size, item_chunks, run_with_oom_split
 from adaloop.orchestration.cells import ChunkInputs, generate_cell, map_copies
 from adaloop.orchestration.evaluate import read_results, result_row
 from adaloop.schemas.items import Item
@@ -25,7 +25,8 @@ def comparison_cells(cfg: dict) -> list[tuple[str, float]]:
     At k = 1 every method gives the full model's outputs (nb07 step 3), so it is not run per method.
     """
     compare = cfg["compare"]
-    return [("none", 1.0)] + [(method, k) for method in compare["methods"] for k in compare["ks"]]
+    full = [("none", 1.0)] if compare.get("include_full", True) else []
+    return full + [(method, k) for method in compare["methods"] for k in compare["ks"]]
 
 
 def _cell_path(out_dir: Path, benchmark: str, method: str, k: float, R: int, n: int, cell_cfg: dict) -> Path:
@@ -66,11 +67,12 @@ def run_comparison(vlms: Sequence[LoadedVLM], items: Mapping[str, Sequence[Item]
     gpu_type, commit = torch.cuda.get_device_name(0), git_hash()
     rows = []
     for benchmark, bench_items in items.items():
+        benchmark_batch_size = configured_batch_size(cfg, benchmark, batch_size)
         paths, done = _open_cells(bench_items, cfg, out_dir, benchmark, R)
         pending = [item for item in bench_items if any(item.item_id not in done[cell] for cell in paths)]
         print(f"[{benchmark}] {len(bench_items)} items, {len(pending)} with cells to run | {len(paths)} cells | "
-              f"batch {batch_size}, {len(vlms)} copies")
-        chunks = item_chunks(vlms[0], pending, cfg, batch_size)
+              f"batch {benchmark_batch_size}, {len(vlms)} copies")
+        chunks = item_chunks(vlms[0], pending, cfg, benchmark_batch_size)
 
         def work(vlm: LoadedVLM, j: int, chunk: list[Item]) -> list[tuple[tuple, dict]]:
             inputs = ChunkInputs(vlm, chunk, cfg)
@@ -81,11 +83,19 @@ def run_comparison(vlms: Sequence[LoadedVLM], items: Mapping[str, Sequence[Item]
                     continue
                 cell_cfg = {**cfg, "compressor": method, "k": k}
                 prepared = [inputs.compressed(i, method, k) for i in todo]
-                gens = generate_cell(vlm, [packed for packed, _ in prepared], cell_cfg, R)
+                prepared_by_id = {(chunk[i].benchmark, chunk[i].item_id): packed
+                                  for i, (packed, _) in zip(todo, prepared)}
+                todo_items = [chunk[i] for i in todo]
+                gens, oom_splits = run_with_oom_split(
+                    todo_items,
+                    lambda part: generate_cell(vlm, [prepared_by_id[item.benchmark, item.item_id] for item in part],
+                                               cell_cfg, R))
                 meta = {"copy": j, "n_copies": len(vlms), "config_hash": config_hash(cell_cfg), "git_hash": commit,
-                        "gpu_type": gpu_type, "seed": cfg["splits"]["seed"]}
+                        "gpu_type": gpu_type, "seed": cfg["splits"]["seed"], "run_tag": cfg.get("run_tag")}
                 for i, (_, info), gen in zip(todo, prepared, gens):
-                    row = result_row(chunk[i], cell_cfg, R, gen, batch_size=len(todo), info=info)
+                    base_row = result_row(chunk[i], cell_cfg, R, gen, batch_size=len(todo), info=info)
+                    row = {**base_row, **row_flops(params, base_row),
+                           "vit_in_generate": method in ("none", "lowres"), "oom_splits": oom_splits}
                     out.append(((method, k), {**row, **meta}))
             return out
 

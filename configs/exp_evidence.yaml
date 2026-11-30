@@ -1,0 +1,19 @@
+# Question-relevant evidence comparison; run outputs are separate from existing experiments.
+# Training-free runs use GPU pairs 0-3 only (Vedaang, Nov 30). One model copy per process.
+gpu_groups: [[0, 1], [2, 3]]
+n_copies: 1
+extends: extra_datasets.yaml
+
+evidence:
+  set: B
+  use_b128: false
+  items_per_dataset: 32
+  datasets: [textvqa, docvqa, screenspot, gqa]
+  R: 3
+  k: 0.25
+  layer: 17
+  sink_top_frac: 0.05
+  conditions: [full, random, divprune, lowres, text_mean, crisp_lite, rediprune, keymap, gold_box]
+  output: execution_results/04_post_training_encoder/evidence
+  bootstrap_samples: 2000
+  seed: 42

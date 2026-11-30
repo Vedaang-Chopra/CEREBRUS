@@ -31,8 +31,14 @@ def set_ids(settings: dict[str, Any], n: int, root: str | Path = ".") -> dict[st
     """Return the first `n` dev ids per dataset in manifest order."""
     if n < 1:
         raise ValueError(f"n must be positive, got {n}")
-    return {_dataset_name(path): [str(item_id) for item_id in load_manifest(path)["splits"]["dev"][:n]]
-            for path in _manifest_paths(settings, Path(root))}
+    selected = settings.get("b128_datasets") if n == settings.get("n_b128") else None
+    paths = _manifest_paths(settings, Path(root))
+    ids = {_dataset_name(path): [str(item_id) for item_id in load_manifest(path)["splits"]["dev"][:n]]
+           for path in paths}
+    missing = sorted(set(selected or ()) - set(ids))
+    if missing:
+        raise ValueError(f"B128 manifests are missing configured datasets: {missing}")
+    return {name: ids[name] for name in selected} if selected else ids
 
 
 def set_items(settings: dict[str, Any], n: int, root: str | Path = ".") -> tuple[list[Item], dict[str, list[str]]]:

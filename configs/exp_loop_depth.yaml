@@ -1,0 +1,21 @@
+extends: mvp.yaml
+# Training-free runs use GPU pairs 0-3 only (Vedaang, Nov 30). One model copy per process.
+gpu_groups: [[0, 1], [2, 3]]
+n_copies: 1
+out_dir: execution_results/01_looping/loop_depth_b128
+run_tag: loop_depth_b128
+noise_run_tag: loop_depth_noise_rerun1
+noise_out_dir: execution_results/01_looping/noise_rerun
+# Full-image only; the execution notebook selects loop_depth or noise via PART.
+compressor: none
+k_grid: [1.0]
+R_grid: [1, 2, 3, 4, 5]
+grid:
+  splits: [dev]
+  benchmarks: [gqa, textvqa, mmstar, cauldron_vsr, mathvista, clevr, ocrbench, docvqa, chartqa, screenspot, pope, cauldron_ai2d]
+grid_batch:
+  size: 8
+# Tall scanned pages use smaller batches.
+batch_sizes: {default: 8, docvqa: 4, chartqa: 4, screenspot: 4}
+rerun_batches: {seed: 2, per_benchmark: 128}
+noise_datasets: [babyvision, cauldron_ai2d, cauldron_aokvqa, cauldron_figureqa, cauldron_finqa, cauldron_geomverse, cauldron_hitab, cauldron_iconqa, cauldron_intergps, cauldron_mapqa, cauldron_raven, cauldron_robut_wtq, cauldron_scienceqa, cauldron_tabmwp, cauldron_tat_qa, cauldron_tqa, cauldron_vsr, chartqa, docvqa, mathvision, mmmu_pro, ocrbench]

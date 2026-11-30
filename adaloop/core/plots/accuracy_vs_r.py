@@ -51,3 +51,18 @@ def plot_accuracy_vs_r(summary: pd.DataFrame) -> Figure:
     axes[0].set_ylabel("accuracy (%)")
     fig.legend(handles.values(), handles.keys(), loc="outside upper center", ncols=len(handles))
     return fig
+
+
+def plot_accuracy_by_capability(summary: pd.DataFrame) -> Figure:
+    """F15: accuracy vs R by capability with bootstrap interval bars."""
+    require_columns(summary, ["capability", "R", "accuracy"], "summary", "build the loop-depth capability table")
+    fig, ax = plt.subplots(figsize=(2 * ONE_COLUMN_WIDTH_IN, 2.6), layout="constrained")
+    for capability, group in summary.groupby("capability", sort=True):
+        group = group.sort_values("R")
+        lower = group["accuracy"] - group.get("ci_low", group["accuracy"])
+        upper = group.get("ci_high", group["accuracy"]) - group["accuracy"]
+        ax.errorbar(group["R"], group["accuracy"], yerr=[lower, upper], marker="o", markersize=3, label=capability)
+    ax.set_xlabel("loop passes R")
+    ax.set_ylabel("accuracy")
+    ax.legend()
+    return fig

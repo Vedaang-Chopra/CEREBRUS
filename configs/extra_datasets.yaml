@@ -5,6 +5,7 @@ extends: mvp.yaml
 batch_grouping: null  # batch 8, left-padded (as the pace overlay)
 extra_benchmarks:
   sizes: {ctrl_train: 256, dev: 64}  # questions per dataset; a set may override with its own `sizes` (null: all left)
+  grow_dev: {docvqa: 128, chartqa: 128, mathvista: 128, mmstar: 128, clevr: 128, pope: 128, ocrbench: 128, screenspot: 128, cauldron_vsr: 128, cauldron_ai2d: 128}
   image_fracs: {ctrl_train: 0.8, dev: 0.2}  # share of images each split draws from (image-disjoint)
   n_rerun: 64  # items per dataset run a second time at every cell (noise)
   dedupe_config: configs/post_training_data.yaml  # its `dedupe` distances

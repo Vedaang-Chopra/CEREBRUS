@@ -1,0 +1,45 @@
+extends: mvp.yaml
+# Training-free runs use GPU pairs 0-3 only (Vedaang, Nov 30). One model copy per process.
+gpu_groups: [[0, 1], [2, 3]]
+n_copies: 1
+run_tag: latency_b1
+out_dir: execution_results/02_pruning/latency_b1
+latency_items: 4
+eval_batch_size: 1
+latency:
+  cells:
+    - {method: none, k: 1.0, R: 1}
+    - {method: none, k: 1.0, R: 2}
+    - {method: none, k: 1.0, R: 3}
+    - {method: none, k: 1.0, R: 4}
+    - {method: none, k: 1.0, R: 5}
+    - {method: lowres, k: 0.25, R: 1}
+    - {method: lowres, k: 0.25, R: 3}
+    - {method: lowres, k: 0.5, R: 1}
+    - {method: lowres, k: 0.5, R: 3}
+    - {method: lowres, k: 0.75, R: 1}
+    - {method: lowres, k: 0.75, R: 3}
+    - {method: divprune, k: 0.25, R: 1}
+    - {method: divprune, k: 0.25, R: 3}
+    - {method: divprune, k: 0.5, R: 1}
+    - {method: divprune, k: 0.5, R: 3}
+    - {method: divprune, k: 0.75, R: 1}
+    - {method: divprune, k: 0.75, R: 3}
+    - {method: random, k: 0.25, R: 1}
+    - {method: random, k: 0.5, R: 1}
+    - {method: random, k: 0.75, R: 1}
+    - {method: uniform, k: 0.25, R: 1}
+    - {method: uniform, k: 0.5, R: 1}
+    - {method: uniform, k: 0.75, R: 1}
+    - {method: text_mean, k: 0.25, R: 1}
+    - {method: text_mean, k: 0.5, R: 1}
+    - {method: text_mean, k: 0.75, R: 1}
+    - {method: crisp_lite, k: 0.25, R: 1}
+    - {method: crisp_lite, k: 0.5, R: 1}
+    - {method: crisp_lite, k: 0.75, R: 1}
+    - {method: rediprune, k: 0.25, R: 1}
+    - {method: rediprune, k: 0.5, R: 1}
+    - {method: rediprune, k: 0.75, R: 1}
+    - {method: visionzip, k: 0.25, R: 1}
+    - {method: visionzip, k: 0.5, R: 1}
+    - {method: visionzip, k: 0.75, R: 1}

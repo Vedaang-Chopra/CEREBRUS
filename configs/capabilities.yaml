@@ -1,0 +1,17 @@
+target_n: 128
+core: [gqa, textvqa, mmstar, cauldron_vsr, mathvista, clevr, ocrbench, docvqa, chartqa, screenspot, pope, cauldron_ai2d]
+excluded_headline: [visionthink, babyvision, cauldron_screen2words]
+capabilities:
+  general: [cauldron_aokvqa, mmstar, realworldqa, visionthink]
+  spatial: [cauldron_vsr]
+  math: [mathvista, mathvision, cauldron_geomverse, cauldron_intergps, mmmu_pro]
+  compositional_counting: [gqa, clevr, cauldron_raven, cauldron_iconqa]
+  ocr_scene_text: [textvqa, ocrbench]
+  docs_charts_tables: [docvqa, chartqa, cauldron_figureqa, cauldron_tabmwp, cauldron_finqa, cauldron_tat_qa, cauldron_hitab, cauldron_robut_wtq, cauldron_mapqa, cauldron_ai2d, cauldron_tqa, cauldron_scienceqa]
+  fine_grained: [babyvision, {dataset: vstar, source: agentic_vstar}]
+  grounding: [screenspot]
+  multi_image: [muirbench, cauldron_nlvr2, multihiertt]
+  multi_turn: [multiturn_gqa]
+  agentic: [androidcontrol, vstar]
+  hallucination: [pope]
+  judge_only: [cauldron_screen2words]

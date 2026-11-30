@@ -215,3 +215,27 @@ One entry per gate or design decision. Newest at the bottom. Format:
 - Source: `docs/README.md` and `docs/STATUS.md`, updated Nov 29.
 - Supersedes the operational state in “Nov 27, 2026 · Compute: PACE is the main server while Inara is down”: that entry remains as a dated record only. Inara is the main host as of Nov 29; see `docs/OPERATIONS.md`.
 - The notebook names in “Notebooks reorganised into stage folders” are also a dated Nov 27 snapshot. Use current paths in `notebooks/README.md` and phase guides; the old names are not current folder recommendations.
+
+## 2026-11-30 · Course preregistration, research evolution, training-free experiment plan
+- **Original course preregistration (Oct 1 proposal, Vedaang + team):** question-conditioned joint choice of patch
+  count and Matryoshka embedding depth. Metric: accuracy (exact match / VQA score) plus average active visual tokens and
+  vision-encoder FLOPs, Pareto of accuracy vs visual FLOPs. Baseline: the unmodified VLM with 100% of visual patches at
+  full depth. Decision rule: match baseline accuracy within a 2% margin while reducing overall visual FLOPs.
+- The "controller beats best fixed at 0.5 × cost_ref" rule (`docs/DEC3_MVP.md` §1) is a later internal decision, not the
+  course preregistration. Both are reported; the course rule is primary for the paper.
+- **Evolution and why:** (1) Matryoshka depth → recurrent decoder loop depth: TML-d24-varloop exposes a native,
+  frozen depth knob (R) with no retraining, while MRL depth needs nested training we could not afford (4×H200 for
+  10-12 h per run). (2) Conventional VLM → TML-d24-varloop, for the same reason. (3) Question-conditioned patch
+  selection → adaptive visual compression and foveation (QAFE), after Set B showed question-scored pruning does not beat
+  lowres. (4) Visual compute only → joint visual and reasoning compute, because loops change accuracy by +9 pts.
+- **Mapping of the course rule to this model (proposed Nov 30, awaiting Vedaang's yes before any final evaluation):**
+  baseline = k = 1.0 at the reference loop count R = 3; a configuration "matches" if its accuracy is at most 2.0
+  points (absolute) below baseline on the macro mean over rule-graded datasets, with the lower bound of the 95% paired
+  item-bootstrap CI of the difference ≥ −2.0; and its vision-encoder FLOPs are lower. Vision FLOPs and total FLOPs are
+  reported separately. Note: post-ViT pruning (DivPrune, etc.) cannot lower vision-encoder FLOPs; only lowres and QAFE can.
+- **Training-free plan (Vedaang, Nov 30):** experiments 1-8 (visual-only, depth-only, joint k × R, compression methods,
+  evidence selection, QAFE D1, adaptive looping, ablations/statistics); Hermes batches 060a-060f build the code; Set A is
+  the integration test; full runs only after smoke review. GPUs 0-5 for these runs, 6-7 for post-training (configurable).
+  ctrl_train items allowed for baseline analysis when labelled, not for controllers trained on them. Sealed test only
+  after methods, thresholds and protocol are frozen. Dataset pools: the 32/64 dev limits are config sizes, not data
+  limits; 12 core datasets grow to 128 dev items (prefix-preserving, same dedupe).

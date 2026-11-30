@@ -1,0 +1,17 @@
+status_dir: execution_results/logs/queue/queue_smoke
+jobs:
+  - {name: loop_depth, notebook: notebooks/01_looping/execution/05_loop_depth_run.ipynb, group: 0, gpu: true, priority: 0, overrides: {PART: loop_depth, SET: A, RUN: true, N_ITEMS: 2}}
+  - {name: noise, notebook: notebooks/01_looping/execution/05_loop_depth_run.ipynb, group: 0, gpu: true, priority: 1, overrides: {PART: noise, SET: A, RUN: true, N_ITEMS: 2}}
+  - {name: compress_k075, notebook: notebooks/02_pruning_effects/execution/07_kr_and_compress_run.ipynb, group: 1, gpu: true, priority: 2, overrides: {PART: compress_k075, SET: A, RUN: true, N_ITEMS: 2}}
+  - {name: kr_k075, notebook: notebooks/02_pruning_effects/execution/07_kr_and_compress_run.ipynb, group: 1, gpu: true, priority: 3, overrides: {PART: kr_k075, SET: A, RUN: true, N_ITEMS: 2}}
+  - {name: latency, notebook: notebooks/02_pruning_effects/execution/08_latency_run.ipynb, group: 1, gpu: true, priority: 4, overrides: {SET: A, RUN: true, N_ITEMS: 2}}
+  - {name: evidence, notebook: notebooks/04_post_training_encoder/execution/06_evidence_run.ipynb, group: 0, gpu: true, priority: 5, overrides: {SET: A, RUN: true, N_ITEMS: 2}}
+  - {name: qafe, notebook: notebooks/04_post_training_encoder/execution/07_qafe_d1_run.ipynb, group: 1, gpu: true, priority: 6, overrides: {SET: A, RUN: true, N_ITEMS: 2}}
+  - {name: datasets, notebook: notebooks/00_dataset_prep/05_datasets.ipynb, group: 0, gpu: false, priority: 20, after: [loop_depth, noise, compress_k075, kr_k075, latency, evidence, qafe]}
+  - {name: loop_results, notebook: notebooks/01_looping/04_loop_results.ipynb, group: 0, gpu: false, priority: 21, after: [loop_depth, noise, compress_k075, kr_k075, latency, evidence, qafe]}
+  - {name: best_method, notebook: notebooks/02_pruning_effects/02_best_method.ipynb, group: 0, gpu: false, priority: 22, after: [loop_depth, noise, compress_k075, kr_k075, latency, evidence, qafe]}
+  - {name: pruning_with_loops, notebook: notebooks/02_pruning_effects/03_pruning_with_loops.ipynb, group: 0, gpu: false, priority: 23, after: [loop_depth, noise, compress_k075, kr_k075, latency, evidence, qafe]}
+  - {name: stop_or_loop, notebook: notebooks/03_training_adaptor/01_stop_or_loop.ipynb, group: 0, gpu: false, priority: 24, after: [loop_depth, noise, compress_k075, kr_k075, latency, evidence, qafe]}
+  - {name: evidence_patches, notebook: notebooks/04_post_training_encoder/04_evidence_patches.ipynb, group: 0, gpu: false, priority: 25, after: [loop_depth, noise, compress_k075, kr_k075, latency, evidence, qafe]}
+  - {name: qafe_d1, notebook: notebooks/04_post_training_encoder/05_qafe_d1.ipynb, group: 0, gpu: false, priority: 26, after: [loop_depth, noise, compress_k075, kr_k075, latency, evidence, qafe]}
+  - {name: mvp_results, notebook: notebooks/mvp_results.ipynb, group: 0, gpu: false, priority: 30, after: [datasets, loop_results, best_method, pruning_with_loops, stop_or_loop, evidence_patches, qafe_d1]}

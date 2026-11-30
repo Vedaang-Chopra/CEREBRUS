@@ -15,7 +15,7 @@
   python scripts/mvp.py probe --shard 0/1       # the probe into probe_b8, resumable; prints the report when complete
   python scripts/mvp.py probe-report            # the report again, from probe_b8/grid.parquet (CPU)
   python scripts/mvp.py regrade --dir <folder>  # grid_regraded.parquet: ChartQA format-cleaned score beside `correct` (CPU)
-  python scripts/mvp.py extra-splits [--datasets a,b]   # controller-training data (configs/extra_datasets.yaml); no GPU
+  python scripts/mvp.py extra-splits [--grow] [--datasets a,b]   # controller data; optional dev-pool growth, no GPU
   python scripts/mvp.py extra-grid [--datasets a,b] [--limit N | --dev N] [--force] [--tag NAME]   # 15 cells per dataset, resumable
   python scripts/mvp.py upfront --extra [--datasets a,b] [--limit N] [--tag NAME]   # their upfront features
   python scripts/mvp.py cross-gpu-check --tag h200      # the same items on one GPU type, into xgpu_b8_padded_h200
@@ -351,7 +351,9 @@ def cmd_extra_splits(api: ModuleType, cfg: dict, args: argparse.Namespace) -> No
     missing = extra.get("post_store_missing", "error")
     post = api.post_store_hashes(ROOT / extra["post_store"], missing) if cauldron else None
     for name in names:
-        manifest = api.build_extra_train_splits(cfg, name, hashes, dedupe, ROOT, post_hashes=post)
+        should_grow = args.grow and name in extra.get("grow_dev", {})
+        manifest = api.build_extra_train_splits(cfg, name, hashes, dedupe, ROOT, post_hashes=post,
+                                                grow=should_grow)
         if manifest is None:  # too few items left: said by the builder
             continue
         graders = {}
@@ -762,7 +764,7 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--dev", type=int, default=None, help="extra-grid: only the first N dev items per dataset")
     parser.add_argument("--force", action="store_true", help="grid, extra-grid: run even when the pulled grid is complete")
-    parser.add_argument("--grow", action="store_true", help="splits: extend the manifests to splits.sizes")
+    parser.add_argument("--grow", action="store_true", help="splits: grow configured GQA / TextVQA or extra dev pools")
     parser.add_argument("--per-split", type=int, default=None, help="grid: quick pass, first N items per benchmark x split")
     parser.add_argument("--only", choices=BENCHMARKS, help="pareto: one benchmark (two processes may share the GPU)")
     parser.add_argument("--skip-latency", action="store_true", help="pareto: no batch-1 latency pass")

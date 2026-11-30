@@ -1,0 +1,10 @@
+extends: mvp.yaml
+# Training-free runs use GPU pairs 0-3 only (Vedaang, Nov 30). One model copy per process.
+gpu_groups: [[0, 1], [2, 3]]
+n_copies: 1
+run_tag: kr_k075
+out_dir: execution_results/02_pruning/kr_k075
+compressor: lowres
+k_grid: [0.75]
+R_grid: [1, 2, 3, 4, 5]
+batch_sizes: {default: 8, docvqa: 4, chartqa: 4, screenspot: 4}

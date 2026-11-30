@@ -158,6 +158,49 @@ def grow_manifest(
     return load_manifest(path)
 
 
+def grow_dev_manifest(path: str | Path, question_ids: Sequence[str], image_ids: Sequence[str], target: int,
+                      seed: int, eligible_ids: set[str], files: list[str] | None = None,
+                      extra_meta: dict | None = None) -> dict:
+    """Append eligible dev questions while preserving all saved split ids and image assignments."""
+    old = load_manifest(path)
+    dev = list(old["splits"]["dev"])
+    old_files = old.get("files", [])
+    if files is not None and files[:len(old_files)] != old_files:
+        raise ValueError(f"{path}: original source files must remain first in the grown config")
+    if target < len(dev):
+        raise ValueError(f"{path}: target {target} is smaller than existing dev size {len(dev)}")
+    image_of = dict(zip(question_ids, image_ids, strict=True))
+    missing = set(dev) - set(image_of)
+    if missing:
+        raise ValueError(f"{path}: {len(missing)} existing dev ids are absent from the source files")
+    if set(image_of[q] for q in dev) != set(old.get("images", {}).get("dev", [])):
+        raise ValueError(f"{path}: existing dev image assignments differ from the source files")
+    used = {image for values in old.get("images", {}).values() for image in values}
+    candidates = sorted({qid for qid, image in zip(question_ids, image_ids, strict=True)
+                         if qid in eligible_ids and image not in used})
+    n_pool = len(candidates)
+    additions = random.Random(f"{seed}:dev").sample(candidates, n_pool)[:target - len(dev)]
+    splits = {name: list(ids) for name, ids in old["splits"].items()}
+    splits["dev"].extend(additions)
+    images = {name: sorted(set(old.get("images", {}).get(name, [])) |
+                           {image_of[q] for q in ids[len(old["splits"][name]):]})
+              for name, ids in splits.items()}
+    all_images = [image for values in images.values() for image in values]
+    if len(all_images) != len(set(all_images)):
+        raise ValueError(f"{path}: growth would make splits share an image")
+    changed = splits != old["splits"]
+    meta = {key: value for key, value in old.items() if key not in ("hash", "splits", "images")}
+    meta.update(images=images, grown_from=old["hash"] if changed else old.get("grown_from", old["hash"]),
+                n_pool=n_pool, grown_dev_prefix=dev if changed else old.get("grown_dev_prefix", dev),
+                grow_shortfall=max(0, target - len(splits["dev"])))
+    if extra_meta:
+        meta.update(extra_meta)
+    if files is not None:
+        meta["files"] = files
+    save_manifest(path, splits, meta)
+    return load_manifest(path)
+
+
 def load_manifest(path: str | Path) -> dict:
     """Read a manifest and check its stored hash."""
     manifest = json.loads(Path(path).read_text())
