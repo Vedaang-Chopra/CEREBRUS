@@ -49,6 +49,8 @@ def load_paper_rows(cfg: dict[str, Any], root: str | Path) -> pd.DataFrame:
         rows = _read_source(folder)
         if "benchmark" in rows and "dataset" not in rows:
             rows = rows.rename(columns={"benchmark": "dataset"})
+        if "selector" in rows and "method" not in rows:  # grid and run rows name the method `selector`
+            rows = rows.rename(columns={"selector": "method"})
         if "compressor" in rows and "method" not in rows:
             rows = rows.rename(columns={"compressor": "method"})
         if "condition" in rows and "method" not in rows:

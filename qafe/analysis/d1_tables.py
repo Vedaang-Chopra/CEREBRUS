@@ -71,6 +71,7 @@ def qafe_tables(cfg: dict, root: str | Path) -> dict[str, pd.DataFrame]:
     costs = frame.groupby(["dataset", "budget", "condition"], as_index=False)[
         ["flops_vit", "flops_selector", "flops_prefill", "flops_decode", "flops_total"]].mean()
     if "evidence_area" in matched:
+        matched["evidence_area"] = pd.to_numeric(matched["evidence_area"], errors="coerce")  # None when no box
         matched["evidence_area_bin"] = pd.cut(matched["evidence_area"], [0, .01, .05, .2, 1],
                                                include_lowest=True)
         evidence = matched.groupby(["dataset", "budget", "condition", "evidence_area_bin"],
