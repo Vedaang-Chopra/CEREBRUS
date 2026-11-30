@@ -1,0 +1,4 @@
+# Nov 30: evidence rerun after the keymap sink fix (output evidence_v2, see configs/exp_evidence.yaml).
+status_dir: execution_results/logs/queue/queue_evidence_v2
+jobs:
+  - {name: evidence_v2, notebook: notebooks/04_post_training_encoder/execution/06_evidence_run.ipynb, group: 1, gpu: true, priority: 0, overrides: {SET: B, RUN: true, N_ITEMS: null}}
