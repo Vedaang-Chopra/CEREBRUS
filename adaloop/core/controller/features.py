@@ -1,4 +1,4 @@
-"""Per-pass controller features. Definitions: docs/adaloop_build_spec.md (feature table)."""
+"""Per-pass controller features. Definitions: docs/IMPLEMENTATION.md (controller feature table) (feature table)."""
 import torch
 from torch.nn import functional as F
 

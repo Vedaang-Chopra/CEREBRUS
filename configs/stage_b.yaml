@@ -1,4 +1,4 @@
-# Stage B capture (`scripts/stage_b_capture.py`, docs/03_training_adaptor/stage_b.md): does the state tell when another loop helps?
+# Stage B capture (`scripts/stage_b_capture.py`, docs/03_training_adaptor/DETAILS.md): does the state tell when another loop helps?
 # Read on its own, never merged into mvp.yaml, so no config hash moves. The model runs under the grid config
 # (gate_config's `extra_config`), so answers use the same prompts and generation settings as the grid and t1.
 out: execution_results/stage_b      # one sub-folder per task; --limit writes to <out>_sample instead

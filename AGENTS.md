@@ -59,13 +59,16 @@ tests/              optional pytest for pure CPU logic; notebooks are the main t
 configs/            YAML configs
 notebooks/          one notebook per feature; they are the tests; no production logic
 scripts/            thin CLI entry points
-docs/               IMPLEMENTATION.md (master), README.md (index), decisions.md,
-                    01_research/ 02_loop/ 03_encoder/ 04_prompts/ notes/ ai_context/
-docs/proposal/      Proposal_v2.docx (superseded), GRA research questions
-docs/cerebrus/      AUDIT_LEDGER.md, PROJECT_RESUME_CONTEXT.md, RESUME_PROJECT_BRIEF.md
-docs/literature/    paper classification CSVs, reading notes, model cards (varloop card here)
+docs/               README.md (index + doc rules), STATUS, RESULTS, VISION, IMPLEMENTATION (master), DEC3_MVP,
+                    FIGURES, decisions, OPERATIONS, session_state; phase folders 00_datasets/ .. 04_post_training_encoder/
+                    (each README.md + DETAILS.md); reference/ (code map, API, old code, literature, proposal, model cards)
 pyproject.toml, environment.yml
 ```
+
+## Docs
+- `docs/` has a fixed set of 24 files. The list, each file's purpose and its update mode are in `docs/README.md`.
+- Put new information in the file that owns the topic. A new doc file needs a purpose no listed file covers, and its
+  row in `docs/README.md` in the same commit. No dated handoff or prompt files: the handoff is `docs/session_state.md`.
 
 ## Local-only (git-ignored, never commit)
 - `old_code/` — all old code in one place, read-only reference for porting:

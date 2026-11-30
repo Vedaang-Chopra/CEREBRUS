@@ -1,4 +1,4 @@
-"""Stage B capture (docs/03_training_adaptor/gate_signal_review.md §6): one file per item with labels and features of R = 1..5.
+"""Stage B capture (docs/03_training_adaptor/DETAILS.md §6): one file per item with labels and features of R = 1..5.
 
 Pass p is the run at R = p (its last pass), so pass p's answer, label, features and gold NLL belong to one R, one
 batch-1 run on one GPU type. Layout: <out>/<task>/{meta.json, items.json, items/<split>_<item_id>.pt}. Nothing is

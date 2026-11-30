@@ -1,4 +1,4 @@
-# Post-training CANDIDATE store (data only). Spec: docs/04_post_training_encoder/post_training_data.md. Built by scripts/build_post_data.py.
+# Post-training CANDIDATE store (data only). Spec: docs/04_post_training_encoder/DETAILS.md (post-training data section). Built by scripts/build_post_data.py.
 repo: HuggingFaceM4/FineVision  # a local folder with <config>/*.parquet also works (tests)
 benchmarks_config: configs/mvp.yaml  # eval datasets and split manifests for the overlap check
 eval_splits: [dev, test, ctrl_train]  # test: images only are read

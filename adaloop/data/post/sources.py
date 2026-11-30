@@ -11,7 +11,7 @@ import pyarrow.parquet as pq
 import requests
 from huggingface_hub import HfFileSystem
 
-# eval image overlap (docs/04_post_training_encoder/post_training_data.md); refused whatever the config says
+# eval image overlap (docs/04_post_training_encoder/DETAILS.md (post-training data section)); refused whatever the config says
 EXCLUDED = ("textvqa", "textcaps", "textocr(gpt4v)", "localized_narratives", "tallyqa", "visual7w", "st_vqa")
 
 
