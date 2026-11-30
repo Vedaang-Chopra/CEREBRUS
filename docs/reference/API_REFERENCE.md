@@ -4,7 +4,7 @@
 
 Generated from the code at commit `45ca42c` (Nov 28, 2026) by parsing `adaloop/api.py` and each source file (signature + first docstring line). The snapshot listed 418 names. Twelve Stage B names were added by hand (Nov 28, uncommitted); five names were added and the "Used in" column refreshed after the execution-folder split; three Set-A loop API names were added for `03_loop_set_a`. These counts describe that snapshot only. Notebooks and scripts should import only `from adaloop import api`; verify current names in code rather than assuming this table is exhaustive.
 
-Overview, notebooks, scripts and configs: `docs/ai_context/CODEBASE_MAP.md`. Set-A loop settings for `03_loop_set_a` (loop counts, full-image keep fraction, output path) are in `configs/set_loops.yaml`. Kinds: `def` function, `class`, `const` constant. "Used in" reflects the generated snapshot and may be stale; absence does not prove a name is unused.
+Overview, notebooks, scripts and configs: `docs/reference/CODEBASE_MAP.md`. Set-A loop settings for `03_loop_set_a` (loop counts, full-image keep fraction, output path) are in `configs/set_loops.yaml`. Kinds: `def` function, `class`, `const` constant. "Used in" reflects the generated snapshot and may be stale; absence does not prove a name is unused.
 
 ## Contents
 

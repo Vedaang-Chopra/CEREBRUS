@@ -1,7 +1,7 @@
 # Figures and tables plan (Dec 3 paper)
 > Status (Nov 29, 2026): figure plan; notebook paths were reorganized into phase folders. Current state and results: `docs/STATUS.md` and `docs/RESULTS.md`; use phase READMEs for current notebook locations. Planned figures are not evidence of completed results.
 
-Updated Nov 29, 2026: F15-F20 and T7-T8 remain planned items from the controller redesign (`docs/03_training_adaptor/controller_roadmap.md`); planned does not mean implemented or generated. Use phase READMEs for current notebook locations and `docs/STATUS.md` / `docs/RESULTS.md` for live status and evidence. The plot-function inventory below is a design snapshot, not a verified current API list.
+Updated Nov 29, 2026: F15-F20 and T7-T8 remain planned items from the controller redesign (`docs/03_training_adaptor/DETAILS.md`, “Controller roadmap”); planned does not mean implemented or generated. Use phase READMEs for current notebook locations and `docs/STATUS.md` / `docs/RESULTS.md` for live status and evidence. The plot-function inventory below is a design snapshot, not a verified current API list.
 
 Every paper figure is made by a notebook, from saved results, through one plotting function in the package.
 Notebooks show the figure inline and save it. Small-sample runs save drafts; full runs save the paper version.

@@ -21,3 +21,5 @@ checkpoints/
 *.safetensors
 # secrets
 env.env
+.hermes/
+.hermes_audit/

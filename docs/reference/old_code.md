@@ -15,8 +15,8 @@ Index of the old code. Nothing here is ported. Port decisions, interfaces and st
 Read without a worktree: `git show cerebrus-v0:edge_glass_modular/src/<file>`.
 
 ## Docs about the old code (on `main`)
-- `docs/cerebrus/AUDIT_LEDGER.md` — every cleanup/fix commit with root cause and validation.
-- `docs/cerebrus/PROJECT_RESUME_CONTEXT.md`, `RESUME_PROJECT_BRIEF.md` — project summary and claims.
+- `archive/2026-11/docs/cerebrus/AUDIT_LEDGER.md` — every cleanup/fix commit with root cause and validation.
+- `archive/2026-11/docs/cerebrus/PROJECT_RESUME_CONTEXT.md`, `RESUME_PROJECT_BRIEF.md` — project summary and claims.
 - Also on `cerebrus-v0` only: `AUDIT_REPORT.md` (claims vs code audit, release blockers), `edge_glass_modular/COMPLETE_CODEBASE.md`, `edge_glass_modular/README.md`, `notebooks/system_architecture.md`.
 
 ## Source map: `edge_glass_modular/src/` (paths relative to that folder)

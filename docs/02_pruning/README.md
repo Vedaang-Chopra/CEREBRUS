@@ -23,10 +23,12 @@ Run a one-example check before a full comparison. Set-B stage 1 compared 8 metho
 | Set-B stage 1 and stage 2 | Done (verified) | `docs/STATUS.md`; `execution_results/02_pruning/set_compare/` |
 | Best-method analysis | Done (verified) | `docs/STATUS.md` §“Pruning method choice (02/02)” |
 | Pruning x loops | Done (verified) | `docs/STATUS.md` §“Pruning x loops (02/03)” |
-| Frozen-method pick | Historical pick changed by Set B | `compression_baselines.md`; `docs/STATUS.md` |
+| Frozen-method pick | Historical pick changed by Set B | `DETAILS.md`, compression baselines section; `docs/STATUS.md` |
 
 ## 4. Results
-At R=1, mean accuracy over 30 rule-graded datasets was 51.2% for full image (k=1), 45.1% for DivPrune k=0.5, and 39.1% for DivPrune k=0.25. In the Set-B method comparison at R=1, lowres scored 43.4% at k=0.25 and 49.9% at k=0.5 (mean 46.6%); DivPrune scored 39.1% and 45.1% (mean 42.1%). In the top-method loop comparison, lowres k=0.5 scored 49.9%, 52.9%, 55.8%, 56.3%, and 56.1% at R=1..5; full image scored 51.2%, 56.2%, 60.1%, 59.3%, and 60.4%. Source: `docs/STATUS.md` sections “Pruning at R = 1”, “Pruning x loops”, and “Pruning method choice”. Caveats: 32 items per dataset; means cover 30 rule-graded datasets; no confidence intervals. DivPrune was frozen Nov 27 from S5 GQA/TextVQA evidence, but Nov 29 Set B ranks lowres first. `configs/train_lora.yaml` still uses DivPrune.
+The broader Set-B comparison ranks lowres first; the earlier DivPrune pick is historical, and the adaptor config still uses DivPrune. Accuracy trades off against token reduction and loop compute.
+
+See [pruning results](../RESULTS.md#pruning) and [DETAILS.md](DETAILS.md) for numerical results, method definitions, protocols, and implementation deviations.
 
 ## 5. Missing and next
 - Vedaang decides whether to change the adaptor's DivPrune student input to lowres.
@@ -36,4 +38,4 @@ At R=1, mean accuracy over 30 rule-graded datasets was 51.2% for full image (k=1
 ## 6. Notes in this folder
 | File | What it holds | Current or history |
 |---|---|---|
-| `compression_baselines.md` | Method implementations, deviations, protocols, and comparison record | Current technical record; includes superseded Nov 27 pick |
+| `DETAILS.md` | Method implementations, deviations, protocols, and comparison record | Merged technical reference; includes superseded Nov 27 pick |

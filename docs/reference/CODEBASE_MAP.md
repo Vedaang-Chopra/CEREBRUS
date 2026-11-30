@@ -6,7 +6,7 @@ What exists in this repo, where it lives, and how to use it. Use this as orienta
 
 **Two files:**
 - this file: layout, how to build a notebook, package areas, every notebook, scripts, configs, outputs.
-- `docs/ai_context/API_REFERENCE.md`: API signature snapshot from Nov 28, 2026. It may not include later exports or current notebook usage; verify names in `adaloop/api.py` and definitions before writing code.
+- `docs/reference/API_REFERENCE.md`: API signature snapshot from Nov 28, 2026. It may not include later exports or current notebook usage; verify names in `adaloop/api.py` and definitions before writing code.
 
 Contents: 1 how to build a notebook · 2 layout and layers · 3 package areas · 4 notebooks · 5 scripts and CLI ·
 6 configs · 7 outputs · 8 notes and results · 9 rules.

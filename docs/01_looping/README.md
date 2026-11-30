@@ -21,14 +21,16 @@ Gate 0 order is mandatory: first test that logits differ for R=1 and R=3; next t
 | Item | State | Evidence |
 |---|---|---|
 | Model load and R control check | Done (verified) | `notebooks/README.md`; Nov 29 handoff |
-| Readout equivalence | Done (verified) | `docs/01_looping/modeling_code.md`; `docs/decisions.md` S3b |
+| Readout equivalence | Done (verified) | `DETAILS.md`, loop passes section; `docs/decisions.md` S3b |
 | Set-A live loop | Done (verified) | `execution_results/01_looping/set_a_loops.jsonl`; Nov 29 handoff |
 | Set-B loop grid | Done (verified) | `docs/session_state.md`; 32 datasets, 480 rows per dataset |
 | Thinking at current config | Not started | Existing `02_thinking` data uses older res512 `nb04`; `docs/session_state.md` |
 | Loop signals, inspection, FLOPs, latency analyses | Done (verified) | `docs/STATUS.md` §Nov 29 set-B results; handoff reports 01 notebooks PASS |
 
 ## 4. Results
-Set-B full-image results, mean over 30 rule-graded datasets (32 items per dataset): accuracy was 51.2% at R=1, 60.1% at R=3, 60.4% at R=5, and 62.4% at the best R selected over R=1..5. Mean compute was 2,332, 4,193, and 6,059 GFLOPs per item at R=1, 3, and 5, respectively. Batch-1 latency was 450, 994, and 1,539 ms at those R values for GQA/TextVQA. Source: `docs/STATUS.md` §“Looping (01), full image (k = 1)”. Caveats: 32 items per dataset; one item is about 3.1 percentage points; best R is an optimistic same-item upper bound. The R=3 thinking comparison on current configuration is not available.
+Full-image accuracy improves with loop count at higher compute and latency. The best-R figure is an optimistic same-item upper bound; the current-config R=3 thinking comparison is unavailable.
+
+See [looping results](../RESULTS.md#looping) and [DETAILS.md](DETAILS.md) for numerical results, caveats, model positions, prompt semantics, and pass behavior.
 
 ## 5. Missing and next
 - Run thinking with current configuration; do not present res512 `nb04` as current-config evidence.
@@ -38,5 +40,4 @@ Set-B full-image results, mean over 30 rule-graded datasets (32 items per datase
 ## 6. Notes in this folder
 | File | What it holds | Current or history |
 |---|---|---|
-| `model_abstractions_design.md` | Model-loading and loop API design choices | Current design record |
-| `modeling_code.md` | Model positions, prompt behavior, loop pass semantics, and checks | Current technical reference |
+| `DETAILS.md` | Model abstractions, model positions, prompts, pass semantics, checks, and teacher-cache contract | Merged reference |

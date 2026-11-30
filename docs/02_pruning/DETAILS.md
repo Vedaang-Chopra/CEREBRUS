@@ -1,6 +1,10 @@
-> Status (rewritten Nov 29, 2026): current technical record | Set-B ranks lowres first; the earlier DivPrune pick is historical, and the adaptor config still uses DivPrune. Results and current decision state: `docs/02_pruning/README.md` and `docs/STATUS.md`.
+# Phase 02: Pruning - technical details
 
-# Visual-token compression baselines (S4 / S5)
+Contents: visual-token compression baselines, implementation, feature extraction, comparison protocol, and batched evaluation.
+
+> Status: technical record; current results and decision state are in `README.md` and `docs/STATUS.md`.
+
+## Visual-token compression baselines (S4 / S5)
 
 > **Superseded decision (Nov 27, 2026):** DivPrune was selected from the earlier S5 GQA/TextVQA comparison. The broader Set-B comparison on Nov 29 ranked lowres first; this note retains the earlier pick as history, not the current winner.
 
