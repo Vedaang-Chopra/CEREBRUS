@@ -35,9 +35,15 @@ def crop_box(size: tuple[int, int], center: tuple[float, float], target_tokens: 
         raise ValueError("image dimensions and target_tokens must be positive")
     ratio = min(max(aspect or width / height, 0.25), 4.0)
     unit = patch_px * merge
-    area = target_tokens * unit * unit
-    crop_w = min(width, max(unit, round(sqrt(area * ratio))))
-    crop_h = min(height, max(unit, round(sqrt(area / ratio))))
+    # Whole token units, so the processor's ceil rule cannot push the crop over its token target.
+    max_w, max_h = max(1, width // unit), max(1, height // unit)
+    best = (1, 1)
+    for n_h in range(1, min(max_h, target_tokens) + 1):
+        n_w = min(max_w, target_tokens // n_h, max(1, round(n_h * ratio)))
+        if n_w * n_h > best[0] * best[1] or (n_w * n_h == best[0] * best[1]
+                                             and abs(n_w / n_h - ratio) < abs(best[0] / best[1] - ratio)):
+            best = (n_w, n_h)
+    crop_w, crop_h = min(width, best[0] * unit), min(height, best[1] * unit)
     cx, cy = center
     left = min(max(round(cx - crop_w / 2), 0), width - crop_w)
     top = min(max(round(cy - crop_h / 2), 0), height - crop_h)

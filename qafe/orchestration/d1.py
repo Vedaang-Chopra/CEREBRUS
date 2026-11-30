@@ -112,6 +112,8 @@ def _condition_inputs(vlm, item, cfg: dict, budget: float, share: float, scale: 
                                                      cfg["prompts"]["system"], cfg["reasoning_effort"])
         thumb_grid = thumb_item_inputs["image_grid_thw"][0]
         params = api.cost_params(vlm.model)
+        # the crop gets what the thumbnail actually left of the budget
+        crop_tokens = max(1, round((target - int(thumb_grid.prod())) * scale))
     attn_h = int(thumb_grid[1]) if thumb_grid is not None else 1
     attn_w = int(thumb_grid[2]) if thumb_grid is not None else 1
     win_h = min(attn_h, max(1, round((local_n / max(1, attn_h * attn_w)) ** .5 * attn_h)))
