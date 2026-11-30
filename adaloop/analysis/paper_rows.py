@@ -8,7 +8,7 @@ import yaml
 from adaloop.orchestration.results import result_path
 from adaloop.core.eval.extra_scorers import grade
 
-STANDARD = ["item_id", "dataset", "split", "method", "k", "R", "correct", "n_vis", "flops_vit",
+STANDARD = ["item_id", "dataset", "split", "method", "k", "R", "correct", "pred", "n_vis", "flops_vit",
             "flops_prefill", "flops_decode", "flops_compression", "flops_total", "latency_s"]
 EXTRA = ["source", "capability", "rerun_id", "batch_size", "grader", "judge"]
 JUDGE_DATASETS = {"visionthink", "babyvision_blanks", "screen2words"}
