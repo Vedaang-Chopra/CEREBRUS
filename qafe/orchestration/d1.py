@@ -116,8 +116,11 @@ def _condition_inputs(vlm, item, cfg: dict, budget: float, share: float, scale: 
         crop_tokens = max(1, round((target - int(thumb_grid.prod())) * scale))
     attn_h = int(thumb_grid[1]) if thumb_grid is not None else 1
     attn_w = int(thumb_grid[2]) if thumb_grid is not None else 1
-    win_h = min(attn_h, max(1, round((local_n / max(1, attn_h * attn_w)) ** .5 * attn_h)))
-    win_w = min(attn_w, max(1, round((local_n / max(1, attn_h * attn_w)) ** .5 * attn_w)))
+    # The search window is the crop's footprint on the map: the crop covers this share of the image.
+    probe = crop_box(image.size, (image.width / 2, image.height / 2), crop_tokens, aspect=crop_aspect)
+    frac_w, frac_h = (probe[2] - probe[0]) / image.width, (probe[3] - probe[1]) / image.height
+    win_h = min(attn_h, max(1, round(frac_h * attn_h)))
+    win_w = min(attn_w, max(1, round(frac_w * attn_w)))
     if "global_random" in needed:
         unit = int(vlm.model.config.vision_config.patch_size * vlm.model.config.vision_config.spatial_merge_size)
         token_grid = (max(1, thumb.height // unit), max(1, thumb.width // unit))
@@ -168,9 +171,11 @@ def _condition_inputs(vlm, item, cfg: dict, budget: float, share: float, scale: 
         full_h, full_w = int(full_inputs["image_grid_thw"][0, 1]), int(full_inputs["image_grid_thw"][0, 2])
         scores = full_attn.detach().float().cpu().tolist()
         score_map = [scores[r * full_w:(r + 1) * full_w] for r in range(full_h)]
-        peak = relevance_window(score_map, min(win_h, full_h), min(win_w, full_w))
-        center_full = ((peak[1] + win_w / 2) / full_w * image.width,
-                       (peak[0] + win_h / 2) / full_h * image.height)
+        full_win_h = min(full_h, max(1, round(frac_h * full_h)))
+        full_win_w = min(full_w, max(1, round(frac_w * full_w)))
+        peak = relevance_window(score_map, full_win_h, full_win_w)
+        center_full = ((peak[1] + full_win_w / 2) / full_w * image.width,
+                       (peak[0] + full_win_h / 2) / full_h * image.height)
         boxes["global_attn_full"] = crop_box(image.size, center_full, crop_tokens, aspect=crop_aspect)
     row_inputs = []
     for condition in conditions:
