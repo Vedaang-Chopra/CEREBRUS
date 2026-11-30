@@ -22,6 +22,22 @@ def _bootstrap(values: np.ndarray, n_boot: int, seed: int) -> tuple[float, float
     return float(values.mean()), float(low), float(high)
 
 
+def _auroc_summary(scores: np.ndarray, labels: np.ndarray, cfg: dict, seed: int) -> tuple[float, float, float, int, int]:
+    """Return AUROC and item-bootstrap interval when both classes meet the configured minimum."""
+    finite = np.isfinite(scores)
+    scores, labels = scores[finite], np.asarray(labels, dtype=bool)[finite]
+    n_pos, n_neg = int(labels.sum()), int((~labels).sum())
+    minimum = int(cfg.get("min_class_n", 10))
+    if n_pos < minimum or n_neg < minimum:
+        return np.nan, np.nan, np.nan, n_pos, n_neg
+    value = auroc(scores, labels)
+    rng = np.random.default_rng(seed)
+    indexes = rng.integers(0, len(labels), size=(cfg["n_boot"], len(labels)))
+    draws = [auroc(scores[index], labels[index]) for index in indexes]
+    low, high = np.nanpercentile(draws, [2.5, 97.5])
+    return value, float(low), float(high), n_pos, n_neg
+
+
 def _pass_arrays(rows: pd.DataFrame, k: float, variant: str = "base") -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
     """One row per item and matrices (items, passes) for correctness and FLOPs."""
     part = rows[(rows["k"] == k) & (rows["rerun_id"] == 0) & (rows["split"] == "dev")]
@@ -203,9 +219,11 @@ def _signal_table(keys: pd.DataFrame, correct: np.ndarray, cfg: dict) -> pd.Data
                 for task in ["pooled", *sorted(keys["benchmark"].unique())]:
                     use = np.ones(len(keys), bool) if task == "pooled" else keys["benchmark"].to_numpy() == task
                     subset = use & eligible
-                    value = auroc(x[subset, p], label[subset]) if subset.any() else np.nan
+                    value, low, high, n_pos, n_neg = _auroc_summary(
+                        x[subset, p], label[subset], cfg, cfg["seed"] + p)
                     rows.append({"task": task, "feature": feature, "pass": p + 1, "target": target,
-                                 "auroc": value, "auroc_low": np.nan, "auroc_high": np.nan,
+                                 "auroc": value, "auroc_low": low, "auroc_high": high,
+                                 "n_pos": n_pos, "n_neg": n_neg,
                                  "baseline_auroc": np.nan, "selection": "exploratory"})
     if "h_last" in keys and all(isinstance(value, np.ndarray) for value in keys["h_last"]):
         h = np.stack(keys["h_last"].to_numpy()).astype(np.float64)
@@ -223,15 +241,8 @@ def _signal_table(keys: pd.DataFrame, correct: np.ndarray, cfg: dict) -> pd.Data
                 for task in ["pooled", *sorted(set(task_names))]:
                     use = np.ones(len(keys), bool) if task == "pooled" else task_names == task
                     use &= eligible & np.isfinite(score)
-                    auc = auroc(score[use], label[use]) if use.any() else np.nan
-                    if use.sum() and np.isfinite(auc):
-                        sample_score, sample_y = score[use], label[use]
-                        boot = np.random.default_rng(cfg["seed"]).integers(0, len(sample_y),
-                                                                           size=(cfg["n_boot"], len(sample_y)))
-                        draws = [auroc(sample_score[index], sample_y[index]) for index in boot]
-                        low, high = np.nanpercentile(draws, [2.5, 97.5])
-                    else:
-                        low = high = np.nan
+                    auc, low, high, n_pos, n_neg = _auroc_summary(
+                        score[use], label[use], cfg, cfg["seed"] + p)
                     identity_scores = np.zeros(len(keys), dtype=float)
                     for heldout in (0, 1):
                         fit_task = (folds != heldout) & eligible
@@ -240,9 +251,12 @@ def _signal_table(keys: pd.DataFrame, correct: np.ndarray, cfg: dict) -> pd.Data
                             source = fit_task & (task_names == name)
                             dest = score_task & (task_names == name)
                             identity_scores[dest] = label[source].mean() if source.any() else 0.5
-                    baseline = auroc(identity_scores[use], label[use]) if use.any() else np.nan
+                    baseline = (auroc(identity_scores[use], label[use])
+                                if n_pos >= int(cfg.get("min_class_n", 10))
+                                and n_neg >= int(cfg.get("min_class_n", 10)) else np.nan)
                     rows.append({"task": task, "feature": "h_last", "pass": p + 1, "target": target,
                                  "auroc": auc, "auroc_low": low, "auroc_high": high,
+                                 "n_pos": n_pos, "n_neg": n_neg,
                                  "baseline_auroc": baseline,
                                  "selection": "exploratory"})
     return pd.DataFrame(rows)

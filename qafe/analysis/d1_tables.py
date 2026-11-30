@@ -3,12 +3,14 @@ import json
 from pathlib import Path
 
 import pandas as pd
-from adaloop import api
+from adaloop.core.eval.bootstrap import paired_bootstrap_ci
 
 CONTRASTS = (("global_relevant", "lowres"), ("global_relevant", "global_random"),
              ("global_oracle", "lowres"))
 ABLATION_CONTRASTS = (("global_only", "local_only"), ("global_relevant", "local_only"),
                       ("global_relevant", "global_only"))
+PAIRED_CONDITIONS = ("full", "lowres", "divprune", "global_random", "global_relevant",
+                     "global_attn", "global_attn_full", "global_oracle")
 
 
 def qafe_tables(cfg: dict, root: str | Path) -> dict[str, pd.DataFrame]:
@@ -30,6 +32,29 @@ def qafe_tables(cfg: dict, root: str | Path) -> dict[str, pd.DataFrame]:
     matched = frame[frame["matched"] & frame["budget_role"].ne("partial")].copy()
     accuracy = matched.groupby(["dataset", "budget", "condition"], as_index=False)["correct"].agg(
         accuracy="mean", n="count")
+    paired_common, paired_diff = [], []
+    for (dataset, budget), group in frame[frame["condition"].isin(PAIRED_CONDITIONS)].groupby(
+            ["dataset", "budget"], dropna=False):
+        present = [condition for condition in PAIRED_CONDITIONS if condition in set(group["condition"])]
+        item_condition = group.groupby(["item_id", "condition"], as_index=False).agg(
+            correct=("correct", "mean"), n_vis=("n_vis", "mean"))
+        pivot = item_condition.pivot(index="item_id", columns="condition", values="correct")
+        common = pivot.dropna(subset=present)
+        if common.empty:
+            continue
+        common_rows = item_condition[item_condition["item_id"].isin(common.index)]
+        for condition in present:
+            condition_rows = common_rows[common_rows["condition"] == condition]
+            paired_common.append({"dataset": dataset, "budget": budget, "condition": condition,
+                                  "accuracy": float(condition_rows["correct"].mean()),
+                                  "mean_n_vis": float(condition_rows["n_vis"].mean()),
+                                  "n": len(condition_rows)})
+            if condition != "lowres" and "lowres" in common:
+                mean, low, high = paired_bootstrap_ci(
+                    common[condition], common["lowres"], cfg["n_boot"], cfg["seed"])
+                paired_diff.append({"dataset": dataset, "budget": budget,
+                                    "contrast": f"{condition}-lowres", "difference": mean,
+                                    "ci_low": low, "ci_high": high, "n": len(common)})
     reference = frame[frame["condition"] == "full"].groupby("dataset", as_index=False)["correct"].agg(
         accuracy="mean", n="count")
     group_keys = ["dataset", "budget", "share", "crop_scale", "R"]
@@ -46,7 +71,7 @@ def qafe_tables(cfg: dict, root: str | Path) -> dict[str, pd.DataFrame]:
             paired = pivot[[left, right]].dropna()
             if paired.empty:
                 continue
-            mean, low, high = api.paired_bootstrap_ci(paired[left], paired[right], cfg["n_boot"], cfg["seed"])
+            mean, low, high = paired_bootstrap_ci(paired[left], paired[right], cfg["n_boot"], cfg["seed"])
             ablation_differences.append({**dict(zip(group_keys, cell)), "contrast": f"{left}-{right}",
                                          "difference": mean, "ci_low": low, "ci_high": high, "n": len(paired)})
     contrasts = []
@@ -64,8 +89,8 @@ def qafe_tables(cfg: dict, root: str | Path) -> dict[str, pd.DataFrame]:
                 candidates[["item_id", "correct"]], on="item_id", suffixes=("_left", "_right"))
             if paired.empty:
                 continue
-            mean, low, high = api.paired_bootstrap_ci(paired["correct_left"], paired["correct_right"],
-                                                     cfg["n_boot"], cfg["seed"])
+            mean, low, high = paired_bootstrap_ci(paired["correct_left"], paired["correct_right"],
+                                                  cfg["n_boot"], cfg["seed"])
             contrasts.append({**dict(zip(group_keys, cell)), "contrast": f"{left}-{right}",
                               "difference": mean, "ci_low": low, "ci_high": high, "n": len(paired)})
     costs = frame.groupby(["dataset", "budget", "condition"], as_index=False)[
@@ -88,7 +113,8 @@ def qafe_tables(cfg: dict, root: str | Path) -> dict[str, pd.DataFrame]:
     return {"accuracy": accuracy, "full_reference": reference, "paired_differences": pd.DataFrame(contrasts),
             "ablation_differences": pd.DataFrame(ablation_differences), "cost": costs,
             "evidence_area": evidence, "ablations": ablations,
-            "ablation_accuracy": ablation_accuracy, "unmatched": unmatched, "rows": frame}
+            "ablation_accuracy": ablation_accuracy, "unmatched": unmatched, "rows": frame,
+            "paired_common": pd.DataFrame(paired_common), "paired_common_differences": pd.DataFrame(paired_diff)}
 
 
 def qafe_examples(rows: pd.DataFrame, n: int = 8) -> pd.DataFrame:

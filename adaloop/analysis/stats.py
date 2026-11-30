@@ -137,21 +137,22 @@ def paired_reference_table(rows: pd.DataFrame, reference: dict[str, object], n_b
 
 
 def rerun_noise(rows: pd.DataFrame) -> pd.DataFrame:
-    """Keep run-to-run answer flips and absolute accuracy changes separate from sampling intervals."""
-    required = {"dataset", "item_id", "rerun_id", "correct"}
+    """Compare rerun 0 and 1 predictions on the same item and analysis cell."""
+    required = {"dataset", "item_id", "rerun_id", "method", "k", "R", "pred", "correct"}
     missing = required - set(rows.columns)
     if missing:
         raise ValueError(f"rerun rows lack columns: {sorted(missing)}")
     result = []
-    grouping = [column for column in ("dataset", "method", "k", "R") if column in rows]
-    for cell, group in rows.dropna(subset=["correct"]).groupby(grouping, dropna=False, sort=True):
-        pivot = group.pivot_table(index="item_id", columns="rerun_id", values="correct", aggfunc="last")
-        if pivot.shape[1] < 2:
-            continue
-        first, second = pivot.iloc[:, 0].align(pivot.iloc[:, 1], join="inner")
-        if first.empty:
-            continue
-        result.append({**dict(zip(grouping, cell if isinstance(cell, tuple) else (cell,))), "n": len(first),
-                       "flip_rate": float(first.ne(second).mean()),
-                       "abs_delta_accuracy": float(abs(first.mean() - second.mean()))})
+    grouping = ["dataset", "method", "k", "R"]
+    paired = rows[rows["rerun_id"].isin([0, 1])].pivot(
+        index=[*grouping, "item_id"], columns="rerun_id", values=["pred", "correct"])
+    if 0 not in paired.columns.get_level_values(1) or 1 not in paired.columns.get_level_values(1):
+        return pd.DataFrame(columns=[*grouping, "n", "flip_rate", "correct_flip", "abs_delta_accuracy"])
+    paired = paired.dropna(subset=[("pred", 0), ("pred", 1), ("correct", 0), ("correct", 1)])
+    for cell, group in paired.groupby(level=grouping, sort=True, dropna=False):
+        pred_flip = group[("pred", 0)].ne(group[("pred", 1)])
+        correct_flip = group[("correct", 0)].ne(group[("correct", 1)])
+        result.append({**dict(zip(grouping, cell if isinstance(cell, tuple) else (cell,))), "n": len(group),
+                       "flip_rate": float(pred_flip.mean()), "correct_flip": float(correct_flip.mean()),
+                       "abs_delta_accuracy": float(abs(group[("correct", 0)].mean() - group[("correct", 1)].mean()))})
     return pd.DataFrame(result)

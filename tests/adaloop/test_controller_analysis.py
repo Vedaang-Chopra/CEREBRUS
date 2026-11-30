@@ -36,6 +36,20 @@ def test_policy_table_reports_fixed_policy_as_its_own_cost_baseline():
     assert fixed["diff_matched_fixed"].isna().all()
 
 
+def test_signal_auroc_bootstraps_and_suppresses_small_classes():
+    scores = np.arange(30, dtype=float)
+    labels = np.array([False] * 15 + [True] * 15)
+    result = analysis._auroc_summary(scores, labels,
+                                     {"n_boot": 100, "min_class_n": 10}, seed=3)
+    assert result[0] == 1.0
+    assert result[1] <= result[2]
+    assert result[3:] == (15, 15)
+    small = analysis._auroc_summary(scores[:12], np.array([False] * 10 + [True] * 2),
+                                    {"n_boot": 100, "min_class_n": 10}, seed=3)
+    assert np.isnan(small[0]) and np.isnan(small[1]) and np.isnan(small[2])
+    assert small[3:] == (2, 10)
+
+
 def test_matched_cost_scores_fixed_curve_without_extrapolation():
     scores = np.array([[0.0, 0.5], [1.0, 1.0]])
     costs = np.array([[1.0, 1.0], [2.0, 2.0]])
@@ -80,6 +94,7 @@ def test_controller_tables_build_saved_row_policy_tables(tmp_path, monkeypatch):
             "threshold_entropy", "threshold_top1_prob", "threshold_kl_prev"}.issubset(
         set(tables["policies_matched"]["policy"]))
     assert "h_last" in set(tables["signals_auroc"]["feature"])
+    assert {"n_pos", "n_neg", "auroc_low", "auroc_high"}.issubset(tables["signals_auroc"].columns)
 
 
 def test_controller_plots_accept_analysis_tables():

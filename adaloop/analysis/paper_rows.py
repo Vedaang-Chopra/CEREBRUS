@@ -6,6 +6,7 @@ import pandas as pd
 import yaml
 
 from adaloop.orchestration.results import result_path
+from adaloop.core.eval.extra_scorers import grade
 
 STANDARD = ["item_id", "dataset", "split", "method", "k", "R", "correct", "n_vis", "flops_vit",
             "flops_prefill", "flops_decode", "flops_compression", "flops_total", "latency_s"]
@@ -66,6 +67,15 @@ def load_paper_rows(cfg: dict[str, Any], root: str | Path) -> pd.DataFrame:
         if "correct_clean" in rows and "dataset" in rows:
             use_clean = rows["dataset"].eq("chartqa") & rows["correct_clean"].notna()
             rows.loc[use_clean, "correct"] = rows.loc[use_clean, "correct_clean"]
+        if "dataset" in rows and {"pred", "answers"}.issubset(rows.columns):
+            needs_clean = rows["dataset"].eq("chartqa") & (
+                rows.get("correct_clean", pd.Series(pd.NA, index=rows.index)).isna())
+            count = int(needs_clean.sum())
+            if count:
+                rows.loc[needs_clean, "correct_clean"] = rows.loc[needs_clean].apply(
+                    lambda row: grade("relaxed_clean", row["pred"], list(row["answers"])), axis=1)
+                rows.loc[needs_clean, "correct"] = rows.loc[needs_clean, "correct_clean"]
+            print(f"chartqa relaxed_clean regraded={count}")
         rows["source"] = name
         if "dataset" in rows:
             rows["capability"] = rows["dataset"].map(capabilities)

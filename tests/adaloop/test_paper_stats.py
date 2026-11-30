@@ -44,10 +44,14 @@ def test_paired_reference_emits_holm_adjusted_p():
 
 
 def test_rerun_noise_reports_flips_separately():
-    rows = pd.DataFrame({"dataset": ["a"] * 4, "item_id": ["1", "2", "1", "2"],
-                         "rerun_id": [0, 0, 1, 1], "correct": [1, 0, 0, 0]})
+    rows = pd.DataFrame({"dataset": ["a"] * 6, "item_id": ["1", "2", "3", "1", "2", "3"],
+                         "method": ["none"] * 6, "k": [1.0] * 6, "R": [1] * 6,
+                         "rerun_id": [0, 0, 0, 1, 1, 2], "pred": ["yes", "no", "x", "no", "no", "x"],
+                         "correct": [1, 0, 1, 0, 0, 1]})
     result = rerun_noise(rows)
+    assert result.loc[0, "n"] == 2
     assert result.loc[0, "flip_rate"] == 0.5
+    assert result.loc[0, "correct_flip"] == 0.5
     assert result.loc[0, "abs_delta_accuracy"] == 0.5
 
 
@@ -109,6 +113,15 @@ def test_loop_depth_analysis_functions():
     assert set(gains["from_R"]) == {1, 3}
     assert not best_r_comparison(rows, 2).empty
     assert transition_to_best(rows)["n"].eq(4).all()
+
+
+def test_best_r_noise_oracle_uses_single_rerun_pair():
+    from adaloop.analysis.loop_depth import best_r_comparison
+
+    rows = _paper_fixture()
+    reruns = rows[rows["method"] == "none"].assign(rerun_id=1)
+    result = best_r_comparison(pd.concat([rows[rows["method"] == "none"], reruns]), 2)
+    assert result["noise_oracle_gain"].notna().all()
 
 
 def test_compression_analysis_functions():

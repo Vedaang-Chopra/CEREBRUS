@@ -91,16 +91,19 @@ def best_r_comparison(rows: pd.DataFrame, seed: int) -> pd.DataFrame:
         oracle = float(report.max(axis=1).mean())
         noise_gain = float("nan")
         if "rerun_id" in group:
-            again = group[group["rerun_id"].fillna(0) != 0]
-            rerun = again.pivot_table(index="item_id", columns="R", values="correct", aggfunc="last")
-            shared = wide.index.intersection(rerun.index)
-            shared_r = wide.columns.intersection(rerun.columns)
-            if len(shared) and len(shared_r) > 1:
-                paired_rerun = rerun.loc[shared, shared_r]
-                valid = paired_rerun.notna().all(axis=1)
-                values = wide.loc[shared[valid.to_numpy()], shared_r].to_numpy(float)
-                values_again = paired_rerun.loc[valid].to_numpy(float)
-                if len(values) and values.shape == values_again.shape:
+            baseline = group[group["rerun_id"].fillna(0) == 0].pivot_table(
+                index="item_id", columns="R", values="correct", aggfunc="last")
+            again = group[group["rerun_id"] == 1].pivot_table(
+                index="item_id", columns="R", values="correct", aggfunc="last")
+            shared = baseline.index.intersection(again.index)
+            shared_r = baseline.columns.intersection(again.columns)
+            if len(shared) and len(shared_r):
+                first = baseline.loc[shared, shared_r]
+                second = again.loc[shared, shared_r]
+                valid = first.notna().all(axis=1) & second.notna().all(axis=1)
+                values = first.loc[valid].to_numpy(float)
+                values_again = second.loc[valid].to_numpy(float)
+                if len(values):
                     noise = noise_oracle_gain(values, np.zeros_like(values), values_again,
                                               np.zeros_like(values_again), 0.0)
                     if noise is not None:

@@ -6,7 +6,7 @@ sources:
   - exp_compress_k075
   - exp_kr_k075
   - exp_latency
-  - noise_rerun
+  - exp_noise
   - evidence
   - qafe_d1
 source_methods:
@@ -14,7 +14,7 @@ source_methods:
   grid_extra: divprune
   exp_loop_depth: none
   exp_kr_k075: lowres
-  noise_rerun: none
+  exp_noise: none
 reference:
   method: none
   k: 1.0
