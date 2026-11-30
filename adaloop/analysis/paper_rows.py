@@ -73,7 +73,8 @@ def load_paper_rows(cfg: dict[str, Any], root: str | Path) -> pd.DataFrame:
             count = int(needs_clean.sum())
             if count:
                 rows.loc[needs_clean, "correct_clean"] = rows.loc[needs_clean].apply(
-                    lambda row: grade("relaxed_clean", row["pred"], list(row["answers"])), axis=1)
+                    lambda row: grade("relaxed_clean", row["pred"] if isinstance(row["pred"], str) else "",  # no prediction = wrong
+                                      list(row["answers"])), axis=1)
                 rows.loc[needs_clean, "correct"] = rows.loc[needs_clean, "correct_clean"]
             print(f"chartqa relaxed_clean regraded={count}")
         rows["source"] = name
