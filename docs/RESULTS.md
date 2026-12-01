@@ -143,6 +143,8 @@ What this shows:
 - The only positive significant paired result is oracle `global_attn_full` at ChartQA 25%: +12.5 pp [3.1, 25.0].
 - ChartQA uses the `relaxed` grader here, so paired differences are meaningful but absolute scores are low.
 
+Note: section 7 tables were computed before the QAFE ChartQA regrade (ChartQA rows here use `relaxed`); section 7b uses `relaxed_clean`. Paired differences on the other datasets are unaffected.
+
 Paired common-item accuracy (%), mean visible tokens (`mean_n_vis`), n; source `execution_results/inara_pull/nov30/tables/final_nov30/qafe_paired_common.csv` (fractional accuracy converted to percent):
 
 | Dataset | Budget | Condition | Accuracy (%) | Mean n_vis | n |
@@ -169,6 +171,35 @@ Paired common-item difference for `global_relevant − lowres`, percentage point
 | TextVQA | −18.4 [−36.4, −3.0] | −14.4 [−29.4, 0.0] |
 
 Other QAFE condition contrasts are in `qafe_paired_common_differences.csv`; secondary comparisons: `qafe_paired_differences.csv`. Token matching exclusions: `qafe_unmatched.csv`; token costs: `qafe_cost.csv`. Bug fixed: crop search windows previously covered the whole thumbnail, forcing center crops; all four crop conditions were rerun, with original rows backed up in `qafe_d1_v1_centercrop_20261130`. There is no deployable QAFE win over lowres; oracle full-attention crop helps only ChartQA 25%. Full per-dataset tables: [post-training encoder DETAILS](04_post_training_encoder/DETAILS.md#nov-30-training-free-runs).
+
+### 7b. QAFE ablations (one factor at a time; Nov 30 evening)
+
+Mean accuracy (%) over 5 datasets (TextVQA, DocVQA, ChartQA, GQA, ScreenSpot; 32 Set-B items each; ChartQA regraded
+with `relaxed_clean`). Main setting: budget 15%/25%, global share 0.5, crop scale 1.0, R=3. Source:
+`execution_results/inara_pull/nov30/tables/final_nov30/qafe_ablations_macro.csv`. Exploratory.
+
+What this shows:
+- Lowres stays best at every budget, share, crop scale and R tested; no QAFE variant reaches it.
+- The global thumbnail carries most of the value: thumbnail alone ≈ thumbnail + random crop; local crop alone is 15-20%.
+  Giving more of the budget to the thumbnail (share 0.75) moves QAFE toward lowres.
+- Loops do not help QAFE (R1/R3/R5 roughly flat), unlike full-image inputs (Exp 1).
+- The decoder-attention crop (`global_attn`) beats the noun-relevance crop (`global_relevant`); the oracle full-image
+  attention crop is best among crop conditions but still below lowres except on ChartQA.
+
+| Factor (budget 25% unless noted) | lowres | DivPrune | global_only | global_random | global_relevant | global_attn | global_attn_full (oracle) | local_only |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| R=1 | 51.8 | 37.6 | 33.1 | 34.1 | 35.0 | 45.8 | 47.4 | 15.6 |
+| R=3 (main) | 52.9 | 42.4 | 38.8 | 39.4 | 39.4 | 45.6 | 51.2 | 17.5 |
+| R=5 | 50.4 | 41.4 | 38.1 | 39.4 | 36.2 | 46.4 | 47.4 | 15.6 |
+| share 0.25 (R=3) | 52.9 | 42.4 | 23.8 | 32.0 | 30.3 | 37.8 | 47.9 | 20.9 |
+| share 0.75 (R=3) | 52.9 | 42.4 | 49.2 | 47.4 | 46.8 | 50.5 | 50.9 | 16.9 |
+| crop scale 0.75 (R=3) | 52.9 | 42.4 | 38.8 | 39.3 | 37.5 | 43.9 | 48.1 | 16.9 |
+| crop scale 1.5 (R=3) | 52.9 | 42.4 | 38.8 | 42.4 | 41.3 | 48.4 | 51.8 | 19.4 |
+| budget 15% (R=3) | 43.1 | 35.2 | 25.6 | 28.1 | 30.0 | 28.1 | 43.9 | 15.6 |
+| budget 50% (R=3) | 66.8 | 53.1 | 50.6 | 50.9 | 56.0 | 61.6 | 63.0 | 20.0 |
+
+Caveats: lowres and DivPrune do not depend on share or crop scale (same rows repeated); global_only and local_only use
+part of the budget by design (`budget_role: partial`); means over all rows, not the paired common-item view of section 7.
 
 ## 8. Experiment 6 — Adaptive looping/controller (exploratory)
 
