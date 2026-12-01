@@ -8,7 +8,7 @@ Build priorities and stage criteria: [DEC3_MVP](DEC3_MVP.md). Full-project guide
 | 01 Looping | Loop depth R1-R5 on B128 + Set B, reruns for noise: done Nov 30. Current-config thinking comparison missing. | [Phase 01](01_looping/README.md) |
 | 02 Pruning | 8 methods at k = .25/.5/.75 (R1) and lowres/DivPrune k x R (R1-R5) on Set B: done Nov 30; batch-1 latency pass done (k = .75 cells missing). | [Phase 02](02_pruning/README.md) |
 | 03 Controller | Adaptive-looping analysis (fixed R, stability, confidence, saved controllers, oracle) done Nov 30, exploratory; headroom_gate path fixed. | [Phase 03](03_training_adaptor/README.md) |
-| 04 Post-training encoder | Training-free evidence (evidence_v2) and QAFE D1 done Nov 30; PT-1 / trained QAFE: Vedaang's workstream, no result yet. | [Phase 04](04_post_training_encoder/README.md) |
+| 04 Post-training encoder | Training-free evidence (evidence_v2), QAFE D1 and QAFE ablations (R, share, crop scale, 50% budget) done Nov 30; PT-1 / trained QAFE: Vedaang's workstream, no result yet. | [Phase 04](04_post_training_encoder/README.md) |
 
 ## Current focus
 Writing the Dec 3 paper from `docs/RESULTS.md`; post-training in parallel (Vedaang, GPUs 4-7).
@@ -18,7 +18,7 @@ Writing the Dec 3 paper from `docs/RESULTS.md`; post-training in parallel (Vedaa
 2. Set C role (draft IDs derive from dev; leakage risk) and the adaptor compressor (config DivPrune; Set B favors lowres).
 
 ## Open issues
-- Noise-corrected oracle missing outside GQA/TextVQA; batch-1 latency missing for k = .75; QAFE ChartQA rows use `relaxed` (paired comparisons valid).
+- `04_loop_results` noise columns incomplete (row filter excludes `exp_noise`); the 23-dataset noise-corrected oracle is in `final_nov30/noise_corrected_oracle.csv`. RESULTS section 7 ChartQA uses `relaxed` (7b regraded). Figures are drafts (compression Pareto mixes R; latency panel line order).
 - Tiny-model CPU tests fail on Inara where `causal_conv1d` needs CUDA (environment, not code); `test_pool.py` old fixture errors.
 - Thinking comparison at current config missing; API reference "used by" columns may be stale.
 

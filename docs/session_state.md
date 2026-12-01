@@ -1,4 +1,4 @@
-# Session state — Nov 30, 2026, ~13:30 EST
+# Session state — Nov 30, 2026, ~21:00 EST
 
 ## Mandate
 Training-free experiments for the Dec 3 paper (Vedaang, Nov 30): run on Inara GPUs 0-3 only; agent may launch full runs
@@ -22,5 +22,6 @@ All in `docs/RESULTS.md` (sections 1-10 Nov 30; section 11 earlier records). Exp
 ## Next
 1. Vedaang: fix the reading of the 2% preregistration margin, then write the verdict line in RESULTS section 2.
 2. Paper: teammates write from RESULTS; figures in `execution_results/inara_pull/nov30/figures/` (`notebooks/mvp_results.ipynb`).
-3. Optional if time: noise-corrected oracle for all datasets; batch-1 latency for k=.75; QAFE ChartQA regrade with relaxed_clean.
+3. Done since 13:30: QAFE ablations (`configs/queue_qafe_ablations.yaml`, RESULTS 7b), noise-corrected oracle (23 datasets), QAFE ChartQA regrade; all analysis notebooks and `mvp_results` PASS at 20:51.
+5. Open: fix `04_loop_results` row filter to include `exp_noise`; refresh RESULTS section 7 ChartQA with relaxed_clean; polish draft figures for the paper.
 4. Inara reboot at ~10:53 killed all tmux sessions (also Vedaang's `gym_rivertam`, `shastra_jupyter`, `simontam_tunnel`).
