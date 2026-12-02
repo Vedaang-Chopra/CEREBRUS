@@ -33,7 +33,7 @@ sources:
     repo: UI-MOPD/AndroidControl-Star
     split: train
     pilot: 300
-    full: 1000
+    full: 600  # 1000 needs 1032 episodes; only 771 survive the filters (Dec 2)
   xlam:
     repo: Salesforce/xlam-function-calling-60k
     split: train
