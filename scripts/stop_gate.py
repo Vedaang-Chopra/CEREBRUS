@@ -20,7 +20,7 @@ from adaloop import api  # noqa: E402
 def main() -> None:
     """Parse arguments and run the requested steps."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--steps", type=int, nargs="+", choices=[1, 2, 3], default=[1, 2, 3])
+    parser.add_argument("--steps", type=int, nargs="+", choices=[1, 2, 3, 4], default=[1, 2, 3])
     args = parser.parse_args()
     cfg = api.load_config(ROOT / "configs" / "mvp.yaml")
     ctrl = api.load_config(ROOT / "configs" / "controller.yaml")

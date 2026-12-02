@@ -32,6 +32,12 @@ ks: [1.0, 0.5, 0.25]             # keep fraction the passes run at; cost_ref is 
 fixed_report: [1, 2, 3]          # fixed R shown in the matched-cost table (all of 1..5 are in the curves)
 bootstrap: {n_boot: 10000, seed: 0}
 
+adaptor:
+  lr: 0.001
+  weight_decay: 0.01
+  epochs: 300
+  train_sets: [main_only, all_tasks]
+
 look_labels:
   k0: [0.25, 0.5]
   probe: {passes: [1, 2, 3, 4], folds: 5, c: 0.01, max_iter: 3000, min_per_class: 5, seed: 0}

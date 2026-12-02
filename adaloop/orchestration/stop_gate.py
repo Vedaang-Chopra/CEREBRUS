@@ -9,6 +9,9 @@ import pandas as pd
 import torch
 
 from adaloop.core.controller.look_labels import LABELS, cv_auroc, look_labels
+from adaloop.core.controller.linear_adaptor import (
+    fit_head, head_probs, head_quality, pick_threshold, stop_labels, stop_metrics,
+)
 from adaloop.core.controller.probe_gate import (
     cross_fitted_scores,
     fit_linear_stop,
@@ -403,6 +406,69 @@ def load_stop_gate(cfg: dict, gate: dict, root: str | Path) -> dict[str, pd.Data
     return tables
 
 
+def run_adaptor_heads(inputs: tuple, ctrl: dict, gate: dict, out: Path) -> None:
+    """Step 4: fit linear heads on training items and evaluate them on all report tasks."""
+    data, same, decode = inputs
+    h = data.h[:, data.h_index[0]]
+    correct = data.correct[:, 0]
+    cost = data.flops_cell[:, 0] / data.cost_ref[:, None]
+    split = data.keys["split"].to_numpy()
+    tasks = data.keys["benchmark"].to_numpy()
+    curves, matched, fits, stops, quality, logs, thresholds = [], [], [], [], [], [], []
+    for train_set in gate["adaptor"]["train_sets"]:
+        eligible = np.isin(tasks, gate["main_tasks"]) if train_set == "main_only" else ~np.isin(tasks, gate["judge_sets"])
+        train, val = (split == "train") & eligible, (split == "val") & eligible
+        if not train.any() or not val.any():
+            raise ValueError(f"{train_set}: both train and val items are required")
+        weights = {part: task_weights(pd.Series(tasks[mask])) for part, mask in (("train", train), ("val", val))}
+        exits = {}
+        for seed in ctrl["seeds"]:
+            for arch in ("adaptor_A_correct", "adaptor_B_stop"):
+                models = {}
+                for lam in ctrl["lambdas"]:
+                    label = correct if arch == "adaptor_A_correct" else stop_labels(correct, cost, lam)
+                    key = None if arch == "adaptor_A_correct" else lam
+                    if key not in models:
+                        count = correct.shape[1] if key is None else correct.shape[1] - 1
+                        x = h[train, :count].reshape(-1, h.shape[-1])
+                        xv = h[val, :count].reshape(-1, h.shape[-1])
+                        model, mean, std, history = fit_head(x, label[train, :count].ravel(),
+                            np.repeat(weights["train"], count), xv, label[val, :count].ravel(),
+                            np.repeat(weights["val"], count), {**gate["adaptor"], "seed": seed})
+                        models[key] = head_probs(model, mean, std, h)
+                        logs.extend({"train_set": train_set, "arch": arch, "lam": key, "seed": seed, **row}
+                                    for row in history)
+                    p = models[key]
+                    tau = pick_threshold(p[val], (correct - lam * cost)[val], weights["val"])
+                    exits[arch, lam, seed] = (threshold_exits(p, tau), False)
+                    thresholds.append({"train_set": train_set, "arch": arch, "lam": lam, "seed": seed, "tau": tau})
+                    for part, mask in (("train", train), ("val", val), ("report", split == "report")):
+                        if mask.any():
+                            metrics = head_quality(p[mask], label[mask], task_weights(pd.Series(tasks[mask])), tau)
+                            quality.append({"train_set": train_set, "arch": arch, "lam": lam, "seed": seed,
+                                            "part": part, **metrics})
+                            if part == "val":
+                                print(f"adaptor {arch} {train_set} lam={lam} seed={seed}: "
+                                      f"val AUROC {metrics['auroc']:.3f} | tau {tau:.3f}")
+        table, pairs = evaluate_gates(inputs, exits, ctrl, gate)
+        curves.append(table.assign(train_set=train_set))
+        matched.append(pairs.assign(train_set=train_set))
+        fits.append(fit_table(data, exits, ctrl).assign(train_set=train_set))
+        scores = {**score_rules(data, same, decode, ctrl, gate), **score_gates(data, exits, ctrl)}
+        for group, use in groups_of(data.keys, gate).items():
+            for (method, arch, lam), (_, _, paths) in scores.items():
+                if method != "gate" and not (method.startswith("fixed_") or method == "oracle"):
+                    continue
+                rows = [stop_metrics(correct[use], path[use]) for path in paths]
+                stops.append({"train_set": train_set, "arch": arch if method == "gate" else method,
+                              "lam": lam, "group": group, **pd.DataFrame(rows).mean().to_dict()})
+    for name, table in (("curves", pd.concat(curves)), ("matched", pd.concat(matched)),
+                        ("fit", pd.concat(fits)), ("stops", pd.DataFrame(stops)),
+                        ("quality", pd.DataFrame(quality)), ("train_log", pd.DataFrame(logs)),
+                        ("thresholds", pd.DataFrame(thresholds))):
+        _save(out, f"step4_{name}", table)
+
+
 def run_stop_gate(cfg: dict, ctrl: dict, gate: dict, root: str | Path, steps: list[int]) -> Path:
     """The requested steps (1: gate at k = 1; 2: gate at low k; 3: LOOK labels) -> <out_dir>/stop_gate/."""
     out = Path(root) / cfg["out_dir"] / gate["out_dir"]
@@ -419,6 +485,8 @@ def run_stop_gate(cfg: dict, ctrl: dict, gate: dict, root: str | Path, steps: li
             run_gate_at_low(data, ctrl, gate, models, out)
     if 3 in steps:
         run_look_labels(data, gate, out)
+    if 4 in steps:
+        run_adaptor_heads(data[1.0], ctrl, gate, out)
     torch.use_deterministic_algorithms(previous)
     (out / "meta.json").write_text(json.dumps({"gate": gate, "lambdas": ctrl["lambdas"], "seeds": ctrl["seeds"],
                                                "model_id": cfg["model_id"]}, indent=1) + "\n")
