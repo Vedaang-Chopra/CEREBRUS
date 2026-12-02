@@ -111,7 +111,8 @@ Reproducibility
       clean venv run verified)
 - [x] README: headline numbers, CPU and GPU commands, model/dataset revisions, versions, seeds, attribution
 - [x] `scripts/make_submission_zip.sh` (tracked files minus `archive/`, plus rows and tables)
-- [ ] ZIP built from the final commit, unzipped in a fresh folder, CPU command run there
+- [x] ZIP built at 2d8f862 (551 files, 2.9 MB), unzipped in a fresh folder, CPU command + tests run there: headline
+      reproduced, 3 passed. **Rebuild once more after the last commit before upload.**
 - [ ] LICENSE file (team decision; e.g. MIT for our code)
 - [ ] Optional: upload `paper_rows_dec02.parquet` to an HF dataset repo and link it (it is also in the ZIP)
 
