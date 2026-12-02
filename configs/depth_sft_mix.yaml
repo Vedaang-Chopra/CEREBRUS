@@ -13,6 +13,18 @@ sft_mix:
   data_config: configs/depth_sft_data.yaml
   sets_config: configs/sets.yaml
   smoke_items: 5
+  prompts:
+    androidcontrol: configs/prompts_agentic_androidcontrol.yaml
+    text_system: |
+      You answer questions.
+      You may think first. Your final reply must be exactly one line in this format and nothing else:
+      ANSWER: <answer>
+      <answer> is a single word or short phrase of at most 20 characters, with no explanation.
+
+      Examples of the format (about other questions):
+      Q: What color is the bus? → ANSWER: red
+      Q: What brand is on the sign? → ANSWER: coca-cola
+      Q: How many dogs are there? → ANSWER: 2
   # xLAM is gated and excluded from this mixture.
   sources:
     gqa: {group: visual_reasoning, kind: main, origin: lora_train, train: 250, val: 16, dev: 0}

@@ -5,6 +5,7 @@ from collections import Counter
 from functools import partial
 from pathlib import Path
 
+from adaloop.core.eval.actions import format_action
 from adaloop.core.eval.targets import best_target
 from adaloop.data.agentic import _open
 from adaloop.data.extra import _decode, _image_id, _raw
@@ -80,6 +81,32 @@ def eval_ids(cfg: dict, root: Path) -> set[tuple[str, str]]:
             for split in ("dev", "test"):
                 held.update((name, str(value)) for value in manifest["splits"].get(split, []))
     return held
+
+
+def apply_source_prompts(items: list[Item], kind: str, prompts: dict, root: Path) -> None:
+    """Add source-specific prompts using all available earlier episode steps."""
+    if kind == "text":
+        for item in items:
+            item.meta["system"] = prompts["text_system"]
+    elif kind == "episode":
+        android = load_config(root / prompts["androidcontrol"])
+        episodes = {}
+        for item in items:
+            episodes.setdefault(str(item.meta["episode_id"]), []).append(item)
+        for episode in episodes.values():
+            episode.sort(key=lambda item: item.meta["step"])
+            history = []
+            for item in episode:
+                prompt = android["first_turn"].format(goal=item.question)
+                if history:
+                    prefix, separator, question = prompt.rpartition("\n")
+                    if not separator:
+                        raise ValueError("AndroidControl first_turn must end with a question line")
+                    actions = "\n".join(f"{index}. {action}" for index, action in enumerate(history, 1))
+                    prompt = f"{prefix}\nActions so far:\n{actions}\n{question}"
+                item.meta["system"] = android["system"]
+                item.meta["prompt"] = prompt
+                history.append(format_action(item.meta["action"], *item.meta["size"]))
 
 
 def select_source(items: list[Item], source: str, spec: dict, cfg: dict,
@@ -167,7 +194,9 @@ def build_mix(cfg: dict, root: str | Path) -> dict:
     extra = load_config(root / settings["extra_config"])
     data_cfg = load_config(root / settings["data_config"])
     for source, spec in settings["sources"].items():
-        selected, dropped[source] = select_source(source_items(cfg, root, source, spec), source, spec, cfg, held)
+        items = source_items(cfg, root, source, spec)
+        apply_source_prompts(items, spec["kind"], settings["prompts"], root)
+        selected, dropped[source] = select_source(items, source, spec, cfg, held)
         assert all((row["benchmark"], str(row["item_id"])) not in held
                    for entries in selected.values() for row in entries), f"{source}: held-out item selected"
         if spec["kind"] == "main":
