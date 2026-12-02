@@ -287,6 +287,40 @@ multi-annotator sets), and evaluate on held-out tasks too. Tables: `execution_re
 `execution_results/inara_pull/dec02/depth_sft/`); code `adaloop/core/train/depth_sft.py`,
 `adaloop/orchestration/depth_sft.py`, `scripts/depth_sft.py`; notebook `notebooks/03_training_adaptor/04_depth_sft.ipynb`.
 
+### 8d. Depth SFT v2: grader-matched targets and a standard-SFT control (Dec 2, exploratory, stopped early)
+Fixes to v1 (§8c, kept as is): the target is the gold string with the highest eval-grader score (`best_target`; TextVQA
+→ majority answer; items whose best target scores < 1 are dropped, 170 TextVQA items in the mixture). 20 training
+examples inspected (prompt, answer tokens, labels, loss mask: only the n answer positions + `<|end_message|>`); 5 of 10
+TextVQA targets changed. Grad accumulation verified (relative diff 1.5e-7). Text-only inference verified (GSM8K, no
+image tokens). Per-step logs (train NLL per R, lr, grad norm, memory, throughput, training FLOPs), validation at step 0 /
+every 32 steps, checkpoints kept.
+
+Three variants, same 256 `lora_train` items, order, seed, init, 96 steps × 8, lr 1e-4: **uniform**, **progressive**
+(as §8c) and **standard** = SFT at the default depth R3 only (the "more data, no depth" control; ~5× fewer training
+FLOPs: 16 s vs 78 s per step). Validation: 64 val items (32 GQA + 32 TextVQA, images disjoint from train), greedy.
+
+| Val acc (%) | step | R1 | R2 | R3 | R4 | R5 | mean |
+|---|---|---|---|---|---|---|---|
+| base | 0 | 58.4 | 68.3 | 70.3 | 68.8 | 66.1 | 66.4 |
+| standard (R3 only) | 32 | 66.9 | 66.1 | 67.2 | 71.9 | 72.3 | 68.9 |
+| uniform | 32 | 65.3 | 71.7 | 70.8 | 72.3 | 68.8 | 69.8 |
+| progressive | 32 | 63.7 | 64.4 | 68.8 | 70.8 | 71.9 | 67.9 |
+| standard | 64 | 63.7 | 68.3 | 66.7 | 65.2 | 66.7 | 66.1 |
+| uniform | 64 | 63.7 | 67.2 | 72.3 | 70.3 | 69.8 | 68.7 |
+| progressive | 64 | 59.1 | 62.2 | 68.3 | 66.7 | 66.7 | 64.6 |
+
+- The target fix works: val NLL falls 1.3 → 0.77–0.85 at every R (v1 got worse).
+- **Standard SFT ≈ depth SFT.** Uniform − standard = +0.9 points mean at step 32, inside the ~±6-point noise of 64
+  items. R3-only training also lifts R1, R4, R5: the gain is data/format exposure, not depth adaptation.
+- All variants peak at step 32, then accuracy drops while val NLL keeps falling (format overfitting).
+- Runs stopped at step ~72/96 (Vedaang, Dec 2) to switch to the learned exit gate (§8f); dev/held-out checkpoint evals
+  and the 2k mixture runs (§ DETAILS) were not done. Exploratory; 64 val items only.
+
+Outputs: Inara `execution_results/depth_sft/{pilot_v2_uniform,pilot_v2_progressive,pilot_v2_standard,mix2k_standard}/`
+(`history.jsonl`, `val_history.jsonl`, `ckpt/`, `best/`), inspection `pilot_v2/inspect/`, `mix2k/inspect/`, checks
+`checks/`; code as §8c plus `adaloop/core/eval/targets.py`, `adaloop/data/sft_mix.py`; config `configs/depth_sft.yaml`
+(`pilot_v2`, `mix2k`, `variants.standard`), `configs/depth_sft_mix.yaml`.
+
 ### 8e. Upfront compute router (Dec 2, exploratory, CPU on the saved grid)
 
 Question: can a small trained router pick the visual budget k and loop count R per item **before** decoding, and beat
@@ -331,6 +365,39 @@ the controller uses). Outputs: `execution_results/router/` (Mac copy `execution_
 `compare.csv`, `lambda_table.csv`, `arch.json`, `router_rows.parquet`; code `adaloop/orchestration/router.py`,
 `adaloop/core/controller/router_features.py`, `scripts/router.py`, config `configs/router.yaml`; notebook
 `notebooks/03_training_adaptor/05_compute_router.ipynb`.
+
+### 8f. Learned early-exit gate at layer 17 (Dec 2, in progress)
+Design (Vedaang, Dec 2): the Inkling looping model (`TML-d24-varloop-research`, R_max 5) plus one sigmoid gate after
+layer 17 (last core layer), MoE-router / early-exit style. After pass r the gate gives p_r = P(exit now); pass 5 always
+exits; one decision per question. LoRA (r16, q/k/v/o, layers 6–17) and gate train together:
+
+`loss = Σ_r (q_r + α/5)·CE_r` (LoRA) and `gate = Σ_r q_r·(CE_r + λ·FLOPs_r/FLOPs_5) + β·KL(q ‖ uniform)`,
+`q_r = p_r·Π_{j<r}(1 − p_j)`. α = 0.1 (auxiliary uniform-depth SFT, against gradient starvation of deep passes),
+λ = 0.1, β = 0.01, gate lr 1e-3, LoRA lr 1e-4.
+
+- **Gate input:** layer-17 state at the last *prompt* token from a prompt-only forward (training and inference). Gate
+  init w = 0, per-pass biases → uniform exit prior (q = 0.2 each).
+- **Inference:** threshold τ tuned on `sft_val` only; compared with τ = 0.5, probabilistic halting, fixed R1–R5, oracle.
+  FLOPs are for a simulated early exit (cost of the chosen r + gate); latency is not measured.
+- **Checks (GPU, PASS):** causality: gradient of the gate's input state w.r.t. appended answer-token embeddings is
+  exactly 0 at R1 and R5 (prompt-token gradient 24–52). A value comparison cannot test this: bf16 kernels shift the
+  state 3–11% when *any* tokens are appended, even same-length different ones. Gradient flow: gate 5.5, LoRA 41.
+  KV depth: early-exit generation = fixed-R tokens, exactly r core passes on every decode step (both test items at R5).
+- **Sanity run** (22 mixture items, 2 per source, 60 steps × 4; val = those 22 + 176 `sft_val`): step-0 validation:
+
+| Policy (step 0, 198 items) | Acc % | Simulated cost (vs R5) |
+|---|---|---|
+| fixed R1 / R2 / R3 / R4 / R5 | 56.1 / 62.6 / 63.1 / 62.1 / 64.1 | — / — / — / — / 1.00 |
+| untrained gate, τ = 0.3 (val-tuned) | 63.1 | 0.67 |
+| untrained gate, probabilistic | 61.6 | 0.67 |
+| oracle (cheapest correct depth) | 68.1 | 0.58 |
+
+  Headroom from choosing depth is +4.0 points over R5 at most; the main possible gain is compute (oracle 0.58 of R5).
+  After one update the exit mass moved toward R5 (q = 0.10/0.12/0.14/0.20/0.44). Run continues; results to follow.
+
+Code: `adaloop/core/controller/halting.py`, `adaloop/orchestration/halt_sft.py`, `adaloop/analysis/halting.py`,
+`scripts/halt_sft.py`, `configs/halt_sft.yaml`, tests `tests/adaloop/test_halting.py`; notebook
+`notebooks/03_training_adaptor/06_halting_gate.ipynb`. Outputs: Inara `execution_results/halt_sft/{checks,sanity_lam0.1}/`.
 
 ## 9. Limitations and known gaps
 

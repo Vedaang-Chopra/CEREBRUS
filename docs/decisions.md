@@ -252,3 +252,13 @@ One entry per gate or design decision. Newest at the bottom. Format:
 - Inara rebooted ~10:53; all runs resumed from saved rows (append-only, skip done).
 - Results are exploratory (dev only; protocol not frozen; sealed test untouched). The 2% preregistration verdict waits
   for Vedaang's reading of the margin; numbers are in `docs/RESULTS.md`.
+
+## 2026-12-02 · Adaptor: stop depth SFT, train a learned exit gate at layer 17
+- Depth SFT v2 (grader-matched targets) improved val accuracy, but standard R3-only SFT gave the same gain (RESULTS §8d),
+  so depth SFT does not show depth adaptation. Vedaang stopped it and set the adaptor design: Inkling looping model,
+  R_max 5, one sigmoid gate after layer 17 deciding exit vs loop, trained with SFT + an accuracy-vs-cost gate loss
+  (MoE / early-exit style). LoRA + gate together; one decision per question from the last prompt token.
+- Corrections adopted before training (Vedaang): gate init to a uniform exit distribution; gate reads the last prompt
+  token only; threshold calibrated on validation and compared with probabilistic halting; auxiliary uniform-depth SFT
+  against gradient starvation; KV-cache depth check. FLOPs reported for a simulated early exit (latency not measured).
+- Data: sanity run on 2 items per mixture source first, then the 2k mixture (1 epoch, λ = 0.1), then a λ sweep.

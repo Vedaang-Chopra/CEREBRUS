@@ -1306,3 +1306,41 @@ the frozen VLM. It reuses the controller's reward and matched-cost machinery.
   - No vision-tower features yet.
   - Transfer is impossible on the current extra grids, which hold dev rows only.
   - Dev was inspected before, so all numbers are exploratory.
+
+## Depth SFT v2, 2k mixture and learned exit gate (Dec 2, 2026)
+Results: RESULTS §8d (depth SFT v2 + standard control) and §8f (layer-17 exit gate). Specs (git-ignored):
+`.hermes/plans/065a`–`065d`, `067_halting_gate.md`.
+
+### 2k training mixture (`execution_results/depth_sft_data/mix2k/`)
+Builder `scripts/build_depth_sft_mix.py`, config `configs/depth_sft_mix.yaml`, seed fixed; splits disjoint by image
+(image sources), episode (AndroidControl) or question (text). No test split read; leakage asserted against held dev/test
+manifests. 2,000 `sft_train` / 176 `sft_val` (16 per source) / 160 `sft_dev` (32 per text/agentic source).
+
+| Group | Source (train) |
+|---|---|
+| visual reasoning | gqa 250, clevr 150 |
+| OCR / documents | textvqa 250, docvqa 125, chartqa 125 |
+| math | gsm8k 175, math_short 125, mathvista 150 |
+| text reasoning | arc_challenge 175, triviaqa 175 |
+| agentic | androidcontrol 300 |
+
+- Drops: 170 TextVQA items whose best target scores < 1; 1 MathVista item with no target. xLAM left out (gated on HF).
+- AndroidControl full pool lowered to 600 (1,000 failed: 771/1,032 episodes usable).
+- Per-item prompts (batch 065c): AndroidControl uses `configs/prompts_agentic_androidcontrol.yaml` (action space) plus
+  "Actions so far:" with earlier gold actions; text sources use an image-free system prompt. Before this fix the model
+  answered "Open" at every depth. After it, R1 predicts `open_app("WinZip")` (correct, NLL 0.02); R2–R5 switch to
+  `click(500,500)`. GSM8K text-only check: R1 2 → R3 10 → R5 14, gold 18.
+
+### Depth SFT v2 runs (stopped)
+- Pilot v2: uniform, progressive (GPUs 0–3) stopped at step ~72/96; standard finished 96 steps (final validation cut).
+- mix2k: standard (eff 16, lr 1e-5, 3 epochs, 375 steps) stopped at step ~40; uniform/progressive never started.
+- Peak memory 26.4–27.3 GB per A40 pair; ~79 s/step (eff 8, 5 depths), ~16 s/step standard.
+
+### Learned exit gate checks
+- First leakage check compared state values (prompt-only vs prompt + answer) and failed (max abs diff 1.25–4.0).
+  Diagnosis: same-length *different* appended tokens also change the T−1 state by 2.5–11% (repeat run: 0), first at
+  layer 2 attention (rel 9e-4, below bf16 resolution); masks and short convolutions in `modeling_inkling2_loop.py` are
+  causal. The gradient of the T−1 state w.r.t. appended-token embeddings is exactly 0 at R1 and R5, so the shift is
+  bf16 kernel numerics, not leakage. The check is now this gradient test (`gate_leakage_check`).
+- Diagnostic scripts (not in git): Inara `execution_results/halt_sft/{leak_diag,leak_layer,leak_grad,leak_fp32}.py`.
+  fp32 on 4 GPUs ran out of memory (the loader fills GPU 0 first).

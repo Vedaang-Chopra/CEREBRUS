@@ -1,4 +1,4 @@
-# Project status — Nov 30, 2026
+# Project status — Dec 2, 2026
 
 Build priorities and stage criteria: [DEC3_MVP](DEC3_MVP.md). Full-project guide: [IMPLEMENTATION](IMPLEMENTATION.md). Results report: [RESULTS](RESULTS.md).
 
@@ -7,11 +7,11 @@ Build priorities and stage criteria: [DEC3_MVP](DEC3_MVP.md). Full-project guide
 | 00 Datasets | 11 core datasets grown to 128 dev items (DocVQA 80); capability catalogue; Set B128. Set C draft still awaits decision. | [Phase 00](00_datasets/README.md) |
 | 01 Looping | Loop depth R1-R5 on B128 + Set B, reruns for noise: done Nov 30. Current-config thinking comparison missing. | [Phase 01](01_looping/README.md) |
 | 02 Pruning | 8 methods at k = .25/.5/.75 (R1) and lowres/DivPrune k x R (R1-R5) on Set B: done Nov 30; batch-1 latency pass done (k = .75 cells missing). | [Phase 02](02_pruning/README.md) |
-| 03 Controller | Adaptive-looping analysis (fixed R, stability, confidence, saved controllers, oracle) done Nov 30, exploratory; headroom_gate path fixed. | [Phase 03](03_training_adaptor/README.md) |
+| 03 Controller | Training-free analysis done Nov 30. Dec 2: linear stop adaptors (no win, §8b), depth SFT v1/v2 (no gain beyond standard SFT, §8c–8d), upfront router (no gain, §8e). Now training the learned layer-17 exit gate (LoRA + gate, accuracy vs cost, §8f): checks PASS, sanity run in progress. | [Phase 03](03_training_adaptor/README.md) |
 | 04 Post-training encoder | Training-free evidence (evidence_v2), QAFE D1 and QAFE ablations (R, share, crop scale, 50% budget) done Nov 30; PT-1 / trained QAFE: Vedaang's workstream, no result yet. | [Phase 04](04_post_training_encoder/README.md) |
 
 ## Current focus
-Writing the Dec 3 paper from `docs/RESULTS.md`; post-training in parallel (Vedaang, GPUs 4-7).
+Learned early-exit gate at layer 17 (RESULTS §8f): sanity run, then 2k mixture at λ = 0.1, then a λ sweep. Paper from `docs/RESULTS.md`.
 
 ## Decisions needed
 1. Reading of the Oct 1 preregistration margin (2 points absolute vs 2% relative; point estimate vs CI bound) before a verdict is written.
