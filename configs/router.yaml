@@ -1,6 +1,7 @@
 # CPU-only upfront routing over the padded main grid.
 grid_padded: true
 grid_file: grid.parquet
+embedding_key: model.llm.embed.weight
 out_dir: execution_results/router
 lambdas: [0.0, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2]
 seeds: [0, 1, 2]

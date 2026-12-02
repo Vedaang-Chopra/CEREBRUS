@@ -40,18 +40,19 @@ def router_feature_blocks(grid: pd.DataFrame, questions: Mapping[tuple, str],
     return out
 
 
-def embedding_from_cache(model_id: str):
+def embedding_from_cache(model_id: str, embedding_key: str) -> np.ndarray:
     """Read only the decoder embedding tensor from locally cached safetensors."""
     from huggingface_hub import snapshot_download
     from safetensors import safe_open
 
     folder = Path(snapshot_download(model_id, local_files_only=True))
     index = json.loads((folder / "model.safetensors.index.json").read_text())
-    keys = [key for key in index["weight_map"] if key.endswith("embed_tokens.weight")]
-    if len(keys) != 1:
-        raise ValueError(f"expected exactly one embed_tokens.weight, found {keys}")
-    with safe_open(folder / index["weight_map"][keys[0]], framework="pt", device="cpu") as handle:
-        return handle.get_tensor(keys[0]).float().numpy()
+    weights = index["weight_map"]
+    if embedding_key not in weights:
+        keys = [key for key in weights if "embed" in key.lower()]
+        raise ValueError(f"embedding key {embedding_key!r} not found; available embed keys: {keys}")
+    with safe_open(folder / weights[embedding_key], framework="pt", device="cpu") as handle:
+        return handle.get_tensor(embedding_key).float().numpy()
 
 
 def lazy_image_size(item) -> tuple[int, int]:
@@ -100,7 +101,7 @@ def load_router_features(grid: pd.DataFrame, items: Sequence, model_id: str, cac
     tokenizer = processor.tokenizer
     ids = {key: tokenizer(questions[key], return_tensors="pt", add_special_tokens=False)["input_ids"].squeeze(0).tolist()
            for key in keys}
-    blocks = router_feature_blocks(grid, questions, ids, sizes, embedding_from_cache(model_id))
+    blocks = router_feature_blocks(grid, questions, ids, sizes, embedding_from_cache(model_id, cache_config["embedding_key"]))
     cache.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(cache, config_hash=np.array(digest), benchmark=np.array([k[0] for k in keys]),
                         item_id=np.array([k[1] for k in keys]),
