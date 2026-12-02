@@ -580,6 +580,31 @@ python scripts/stop_gate.py --steps 4` (CPU, minutes; the cost model needs the H
 - all_tasks train set (vs main_only): A on GQA+TextVQA −2.4 [−4.8, −0.1] vs fixed R3, B −2.2 [−4.5, 0.1]; no better.
 - Tables: `step4_{curves,matched,fit,stops,quality,train_log,thresholds}.csv` under `execution_results/mvp/stop_gate/`.
 - Limits: ~1k training items from two tasks; 32 items per extra task; same-image items resampled as independent.
+
+## Variable-depth SFT (Dec 2, 2026)
+Summary and tables: `docs/RESULTS.md` §8c. Commits f8765d0 (trainer), 7a4370e (data builders).
+- Commands (Inara, `HF_HOME=<learning_env>/Deep-Learning/model_training/.hf HF_HUB_OFFLINE=1`):
+  `python scripts/depth_sft.py check --gpus 2,3`, `overfit --variant uniform|progressive`,
+  `train --variant V --stage pilot --gpus 0,1`, `eval --model base|uniform|progressive --rerun 0|1`. Config
+  `configs/depth_sft.yaml` (extends `train_lora.yaml`; LoRA r16 α32 on q/k/v/o of layers 6–17, 48 modules).
+- Design: with `nll_{r−1}` detached, each loss term depends on one forward only, so R = 1..5 are five teacher-forced
+  forwards, each with its own backward (one graph alive). Same gradients as deep supervision in one R=5 forward; no
+  coda surgery; ~2.4× the compute of a single forward with per-pass readouts.
+- Checks (pair 2,3, A40): training-path NLL = eval-path NLL at R = 1..5 (|diff| 0, 2 items). Grad norm at the last core
+  layer's output per pass 0.00096, 0.00095, 0.0011, 0.0019, 0.0036 (all > 0); LoRA grads > 0 in layers 6–17.
+  One sample (5 depths): 9.9 s, 26.4 GB peak.
+- Overfit (16 items, 60 steps × 4, lr 5e-4): mean NLL per depth 0.95/0.74/0.75/0.77/0.75 → < 1e-4 for both. PASS.
+- Pilot: both variants 96 steps × 8, ~2.1 h each in parallel on pairs (0,1), (2,3). Train NLL (mean of last 12 steps)
+  uniform 0.54/0.51/0.49/0.52/0.52, progressive 0.61/0.54/0.52/0.54/0.53.
+- Quick step-25 probe (16 dev items, pair 4,5): uniform fixed its answer after pass 1 on 94% of items (base 62%,
+  progressive 81%); superseded by the full eval.
+- Eval: 256 dev items × R 1..5 × {base, uniform, progressive} × 2 runs = 7,680 rows, ~19 min per 1,280 rows. Batch-1
+  greedy reruns agree 100%, so the noise term is 0 in this setup (the 3.4% flip rate of §3 came from batched runs).
+- Target confound: `gold_answer_ids` uses `answers[0]`; for TextVQA (10 annotators) it differs from the majority answer
+  on 20% of dev items. Fix before the next run: majority answer for multi-annotator benchmarks.
+- Data builders (064b): GSM8K, ARC-Challenge, TriviaQA, MATH-short, AndroidControl smoke-built (5 items each, leakage
+  checks vs dev / ctrl_train questions and eval images; 1 AndroidControl episode dropped). xLAM is gated: needs the
+  dataset terms accepted on the HF account. Text-only items not yet run through the model.
 ## H3: is attention in the right region a stop signal? (Nov 28, 2026)
 > Status (Nov 29, 2026): current evidence note, rewritten Nov 29 | CPU analysis of saved captures; small-sample limits apply. See `README.md`.
 

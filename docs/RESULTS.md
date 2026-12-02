@@ -251,6 +251,42 @@ FLOPs, and it does not generalize to unseen tasks. Same conclusion as §8 and th
 `adaloop/core/controller/linear_adaptor.py`, `scripts/stop_gate.py --steps 4`; notebook
 `notebooks/03_training_adaptor/01_stop_or_loop.ipynb` Step-12.
 
+### 8c. Variable-depth SFT pilot (Dec 2, exploratory, first post-training run)
+LoRA r16 on q/k/v/o of the shared core layers 6–17; everything else frozen. Gold-answer CE at R = 1..5 (one
+teacher-forced forward per R, gradients through every executed pass). **uniform**: `Σ_r nll_r / 5`. **progressive**:
+`Σ_r (r/15)·nll_r + 0.5·¼·Σ_r relu(nll_r − nll_{r−1}.detach())`. Same 256 `lora_train` items (128 GQA + 128 TextVQA),
+order, seed, init and budget (96 steps × 8 samples, ~3 epochs, lr 1e-4, A40 pair, 26–27 GB, ~78 s/step). Eval: 256 dev
+items (128 + 128), R = 1..5, batch 1 greedy, 2 runs (identical: batch-1 decoding is deterministic, so the noise term is
+0 here).
+
+| Model | R1 | R2 | R3 | R4 | R5 | R1→R5 gain |
+|---|---|---|---|---|---|---|
+| base | 61.9 | 62.3 | 63.7 | 65.3 | 63.5 | +1.6 |
+| uniform | 57.5 | 59.8 | 61.7 | 61.6 | 60.5 | +3.0 |
+| progressive | 57.2 | 59.8 | 61.0 | 62.1 | 62.1 | +4.9 |
+
+Macro accuracy (%) over GQA and TextVQA. Paired difference vs base, macro: −1.4 to −4.6 points at every R for both
+variants; every macro 95% CI includes 0 (e.g. progressive R1 −4.6 [−9.7, 0.5], R5 −1.4 [−5.7, 2.7]).
+Per task: GQA is flat (progressive R5 +2.3 [−3.1, 7.8]); TextVQA loses 3–8.5 points (progressive R1 −8.5
+[−16.4, −0.9], the only interval that excludes 0).
+
+- **Loops are more useful after progressive SFT, but only because shallow loops got worse.** R1 drops 4.6 points, so
+  the larger R1→R5 gain (+4.9 vs +1.6) is degradation at early depth, not better deep reasoning. No depth beats base.
+- Transitions (macro counts, 256 items): progressive wrong→right R1→R2 17 vs base 10; right→wrong R4→R5 2 vs base 5.
+  Progressive removes the base model's R4→R5 drop (R5 = R4); uniform does not.
+- Oracle-R headroom (noise-corrected, macro): base 3.3, uniform 4.2, progressive 3.8 points. No change that matters.
+- FLOPs: identical per R (LoRA cost is negligible), so the accuracy-vs-FLOPs curves are the table above.
+- **Confound found:** the training target is the first gold string. For TextVQA that is one annotator's answer, which
+  differs from the majority answer in 26 of 128 dev items (20%; e.g. "harvers" vs "croft"). TextVQA, where all the
+  loss is, was trained on partly wrong targets. Also ~3 epochs on 256 items (train NLL 1.15 → 0.55) risks
+  memorization. Some lost answers are real OCR errors ("Reebok" → "adidas", "LET" → "toilet").
+
+Verdict: in this pilot, neither variant improves accuracy at any depth. Progressive gives the depth curve the intended
+shape (monotone, no late drop), but by lowering R1. Before a larger run: fix the gold target (majority answer for
+multi-annotator sets), and evaluate on held-out tasks too. Tables: `execution_results/depth_sft/tables/` (Mac copy
+`execution_results/inara_pull/dec02/depth_sft/`); code `adaloop/core/train/depth_sft.py`,
+`adaloop/orchestration/depth_sft.py`, `scripts/depth_sft.py`; notebook `notebooks/03_training_adaptor/04_depth_sft.ipynb`.
+
 ## 9. Limitations and known gaps
 
 - Results use dev only; the test protocol is not frozen and sealed test data were not touched.

@@ -22,6 +22,8 @@ All in `docs/RESULTS.md` (sections 1-10 Nov 30; section 11 earlier records). Exp
 ## Dec 2 update
 - Linear h_last adaptors A (correctness) and B (cost-aware stop): `scripts/stop_gate.py --steps 4`, commit 74b0606, results RESULTS §8b. No win over fixed R3 at matched FLOPs; no transfer to unseen tasks. Notebook `03_training_adaptor/01_stop_or_loop.ipynb` Step-12 ready for Vedaang to run. 10k GPU capture and LoRA/joint SFT on hold pending Vedaang's decision.
 
+- Variable-depth SFT pilot (uniform, progressive; GQA+TextVQA, 256 items): RESULTS §8c. No accuracy gain at any R; progressive makes the depth curve monotone by lowering R1. Confound: gold target = answers[0] (TextVQA minority answer on 20%). Data builders for text-only/agentic smoke OK; xLAM gated. Notebook `03_training_adaptor/04_depth_sft.ipynb` ready for Vedaang. Full 10k run on hold.
+
 ## Next
 1. Vedaang: fix the reading of the 2% preregistration margin, then write the verdict line in RESULTS section 2.
 2. Paper: teammates write from RESULTS; figures in `execution_results/inara_pull/nov30/figures/` (`notebooks/mvp_results.ipynb`).
