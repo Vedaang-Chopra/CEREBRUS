@@ -1,0 +1,14 @@
+extends: depth_sft_mix.yaml
+
+halt_sft:
+  R_max: 5
+  prior: uniform
+  lam: 0.1
+  beta: 0.01
+  alpha: 0.1
+  gate_lr: 1.0e-3
+  taus: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+  sanity: {n_per_source: 2, steps: 60, eff_batch: 4, lr: 1.0e-4, warmup_steps: 0, schedule: constant,
+           eval_every: 20, print_every: 5}
+  mix2k: {epochs: 1, eff_batch: 16, lr: 1.0e-4, warmup_steps: 10, schedule: cosine, min_lr_ratio: 0.1,
+          eval_every: 40, print_every: 10, val_max_items: 176}

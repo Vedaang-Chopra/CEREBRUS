@@ -8,8 +8,8 @@ from adaloop.schemas.vlm import LoadedVLM
 
 
 @contextmanager
-def record_pass_states(vlm: LoadedVLM, batch: bool = False) -> Iterator[list[torch.Tensor]]:
-    """Yield a list that gets the last core layer's output at the last prompt position, once per core pass."""
+def record_pass_states(vlm: LoadedVLM, batch: bool = False, position: int = -1) -> Iterator[list[torch.Tensor]]:
+    """Yield the last core layer's output at position, once per core pass."""
     # Each entry is a float32 CPU vector (hidden_size,), pass 1 first: R entries per forward or `generate`.
     # With `batch` each entry is (B, hidden_size); prompts must be padded on the left. Use one context per call.
     language_model = vlm.model.model.language_model
@@ -20,7 +20,7 @@ def record_pass_states(vlm: LoadedVLM, batch: bool = False) -> Iterator[list[tor
         B, T, _ = output.shape
         assert batch or B == 1, f"record_pass_states supports one item without `batch`, got batch {B}"
         if T > 1:  # the prompt forward; cached decode steps have T = 1 and are skipped
-            last = output[:, -1] if batch else output[0, -1]
+            last = output[:, position] if batch else output[0, position]
             states.append(last.detach().float().cpu())
 
     handle = last_core_layer.register_forward_hook(hook)

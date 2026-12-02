@@ -324,6 +324,19 @@ def average_sample_metrics(samples: Sequence[dict]) -> dict:
             for key in keys}
 
 
+def scheduled_item(items: Sequence[Item], index: int, seed: int) -> Item:
+    """Select an item using the depth-SFT per-epoch deterministic shuffle."""
+    epoch, position = divmod(index, len(items))
+    order = np.random.default_rng(seed + epoch).permutation(len(items))
+    return items[int(order[position])]
+
+
+def depth_scheduler(optimizer: torch.optim.Optimizer, stage: dict, steps: int):
+    """Create the common warmup and decay schedule for optimizer groups."""
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, lambda step: lr_multiplier(
+        step, steps, stage["warmup_steps"], stage["schedule"], stage.get("min_lr_ratio", 0.0)))
+
+
 def train_depth_sft(vlm: LoadedVLM, peft_model: "PeftModel", items: Sequence[Item], cfg: dict, variant: str,
                     out_dir: str | Path, steps: int, eff_batch: int, val_items: Sequence[Item] = (),
                     stage: dict | None = None) -> list[dict]:
@@ -341,8 +354,7 @@ def train_depth_sft(vlm: LoadedVLM, peft_model: "PeftModel", items: Sequence[Ite
     out.mkdir(parents=True, exist_ok=True)
     params = lora_parameters(vlm)
     optimizer = torch.optim.AdamW(params.values(), lr=stage["lr"], weight_decay=train["weight_decay"])
-    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda step: lr_multiplier(
-        step, steps, stage["warmup_steps"], stage["schedule"], stage.get("min_lr_ratio", 0.0)))
+    scheduler = depth_scheduler(optimizer, stage, steps)
     record = {"variant": variant, "seed": settings["seed"], "eff_batch": eff_batch, "steps": steps,
               "items_hash": config_hash({"items": [[i.benchmark, i.item_id] for i in items],
                                          "val": [[i.benchmark, i.item_id] for i in val_items]}),
@@ -374,9 +386,7 @@ def train_depth_sft(vlm: LoadedVLM, peft_model: "PeftModel", items: Sequence[Ite
             checkpointing = bool(getattr(language, "is_gradient_checkpointing", False) or
                                  getattr(language, "is_activation_checkpointing", False))
             for index in range(step * eff_batch, (step + 1) * eff_batch):
-                epoch, position = divmod(index, len(items))
-                order = np.random.default_rng(settings["seed"] + epoch).permutation(len(items))
-                item = items[int(order[position])]
+                item = scheduled_item(items, index, settings["seed"])
                 ids = gold_answer_ids(vlm, item, cfg)
                 if ids is None:
                     raise ValueError(f"unscorable item {item.item_id}")

@@ -908,3 +908,10 @@ __all__ += [
 from adaloop.analysis.router import plot_router_curves  # noqa: E402
 
 __all__ += ["plot_router_curves"]
+
+# learned early-exit gate at layer 17 (simulated early exit; CPU analysis)
+from adaloop.analysis.halting import (  # noqa: E402
+    halting_comparison, halting_policy_table, plot_halt_history, plot_halt_policies,
+)
+
+__all__ += ["halting_comparison", "halting_policy_table", "plot_halt_history", "plot_halt_policies"]
