@@ -238,24 +238,65 @@ def train_halt_sft(vlm: LoadedVLM, peft_model, gate: HaltGate, items: Sequence[I
 
 
 def gate_leakage_check(vlm: LoadedVLM, items: Sequence[Item], cfg: dict) -> list[dict]:
-    """Compare prompt-only and teacher-forced last-prompt states at every pass."""
-    R = cfg["halt_sft"]["R_max"]
+    """Check last-prompt state gradients cannot depend on future token embeddings."""
+    R_max = cfg["halt_sft"]["R_max"]
+    language = vlm.model.model.language_model
+    last = language.layers[language.config.loop_layer_index_end - 1]
     result = []
-    for item in items:
-        inputs = item_inputs(vlm, item, teacher_run_config(cfg))
-        ids = gold_answer_ids(vlm, item, cfg)
-        if ids is None:
-            raise ValueError(f"unscorable item {item.item_id}")
-        prompt = prompt_pass_states(vlm, inputs, R)
-        longer = append_ids(inputs, ids[:-1].tolist())
-        set_loops(vlm, R)
-        with torch.no_grad(), record_pass_states(vlm, position=inputs["input_ids"].shape[1] - 1) as states:
-            vlm.model(**longer, use_cache=False, logits_to_keep=1)
-        if len(states) != R:
-            raise RuntimeError(f"expected {R} teacher-forced pass states, got {len(states)}")
-        diffs = (prompt - torch.stack(states)).abs().amax(dim=1).tolist()
-        result.append({"benchmark": item.benchmark, "item_id": item.item_id, "max_abs_diff": diffs})
-        assert max(diffs) < 1e-2, f"gate target leakage check failed: {diffs}"
+    trainable = [parameter for parameter in vlm.model.parameters() if parameter.requires_grad]
+    try:
+        for parameter in trainable:
+            parameter.requires_grad_(False)
+        for item in items:
+            inputs = item_inputs(vlm, item, teacher_run_config(cfg))
+            ids = gold_answer_ids(vlm, item, cfg)
+            if ids is None or not len(ids):
+                raise ValueError(f"unscorable item {item.item_id}")
+            tokens = ids.tolist()
+            suffix = (tokens * (3 // len(tokens) + 1))[:3]
+            longer = append_ids(inputs, suffix)
+            T = inputs["input_ids"].shape[1]
+            for R in sorted({1, R_max}):
+                set_loops(vlm, R)
+                with torch.no_grad(), record_pass_states(vlm, position=T - 1) as prompt:
+                    vlm.model(**inputs, use_cache=False, logits_to_keep=1)
+                if len(prompt) != R:
+                    raise RuntimeError(f"expected {R} prompt pass states, got {len(prompt)}")
+                embeddings, states = [], []
+
+                def capture_embeddings(module, args, output):
+                    value = output.detach().requires_grad_(True)
+                    embeddings.append(value)
+                    return value
+
+                def capture_state(module, args, output):
+                    states.append(output)
+
+                handles = [language.embed_tokens.register_forward_hook(capture_embeddings),
+                           last.register_forward_hook(capture_state)]
+                try:
+                    with torch.enable_grad():
+                        vlm.model(**longer, use_cache=False, logits_to_keep=1)
+                        if len(embeddings) != 1 or len(states) != R:
+                            raise RuntimeError(f"expected one embedding and {R} states; got {len(embeddings)}, {len(states)}")
+                        state = states[-1][0, T - 1].float()
+                        generator = torch.Generator(device="cpu").manual_seed(0)
+                        vector = torch.randn(state.shape, generator=generator).to(state.device)
+                        grad = torch.autograd.grad((state * vector).sum(), embeddings[0])[0]
+                    prompt_norm = float(grad[:, :T].float().norm())
+                    future_norm = float(grad[:, T:].float().norm())
+                    reference = prompt[-1].to(state.device)
+                    relative_diff = float((state.detach() - reference).norm() / reference.norm().clamp_min(1e-12))
+                finally:
+                    for handle in handles:
+                        handle.remove()
+                result.append({"benchmark": item.benchmark, "item_id": item.item_id, "R": R,
+                               "prompt_grad_norm": prompt_norm, "future_grad_norm": future_norm,
+                               "relative_state_diff": relative_diff})
+                assert future_norm == 0.0 and prompt_norm > 0.0, f"gate causality check failed: {result[-1]}"
+    finally:
+        for parameter in trainable:
+            parameter.requires_grad_(True)
     return result
 
 
