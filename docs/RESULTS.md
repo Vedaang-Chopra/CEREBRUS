@@ -221,6 +221,36 @@ What this shows:
 
 Source: `T3_controller_policies.csv`; it labels these selections exploratory. Why simple policies fail: signals are weak for later fixes, confidence thresholds are not reliable stop criteria, and oracle stop is privileged by access to outcomes. Signal AUROC and per-task tables: `T8_controller_signals.csv`, `T3_controller_per_task.csv`; full tables in [controller DETAILS](03_training_adaptor/DETAILS.md#nov-30-training-free-runs).
 
+### 8b. Linear adaptors on h_last (Dec 2, exploratory, CPU on saved grids)
+One `nn.Linear(d, 1)` on the layer-17 last-prompt-token state after each pass, frozen model, k=1. **A** predicts "the
+answer at this pass is correct" (BCE). **B** predicts "stopping now is at least as good as any later pass" under
+`correct − λ·cost` (BCE; an item wrong at every pass is labelled stop at pass 1). Trained on GQA+TextVQA `ctrl_train`
+(807 items), λ curve and one threshold per λ chosen on `ctrl_val` (217), reported on dev (256 main items; 13 other tasks,
+~200 items, never trained on). 3 seeds. Gate minus rule at the rule's FLOPs, accuracy points, 95% bootstrap CI:
+
+| Report set | Adaptor | vs fixed R2 | vs fixed R3 | vs answer repeats | vs oracle | Head AUROC (dev) |
+|---|---|---|---|---|---|---|
+| GQA+TextVQA | A correctness | −2.3 [−5.0, 0.4] | −1.6 [−3.9, 0.6] | −0.3 [−3.0, 2.2] | −8.5 | 0.78 (correct now) |
+| GQA+TextVQA | B cost-aware stop | +0.0 [−2.3, 2.4] | +0.5 [−1.5, 2.4] | +1.7 [−0.5, 4.0] | −7.5 | 0.65 (stop label) |
+| 13 unseen tasks | A correctness | −5.1 [−9.5, −0.8] | −6.9 [−10.3, −3.9] | n/a | −17.1 | — |
+| 13 unseen tasks | B cost-aware stop | −3.9 [−7.4, −0.4] | −5.8 [−9.1, −2.6] | n/a | −16.2 | — |
+
+- B at λ=0 on GQA+TextVQA: 66.2% at 3.6 mean passes (cost 1.13 × R3) vs fixed R4 66.1% at 4 passes (1.22 × R3). It is
+  the first learned gate whose point estimate is not below fixed R3 here, but every interval includes 0: no win.
+- A ranks correctness well (AUROC 0.78), but "correct now" is not "stop now": at matched FLOPs it loses on every set.
+- B overfits: train AUROC 0.97 vs val 0.65 (main_only). Adding the 13 extra tasks to training (dev-derived items) lowers
+  B's val AUROC to 0.53 and does not help on any report set.
+- Neither adaptor transfers: on unseen tasks both lose 4–7 points to fixed R2/R3, intervals exclude 0.
+- At λ ≥ 0.4 both heads always stop at pass 1; their curves never reach the cost of R4/R5.
+- Stop errors (GQA+TextVQA, λ=0.1): A premature stops 7.8%, unneeded loops 13.2%; B 6.5% and 16.0%. Fixed R3:
+  1.6% and 97.3% ("unneeded loop" = an earlier pass was at least as good, including all-wrong items).
+
+Verdict: hidden-state readiness is predictable (A), but a linear stop rule on it does not beat fixed depth at matched
+FLOPs, and it does not generalize to unseen tasks. Same conclusion as §8 and the Nov 28 gate. Tables:
+`execution_results/mvp/stop_gate/step4_*.csv` (Mac copy `execution_results/inara_pull/dec02/stop_gate/`); code
+`adaloop/core/controller/linear_adaptor.py`, `scripts/stop_gate.py --steps 4`; notebook
+`notebooks/03_training_adaptor/01_stop_or_loop.ipynb` Step-12.
+
 ## 9. Limitations and known gaps
 
 - Results use dev only; the test protocol is not frozen and sealed test data were not touched.

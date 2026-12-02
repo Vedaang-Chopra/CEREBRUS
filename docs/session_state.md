@@ -19,6 +19,9 @@ after a Set-A smoke; push after smoke; report = docs only (`docs/RESULTS.md`). P
 ## Results
 All in `docs/RESULTS.md` (sections 1-10 Nov 30; section 11 earlier records). Exploratory, dev only.
 
+## Dec 2 update
+- Linear h_last adaptors A (correctness) and B (cost-aware stop): `scripts/stop_gate.py --steps 4`, commit 74b0606, results RESULTS §8b. No win over fixed R3 at matched FLOPs; no transfer to unseen tasks. Notebook `03_training_adaptor/01_stop_or_loop.ipynb` Step-12 ready for Vedaang to run. 10k GPU capture and LoRA/joint SFT on hold pending Vedaang's decision.
+
 ## Next
 1. Vedaang: fix the reading of the 2% preregistration margin, then write the verdict line in RESULTS section 2.
 2. Paper: teammates write from RESULTS; figures in `execution_results/inara_pull/nov30/figures/` (`notebooks/mvp_results.ipynb`).

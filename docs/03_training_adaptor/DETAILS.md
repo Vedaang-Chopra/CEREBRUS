@@ -565,6 +565,21 @@ Linear probe on `h_last(p)` at low k, vision_limited against loop_fixable: poole
 - Items on the same image are resampled as independent in the bootstrap.
 - `gate_train_t1` loading is tested on a fake folder only; no real file of it exists yet. Once a set has `ctrl_train`
   items, its dev items all become report items, so the numbers above will change.
+
+### Step 4: linear adaptors A and B (Dec 2, 2026)
+Summary and table: `docs/RESULTS.md` §8b. Run: `HF_HOME=<learning_env>/Deep-Learning/model_training/.hf HF_HUB_OFFLINE=1
+python scripts/stop_gate.py --steps 4` (CPU, minutes; the cost model needs the HF config cache). Commit 74b0606.
+- Data check (Dec 2): `gate_train_t1` was never run (absent on Inara). GQA/TextVQA train/val = `ctrl_train`/`ctrl_val`
+  (397/115, 410/102); the 13 extra tasks' train/val items are a by-image split of dev (`extra_split`), so the
+  `all_tasks` train set is dev-derived and is reported only as a secondary result.
+- Heads: standardized `h_last` (train mean/std), `nn.Linear(d, 1)`, AdamW lr 1e-3 wd 0.01, full batch, 300 epochs, epoch
+  with lowest weighted val BCE kept, task-weighted. A trains on passes 1–5; B on passes 1–4 (pass 5 is a forced exit),
+  one head per λ in `controller.yaml` lambdas. One shared threshold per λ on val (2% quantiles + "never stop").
+- Head quality, mean over seeds and λ (AUROC / ECE): A main_only train 0.88 / 0.14, val 0.80 / 0.12, report 0.78 / 0.10;
+  B main_only train 0.97, val 0.65, report 0.65 / ECE 0.41; B all_tasks val 0.53, report 0.53.
+- all_tasks train set (vs main_only): A on GQA+TextVQA −2.4 [−4.8, −0.1] vs fixed R3, B −2.2 [−4.5, 0.1]; no better.
+- Tables: `step4_{curves,matched,fit,stops,quality,train_log,thresholds}.csv` under `execution_results/mvp/stop_gate/`.
+- Limits: ~1k training items from two tasks; 32 items per extra task; same-image items resampled as independent.
 ## H3: is attention in the right region a stop signal? (Nov 28, 2026)
 > Status (Nov 29, 2026): current evidence note, rewritten Nov 29 | CPU analysis of saved captures; small-sample limits apply. See `README.md`.
 
