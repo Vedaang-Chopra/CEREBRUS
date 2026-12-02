@@ -1,0 +1,15 @@
+extends: train_lora.yaml
+
+depth_sft:
+  variants:
+    uniform: {weights: uniform, beta: 0.0}
+    progressive: {weights: linear, beta: 0.5}
+  R_max: 5
+  seed: 0
+  lr: 1.0e-4
+  answer_lead: " "
+  scored_graders: [mc, exact, yesno]
+  overfit: {n_per_benchmark: 8, steps: 60, eff_batch: 4, lr: 5.0e-4, pass_ratio: 0.25}
+  pilot: {n_per_benchmark: 128, steps: 96, eff_batch: 8}
+  eval: {n_per_benchmark: 128, reruns: [0, 1]}
+  out_dir: execution_results/depth_sft

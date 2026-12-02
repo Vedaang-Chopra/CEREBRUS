@@ -868,3 +868,20 @@ __all__ += [
     "oracle_headroom",
     "allocation_headroom_table",
 ]
+
+# Variable-depth SFT (batch 064a, Dec 2)
+from adaloop.core.train.depth_sft import depth_nll, depth_weights, gold_answer_ids, sample_backward  # noqa: E402
+from adaloop.core.train.distill import training_mode  # noqa: E402
+from adaloop.orchestration.depth_sft import (  # noqa: E402
+    depth_eval_rows, depth_nll_probe, dev_items, grad_flow_check, readout_check, sft_items, train_depth_sft,
+)
+from adaloop.analysis.depth_sft import (  # noqa: E402
+    depth_accuracy_table, depth_flops_table, depth_oracle_table, depth_training_table, depth_transition_table,
+)
+
+__all__ += [
+    "depth_nll", "depth_weights", "gold_answer_ids", "sample_backward", "training_mode",
+    "depth_eval_rows", "depth_nll_probe", "dev_items", "grad_flow_check", "readout_check", "sft_items",
+    "train_depth_sft", "depth_accuracy_table", "depth_flops_table", "depth_oracle_table", "depth_training_table",
+    "depth_transition_table",
+]

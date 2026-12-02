@@ -70,7 +70,7 @@ def _run_record(items: Sequence[Item], cfg: dict, eff_batch: int) -> dict:
             "items_hash": config_hash({"items": [[item.benchmark, item.item_id] for item in items]})}
 
 
-def _save_state(peft_model: "PeftModel", params: Mapping, optimizer: torch.optim.Optimizer, history: list[dict],
+def save_train_state(peft_model: "PeftModel", params: Mapping, optimizer: torch.optim.Optimizer, history: list[dict],
                 out: Path) -> None:
     """Adapter folder for inference, plus one atomically written file with everything needed to resume."""
     save_lora(peft_model, out / "adapter")
@@ -81,7 +81,7 @@ def _save_state(peft_model: "PeftModel", params: Mapping, optimizer: torch.optim
     (out / "history.jsonl").write_text("".join(json.dumps(row) + "\n" for row in history))
 
 
-def _load_state(vlm: LoadedVLM, params: Mapping, optimizer: torch.optim.Optimizer, record: dict,
+def load_train_state(vlm: LoadedVLM, params: Mapping, optimizer: torch.optim.Optimizer, record: dict,
                 out: Path) -> list[dict]:
     """Restore the run found in `out` and return its history; a new run needs an untrained adapter."""
     if not (out / "train_state.pt").exists():
@@ -128,7 +128,7 @@ def train_lora(
     params = lora_parameters(vlm)
     optimizer = torch.optim.AdamW(params.values(), lr=train["lr"], weight_decay=train["weight_decay"])
     record = _run_record(items, cfg, eff_batch)
-    history = _load_state(vlm, params, optimizer, record, out)
+    history = load_train_state(vlm, params, optimizer, record, out)
     gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
     (out / "run.json").write_text(json.dumps({**record, "git_hash": git_hash(), "gpu_type": gpu, "steps": steps},
                                              indent=1))
@@ -149,7 +149,7 @@ def train_lora(
                 print(f"[{step + 1}/{steps}] loss {row['loss']:.4f} | grad {row['grad_norm']:.3f} | "
                       f"{row['step_s']:.1f} s")
             if (step + 1) % train["checkpoint_every"] == 0 or step + 1 == steps:
-                _save_state(peft_model, params, optimizer, history, out)
+                save_train_state(peft_model, params, optimizer, history, out)
     optimizer.zero_grad(set_to_none=True)
     return history
 
