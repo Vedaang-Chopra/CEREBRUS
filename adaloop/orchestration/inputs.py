@@ -18,6 +18,6 @@ def item_prompt(item: Item, cfg: dict) -> str:
 
 def item_inputs(vlm: LoadedVLM, item: Item, cfg: dict) -> Mapping:
     """Model inputs for one item (system prompt, resized image, question, effort, prefill); every run uses this."""
-    image = resize_long_side(item.image, cfg["res_px"])
+    image = resize_long_side(item.image, cfg["res_px"]) if item.image is not None else None
     return prepare_inputs(vlm, item_prompt(item, cfg), image, prefill=cfg.get("answer_prefill"),
                           system=cfg["prompts"]["system"], reasoning_effort=cfg["reasoning_effort"])

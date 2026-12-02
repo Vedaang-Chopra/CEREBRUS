@@ -16,7 +16,7 @@ class Item:
     benchmark: str
     split: str
     image_id: str
-    image: Image.Image
+    image: Image.Image | None
     question: str
     answers: tuple[str, ...]
     question_type: str = ""

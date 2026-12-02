@@ -1,0 +1,41 @@
+seed: 42
+val_fraction: 0.1
+smoke_items: 5
+out_dir: execution_results/depth_sft_data
+android_config: configs/agentic_androidcontrol.yaml
+dedupe_config: configs/post_training_data.yaml
+sources:
+  gsm8k:
+    repo: openai/gsm8k
+    config: main
+    split: train
+    pilot: 250
+    full: 800
+  arc_challenge:
+    repo: allenai/ai2_arc
+    config: ARC-Challenge
+    split: train
+    pilot: 200
+    full: 700
+  triviaqa:
+    repo: mandarjoshi/trivia_qa
+    config: rc.nocontext
+    split: train
+    pilot: 250
+    full: 800
+  math_short:
+    repo: EleutherAI/hendrycks_math
+    config: all
+    split: train
+    pilot: 200
+    full: 700
+  androidcontrol:
+    repo: UI-MOPD/AndroidControl-Star
+    split: train
+    pilot: 300
+    full: 1000
+  xlam:
+    repo: Salesforce/xlam-function-calling-60k
+    split: train
+    pilot: 300
+    full: 1000

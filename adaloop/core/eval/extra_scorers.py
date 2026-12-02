@@ -9,6 +9,7 @@ import re
 import string
 from collections.abc import Sequence
 
+from adaloop.core.eval.sft_scorers import score_function_call, score_numeric_final
 from adaloop.core.eval.vqa_normalize import process_vqa_answer
 
 # a lone letter, or a letter followed by ")", ".", ":" or ","; "A dog" is not the letter A
@@ -286,6 +287,8 @@ def _point(prediction: str, answers: Sequence[str]) -> float:
 
 
 GRADERS = {
+    "numeric_final": score_numeric_final,
+    "function_call": score_function_call,
     "point": _point,
     "ocr": _ocr,
     "ocr_math": _ocr_math,
