@@ -1270,3 +1270,39 @@ small, so some AUROCs and intervals are unavailable. Full signal rows by pass, t
 Why the simple rules fail: answer stability and confidence do not reliably identify items that a further pass will fix.
 The hidden state is more informative about current correctness, but later-fix labels are sparse and the analysis remains
 exploratory. The controller is not established as a learned-gate win.
+
+## Upfront compute router (Dec 2, 2026)
+
+Results: `docs/RESULTS.md` §8e. A pre-inference router picks one (k, R) grid cell per item from cheap features, with
+the frozen VLM. It reuses the controller's reward and matched-cost machinery.
+
+- **Pipeline:** `scripts/router.py features` builds the feature blocks and caches them in
+  `execution_results/router/features.npz`. `scripts/router.py run` trains every method and writes `router_rows.parquet`
+  (policy_eval columns), `compare.csv`, `lambda_table.csv`, `arch.json` and `transfer.csv`. Both run on CPU, with
+  `CUDA_VISIBLE_DEVICES=""`.
+- **Features** (`adaloop/core/controller/router_features.py`):
+  - `task` (one-hot);
+  - `meta` (log question tokens and chars, n_vis_full, n_txt, image width/height/aspect, GQA question type);
+  - `question`: mean of the checkpoint's `model.llm.embed.weight` rows for the question tokens. The tokenizer call is
+    the same as in `question_embeddings`, and only that tensor is read, on CPU.
+  - `upfront` (vision tower) is used only when `<grid>/upfront/` is complete. Capture it with `scripts/mvp.py upfront`
+    on a free GPU pair.
+- **Training** (`adaloop/orchestration/router.py`):
+  - Model: `RouterMLP` (hidden 0 = linear) with `chooser_loss`, i.e. expected reward plus an entropy bonus.
+  - Inputs are standardized with train statistics only.
+  - Early stopping uses the val greedy reward.
+  - The width is chosen on the mean val reward over all λ.
+  - Splits: train = ctrl_train minus the image-disjoint ctrl_val (`fit_split`); report = dev.
+- **Rules and bounds:**
+  - `task_rule` / `type_rule` = the best train cell per benchmark (or per GQA type with at least 20 train items) at
+    each λ.
+  - `best_fixed` / `best_fixed_cell` / `oracle` come from `cell_policies.py`.
+- **Comparison** (`router_compare`): the per-seed λ curve is read at each cap with `at_matched_cost`. Scores are
+  averaged over seeds and compared with best_fixed at the same cap using `macro_bootstrap_ci` (10,000 resamples).
+- **λ grid:** 13 values. Below 0.1 they are fine, because the mean cost drops from 1.0 to 0.5 × cost_ref there. The
+  first run used 8 values; its mid-cap numbers were linear interpolations and were replaced.
+- **Known gaps:**
+  - No k = 0.75 cell.
+  - No vision-tower features yet.
+  - Transfer is impossible on the current extra grids, which hold dev rows only.
+  - Dev was inspected before, so all numbers are exploratory.

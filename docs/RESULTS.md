@@ -287,6 +287,51 @@ multi-annotator sets), and evaluate on held-out tasks too. Tables: `execution_re
 `execution_results/inara_pull/dec02/depth_sft/`); code `adaloop/core/train/depth_sft.py`,
 `adaloop/orchestration/depth_sft.py`, `scripts/depth_sft.py`; notebook `notebooks/03_training_adaptor/04_depth_sft.ipynb`.
 
+### 8e. Upfront compute router (Dec 2, exploratory, CPU on the saved grid)
+
+Question: can a small trained router pick the visual budget k and loop count R per item **before** decoding, and beat
+the best fixed budget at matched FLOPs? Frozen VLM, no new captures.
+
+- **Data:** main grid `grid_b8_padded` (15 cells: k ∈ {0.25, 0.5, 1.0} × R 1–5), GQA + TextVQA. Train = ctrl_train
+  (1,024 items) minus an image-disjoint ctrl_val (20% of train images; λ-free choices: epoch, architecture). Report =
+  dev (256 items). Dev was inspected in earlier work, so these numbers are exploratory. k = 0.75 is not in the grid.
+- **Objective:** reward = correct − λ · FLOPs / cost_ref (cost_ref = k 1, R 3), the controller's expected-reward loss,
+  λ ∈ {0 … 3.2} (13 values), 3 seeds; MLP width {0, 64, 256} chosen on val.
+- **Features (CPU, ~0 FLOPs):** task one-hot; meta (question length, n_vis_full, n_txt, image size, GQA question type);
+  question = mean decoder input embedding of the question tokens (read from the checkpoint on CPU). The vision-tower
+  `upfront_15way` features were not captured (GPUs busy), so that baseline is not run.
+- **Methods:** best fixed (hull mix of two cells chosen on train), task rule (best cell per benchmark on train), type
+  rule (per GQA question type), routers (full / no question / task only / no task), oracle (per-item best cell,
+  reads labels).
+
+Accuracy (%) on dev, macro over GQA and TextVQA, at matched mean FLOPs; diff vs best fixed with 95% bootstrap CI
+(items resampled within benchmark):
+
+| Cap (× cost_ref) | Best fixed | Router full | Router no question | Router no task | Task rule | Type rule | Oracle |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.50 | 58.5 | 57.6 (−1.0 [−3.1, 1.2]) | 59.2 (+0.7 [−0.8, 2.1]) | 57.4 (−1.1 [−3.4, 1.2]) | 59.1 (+0.5 [−0.7, 1.8]) | 58.5 (−0.1) | 75.7 |
+| 0.65 | 62.4 | 61.4 (−1.0 [−3.6, 1.7]) | 62.3 (−0.1 [−2.1, 1.8]) | 59.7 (**−2.7 [−5.3, −0.1]**) | 61.4 (−1.0 [−3.6, 1.6]) | 62.6 (+0.1 [−2.3, 2.5]) | 75.7 |
+| 0.80 | 64.2 | 62.1 (−2.1 [−4.6, 0.3]) | 64.0 (−0.2 [−2.5, 2.0]) | 61.8 (**−2.4 [−4.4, −0.4]**) | 64.3 (+0.1 [−0.1, 0.4]) | 64.4 (+0.2 [−1.7, 2.1]) | 75.7 |
+| 1.00 | 65.3 | — (curve ends below) | — | — | 65.7 (+0.4 [−0.6, 1.5]) | 65.4 (+0.1) | 75.7 |
+
+- **No method beats best fixed.** Every CI includes 0, except two that are significantly **worse** (router without the
+  task one-hot at 0.65 and 0.80).
+- **The question embedding hurts.** Router full ≤ router without the question at every cap (−1 to −2 points): with
+  ~800 training items the 2,304-d embedding overfits. The best router (no question) does what the task rule does.
+- **The task explains what the router learns.** The task rule matches the routers; the useful choice is per
+  benchmark (TextVQA keeps more tokens, GQA fewer), which best fixed already gets mostly right by mixing two cells.
+- **The oracle gap is large (10–18 points), but it is not reachable from upfront features.** The oracle reads the
+  labels and picks the lucky cell per item; part of it is per-item noise across cells, not predictable difficulty.
+- **Transfer to new tasks was not tested:** the extra-task grids hold dev rows only (no ctrl_train), so a router
+  trained there cannot be fit or tuned without using dev.
+
+Verdict: an upfront router on cheap features gives no gain over the best fixed budget on GQA + TextVQA. A gain would
+need features that predict per-item difficulty (e.g. the vision-tower `upfront_15way` features, or pass-1 signals as
+the controller uses). Outputs: `execution_results/router/` (Mac copy `execution_results/inara_pull/dec02/router/`):
+`compare.csv`, `lambda_table.csv`, `arch.json`, `router_rows.parquet`; code `adaloop/orchestration/router.py`,
+`adaloop/core/controller/router_features.py`, `scripts/router.py`, config `configs/router.yaml`; notebook
+`notebooks/03_training_adaptor/05_compute_router.ipynb`.
+
 ## 9. Limitations and known gaps
 
 - Results use dev only; the test protocol is not frozen and sealed test data were not touched.
