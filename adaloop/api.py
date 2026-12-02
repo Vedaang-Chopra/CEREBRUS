@@ -900,3 +900,8 @@ __all__ += [
     "pilot_validation_items", "spread_items", "textcheck_depth", "checkpoint_table", "plot_depth_curves",
     "training_curves", "val_curves", "build_mix", "load_mix",
 ]
+
+# upfront compute router (k, R before decoding; CPU)
+from adaloop.analysis.router import plot_router_curves  # noqa: E402
+
+__all__ += ["plot_router_curves"]

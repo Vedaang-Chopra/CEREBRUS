@@ -1,0 +1,22 @@
+# CPU-only upfront routing over the padded main grid.
+grid_padded: true
+grid_file: grid.parquet
+out_dir: execution_results/router
+lambdas: [0.0, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2]
+seeds: [0, 1, 2]
+hidden: [0, 64, 256]
+dropout: 0.1
+lr: 0.001
+weight_decay: 0.01
+epochs: 200
+patience: 20
+batch_size: 64
+entropy_bonus: 0.001
+min_type_items: 20
+methods:
+  router_full: [task, meta, question]
+  router_no_question: [task, meta]
+  router_task_only: [task]
+  router_no_task: [meta, question]
+transfer: false
+transfer_grid_glob: execution_results/mvp/extra_b8_padded/*/grid_regraded.parquet
