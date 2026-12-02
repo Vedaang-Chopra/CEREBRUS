@@ -152,9 +152,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["check", "train", "eval", "inspect", "textcheck"])
     parser.add_argument("--gpus", default="0,1")
-    parser.add_argument("--variant", choices=["uniform", "progressive"])
+    parser.add_argument("--variant", choices=["standard", "uniform", "progressive"])
     parser.add_argument("--stage", choices=["pilot_v2", "mix2k"], default="pilot_v2")
-    parser.add_argument("--model", choices=["base", "uniform", "progressive"])
+    parser.add_argument("--model", choices=["base", "standard", "uniform", "progressive"])
     parser.add_argument("--adapter", type=Path)
     parser.add_argument("--items", choices=["main", "heldout", "mix_dev"], default="main")
     parser.add_argument("--n", type=int, default=20)
@@ -186,7 +186,8 @@ def main() -> None:
             parser.error("rerun is not configured")
         adapter = args.adapter
         if adapter is None and args.model and args.model != "base":
-            adapter = root / f"pilot_{args.model}" / "adapter"
+            adapter = (root / f"{args.stage}_standard" / "best" if args.model == "standard" else
+                       root / f"pilot_{args.model}" / "adapter")
         if adapter is not None:
             weights = adapter / "adapter_model.safetensors"
             digest = hashlib.sha256(weights.read_bytes()).hexdigest()

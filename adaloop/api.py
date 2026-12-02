@@ -892,13 +892,16 @@ from adaloop.core.train.depth_sft import lr_multiplier, training_steps  # noqa: 
 from adaloop.orchestration.depth_sft import (  # noqa: E402
     grad_accum_check, inspect_depth_items, pilot_validation_items, spread_items, textcheck_depth,
 )
-from adaloop.analysis.depth_sft import checkpoint_table, plot_depth_curves, training_curves, val_curves  # noqa: E402
+from adaloop.analysis.depth_sft import (  # noqa: E402
+    checkpoint_table, plot_depth_curves, training_cost_table, training_curves, val_curves,
+)
+from adaloop.core.train.depth_sft import train_flops  # noqa: E402
 from adaloop.data.sft_mix import build_mix, load_mix  # noqa: E402
 
 __all__ += [
     "best_target", "item_score", "lr_multiplier", "training_steps", "grad_accum_check", "inspect_depth_items",
     "pilot_validation_items", "spread_items", "textcheck_depth", "checkpoint_table", "plot_depth_curves",
-    "training_curves", "val_curves", "build_mix", "load_mix",
+    "training_curves", "val_curves", "build_mix", "load_mix", "training_cost_table", "train_flops",
 ]
 
 # upfront compute router (k, R before decoding; CPU)

@@ -4,11 +4,13 @@ from collections.abc import Mapping, Sequence
 
 import torch
 
+from adaloop.core.cost.flops import flops_prefill
 from adaloop.core.eval.targets import best_target
 from adaloop.core.model.gold_nll import target_ids
 from adaloop.core.model.loops import set_loops
 from adaloop.core.train.teacher import answer_log_probs
 from adaloop.schemas.items import Item
+from adaloop.schemas.cost import CostParams
 from adaloop.schemas.vlm import LoadedVLM
 
 
@@ -32,7 +34,7 @@ def lr_multiplier(step: int, total_steps: int, warmup_steps: int, schedule: str,
 
 
 def depth_weights(variant: str, R_max: int) -> list[float]:
-    """Return normalized uniform or linear weights for loop depths 1 through R_max."""
+    """Return normalized weights for loop depths 1 through R_max."""
     if R_max < 1:
         raise ValueError(f"R_max must be positive, got {R_max}")
     if variant == "uniform":
@@ -40,7 +42,17 @@ def depth_weights(variant: str, R_max: int) -> list[float]:
     if variant == "linear":
         total = R_max * (R_max + 1) / 2
         return [r / total for r in range(1, R_max + 1)]
+    if variant.startswith("single:"):
+        value = variant.removeprefix("single:")
+        if not value.isdecimal() or not 1 <= int(value) <= R_max:
+            raise ValueError(f"invalid single depth {variant!r} for R_max={R_max}")
+        return [float(r == int(value)) for r in range(1, R_max + 1)]
     raise ValueError(f"unknown depth weight variant {variant!r}")
+
+
+def train_flops(params: CostParams, n_tokens: int, depths: Sequence[int], factor: float) -> int:
+    """Estimate decoder training FLOPs across independently run depths."""
+    return int(sum(factor * flops_prefill(params, n_tokens, r) for r in depths))
 
 
 def gold_answer_ids(vlm: LoadedVLM, item: Item, cfg: dict) -> torch.Tensor | None:
@@ -65,9 +77,13 @@ def sample_backward(vlm: LoadedVLM, inputs: Mapping, answer_ids: torch.Tensor, w
     """Accumulate one sample's depth losses with a detached previous NLL."""
     if R_max < 1 or len(weights) != R_max or (R_max == 1 and beta != 0):
         raise ValueError("weights must match positive R_max; regression requires at least two depths")
+    if beta > 0 and sum(weight != 0 for weight in weights) == 1:
+        raise ValueError("regression is incompatible with a single-depth variant")
     result = {"regress": 0.0, "loss": 0.0}
     prev = None
     for r, weight in enumerate(weights, start=1):
+        if beta == 0 and weight == 0:
+            continue
         nll = depth_nll(vlm, inputs, answer_ids, r)
         regression = torch.relu(nll - prev) if prev is not None else nll.new_zeros(())
         term = weight * nll + (beta / (R_max - 1) * regression if R_max > 1 else regression)

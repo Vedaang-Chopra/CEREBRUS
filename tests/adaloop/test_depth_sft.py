@@ -5,12 +5,14 @@ import pytest
 import pandas as pd
 import torch
 
-from adaloop.analysis.depth_sft import depth_accuracy_table, depth_transition_table
+from adaloop.analysis.depth_sft import depth_accuracy_table, depth_transition_table, training_cost_table
+from adaloop.core.cost.flops import flops_prefill
 from adaloop.core.train import depth_sft
 from adaloop.core.eval.actions import format_action
 from adaloop.core.eval.targets import best_target, item_score
 from adaloop.schemas.items import Item
-from adaloop.orchestration.depth_sft import check_eval_splits, is_better_checkpoint, validation_scores
+from adaloop.orchestration.depth_sft import average_sample_metrics, check_eval_splits, is_better_checkpoint, validation_scores
+from adaloop.schemas.cost import CostParams
 from scripts import depth_sft as depth_sft_script
 
 
@@ -104,6 +106,64 @@ def test_depth_weights() -> None:
     linear = depth_sft.depth_weights("linear", 5)
     assert sum(linear) == pytest.approx(1)
     assert linear == pytest.approx([r / 15 for r in range(1, 6)])
+    assert depth_sft.depth_weights("single:3", 5) == [0, 0, 1, 0, 0]
+    for variant in ("single:0", "single:6", "single:x"):
+        with pytest.raises(ValueError):
+            depth_sft.depth_weights(variant, 5)
+
+
+def test_standard_backward_runs_only_depth_three(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Standard supervision runs one forward/backward and forbids regression."""
+    parameter = torch.tensor(2.0, requires_grad=True)
+    calls = []
+
+    def fake_nll(vlm, inputs, ids, r):
+        calls.append(r)
+        return parameter * r
+
+    monkeypatch.setattr(depth_sft, "depth_nll", fake_nll)
+    weights = depth_sft.depth_weights("single:3", 5)
+    result = depth_sft.sample_backward(None, {}, torch.tensor([0]), weights, 0.0, 5, 1.0)
+    assert calls == [3]
+    assert set(result) == {"nll_3", "regress", "loss"}
+    assert parameter.grad.item() == pytest.approx(3.0)
+    with pytest.raises(ValueError, match="single-depth"):
+        depth_sft.sample_backward(None, {}, torch.tensor([0]), weights, 0.5, 5, 1.0)
+
+
+def test_training_flops_ratio() -> None:
+    """Standard cost is the R3 forward cost over the sum of all depths."""
+    params = CostParams(1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, (4, 4, 4),
+                        (None, None, None), (4, 4, 4), 1, 4, 1)
+    standard = depth_sft.train_flops(params, 20, [3], 3.0)
+    uniform = depth_sft.train_flops(params, 20, range(1, 6), 3.0)
+    assert standard < uniform
+    assert standard / uniform == pytest.approx(flops_prefill(params, 20, 3) /
+                                                sum(flops_prefill(params, 20, r) for r in range(1, 6)))
+
+
+def test_average_missing_nll() -> None:
+    """Only recorded depths contribute to their averages."""
+    result = average_sample_metrics([{"loss": 1.0, "nll_3": 2.0}, {"loss": 3.0, "nll_3": 4.0, "nll_1": 5.0}])
+    assert result == {"loss": 2.0, "nll_3": 3.0, "nll_1": 5.0}
+
+
+def test_training_cost_table(tmp_path) -> None:
+    """Summaries count saved samples, tokens, FLOPs and validation time."""
+    import json
+
+    for variant, flops in (("standard", 100), ("uniform", 500)):
+        path = tmp_path / variant
+        path.mkdir()
+        (path / "run.json").write_text(json.dumps({"variant": variant}))
+        (path / "history.jsonl").write_text(json.dumps({"samples": 2, "train_tokens": 20,
+                                                        "train_flops": flops, "step_s": 30}) + "\n")
+        (path / "val_history.jsonl").write_text(json.dumps({"wall_s": 6}) + "\n")
+    table = training_cost_table([tmp_path / "standard", tmp_path / "uniform"]).set_index("variant")
+    assert table.loc["uniform", "flops_ratio_vs_standard"] == 5
+    assert table.loc["standard", "samples"] == 2
+    assert table.loc["standard", "train_tokens"] == 20
+    assert table.loc["standard", "wall_hours"] == pytest.approx(0.01)
 
 
 def test_sample_backward_detaches_previous_depth(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -130,7 +190,7 @@ def test_analysis_fixture() -> None:
         for item in range(4):
             for r in range(1, 6):
                 for rerun in (0, 1):
-                    for model in ("base", "uniform"):
+                    for model in ("base", "standard", "uniform", "progressive"):
                         correct = ([0, 1, 1, 0] if r == 1 else [1, 0, 1, 0])[item]
                         rows.append({"dataset": task, "item_id": str(item), "R": r, "rerun_id": rerun,
                                      "model_variant": model, "correct": correct, "k": 1.0})
@@ -139,6 +199,10 @@ def test_analysis_fixture() -> None:
     selected = accuracy[(accuracy.dataset == "gqa") & (accuracy.model_variant == "uniform") & (accuracy.R == 1)].iloc[0]
     assert selected.accuracy == pytest.approx(0.5)
     assert selected.diff_base == pytest.approx(0.0)
+    assert selected.diff_standard == pytest.approx(0.0)
+    assert selected.standard_ci_low == pytest.approx(0.0)
+    assert selected.standard_ci_high == pytest.approx(0.0)
+    assert selected.n_paired_standard == 4
     transitions = depth_transition_table(frame)
     selected = transitions[(transitions.dataset == "gqa") & (transitions.model_variant == "base")
                            & (transitions.R_from == 1)].iloc[0]

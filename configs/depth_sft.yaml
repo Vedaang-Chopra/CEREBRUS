@@ -2,9 +2,12 @@ extends: train_lora.yaml
 
 depth_sft:
   variants:
+    standard: {weights: "single:3", beta: 0.0}
     uniform: {weights: uniform, beta: 0.0}
     progressive: {weights: linear, beta: 0.5}
   R_max: 5
+  # Forward + backward; excludes checkpointing recompute. Use 4.0 to estimate it.
+  train_flops_factor: 3.0
   seed: 0
   lr: 1.0e-4
   answer_lead: " "

@@ -14,7 +14,7 @@ from adaloop.core.model.budget import generate_answers
 from adaloop.core.model.gold_nll import teacher_forced_logp
 from adaloop.core.model.loops import set_loops
 from adaloop.core.model.prompting import append_ids
-from adaloop.core.train.depth_sft import depth_nll, depth_weights, gold_answer_ids, lr_multiplier, sample_backward
+from adaloop.core.train.depth_sft import depth_nll, depth_weights, gold_answer_ids, lr_multiplier, sample_backward, train_flops
 from adaloop.core.train.distill import training_mode
 from adaloop.core.train.lora import lora_parameters, save_lora, target_layer
 from adaloop.core.train.teacher import answer_log_probs
@@ -317,6 +317,13 @@ def validate_depth_sft(vlm: LoadedVLM, peft_model: "PeftModel", items: Sequence[
     return record
 
 
+def average_sample_metrics(samples: Sequence[dict]) -> dict:
+    """Average each metric over the samples that recorded it."""
+    keys = set().union(*(sample.keys() for sample in samples))
+    return {key: sum(sample[key] for sample in samples if key in sample) / sum(key in sample for sample in samples)
+            for key in keys}
+
+
 def train_depth_sft(vlm: LoadedVLM, peft_model: "PeftModel", items: Sequence[Item], cfg: dict, variant: str,
                     out_dir: str | Path, steps: int, eff_batch: int, val_items: Sequence[Item] = (),
                     stage: dict | None = None) -> list[dict]:
@@ -341,6 +348,8 @@ def train_depth_sft(vlm: LoadedVLM, peft_model: "PeftModel", items: Sequence[Ite
                                          "val": [[i.benchmark, i.item_id] for i in val_items]}),
               "config_hash": config_hash({"stage": stage, "depth_sft": settings, "lora": cfg["lora"], "train": train})}
     history = load_train_state(vlm, params, optimizer, record, out)
+    costs = cost_params(vlm.model)
+    cumulative_flops = sum(row["train_flops"] for row in history)
     state_path = out / "train_state.pt"
     if state_path.exists():
         state = torch.load(state_path, map_location="cpu", weights_only=True)
@@ -359,7 +368,7 @@ def train_depth_sft(vlm: LoadedVLM, peft_model: "PeftModel", items: Sequence[Ite
             reset_peak_memory()
         start = time.perf_counter()
         optimizer.zero_grad(set_to_none=True)
-        samples, tokens = [], 0
+        samples, tokens, step_flops = [], 0, 0
         with training_mode(vlm, train["gradient_checkpointing"]):
             language = vlm.model.model.language_model
             checkpointing = bool(getattr(language, "is_gradient_checkpointing", False) or
@@ -373,11 +382,17 @@ def train_depth_sft(vlm: LoadedVLM, peft_model: "PeftModel", items: Sequence[Ite
                     raise ValueError(f"unscorable item {item.item_id}")
                 inputs = item_inputs(vlm, item, teacher_run_config(cfg))
                 assert inputs["input_ids"].shape[0] == 1, "micro-batch must be 1"
-                tokens += inputs["input_ids"].shape[1] + len(ids)
-                samples.append(sample_backward(vlm, inputs, ids, weights, spec["beta"], settings["R_max"], 1 / eff_batch))
-            row = {key: sum(sample[key] for sample in samples) / eff_batch for key in samples[0]}
+                n_tokens = inputs["input_ids"].shape[1] + len(ids)
+                tokens += n_tokens
+                sample = sample_backward(vlm, inputs, ids, weights, spec["beta"], settings["R_max"], 1 / eff_batch)
+                depths = [r for r in range(1, settings["R_max"] + 1) if f"nll_{r}" in sample]
+                step_flops += train_flops(costs, n_tokens, depths, settings["train_flops_factor"])
+                samples.append(sample)
+            cumulative_flops += step_flops
+            row = average_sample_metrics(samples)
             row.update(step=step + 1, epoch=(step + 1) * eff_batch / len(items), lr=optimizer.param_groups[0]["lr"],
-                       grad_checkpointing=checkpointing)
+                       grad_checkpointing=checkpointing, samples=eff_batch, train_tokens=tokens,
+                       train_flops=step_flops, train_flops_cum=cumulative_flops)
             row["grad_norm"] = float(torch.nn.utils.clip_grad_norm_(params.values(), train["max_grad_norm"]))
             optimizer.step()
             scheduler.step()
@@ -394,7 +409,8 @@ def train_depth_sft(vlm: LoadedVLM, peft_model: "PeftModel", items: Sequence[Ite
         (out / "train_state.tmp").replace(state_path)
         (out / "history.jsonl").write_text("".join(json.dumps(entry) + "\n" for entry in history))
         if (step + 1) % stage["print_every"] == 0:
-            nlls = ", ".join(f"{row[f'nll_{r}']:.4f}" for r in range(1, settings["R_max"] + 1))
+            nlls = ", ".join(f"R{r}={row[f'nll_{r}']:.4f}" for r in range(1, settings["R_max"] + 1)
+                             if f"nll_{r}" in row)
             print(f"[{step + 1}/{steps}] {variant} loss {row['loss']:.4f} | nll {nlls} | {row['step_s']:.1f}s")
         if val_items and ((step + 1) % stage["eval_every"] == 0 or step + 1 == steps):
             validate_depth_sft(vlm, peft_model, val_items, cfg, variant, out, step + 1)
