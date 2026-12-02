@@ -885,3 +885,18 @@ __all__ += [
     "train_depth_sft", "depth_accuracy_table", "depth_flops_table", "depth_oracle_table", "depth_training_table",
     "depth_transition_table",
 ]
+
+# depth SFT v2 (grader-matched targets, validation, checkpoints) and the 2k mixture
+from adaloop.core.eval.targets import best_target, item_score  # noqa: E402
+from adaloop.core.train.depth_sft import lr_multiplier, training_steps  # noqa: E402
+from adaloop.orchestration.depth_sft import (  # noqa: E402
+    grad_accum_check, inspect_depth_items, pilot_validation_items, spread_items, textcheck_depth,
+)
+from adaloop.analysis.depth_sft import checkpoint_table, plot_depth_curves, training_curves, val_curves  # noqa: E402
+from adaloop.data.sft_mix import build_mix, load_mix  # noqa: E402
+
+__all__ += [
+    "best_target", "item_score", "lr_multiplier", "training_steps", "grad_accum_check", "inspect_depth_items",
+    "pilot_validation_items", "spread_items", "textcheck_depth", "checkpoint_table", "plot_depth_curves",
+    "training_curves", "val_curves", "build_mix", "load_mix",
+]

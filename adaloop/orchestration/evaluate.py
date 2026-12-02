@@ -12,10 +12,10 @@ from pathlib import Path
 import torch
 
 from adaloop.core.cost.flops import cost_params, kv_cache_bytes
-from adaloop.core.eval import extra_scorers
 from adaloop.core.eval.extract import THINKING, answer_is_open, extract_answer, has_answer_format, prefill_answer_text
-from adaloop.core.eval.scorers import score, score_lmms
+from adaloop.core.eval.scorers import score_lmms
 from adaloop.core.eval.summary import summarize_rows
+from adaloop.core.eval.targets import item_score
 from adaloop.core.model.budget import generate_answers
 from adaloop.core.model.loops import set_loops
 from adaloop.orchestration.batching import item_chunks
@@ -53,11 +53,12 @@ def result_row(item: Item, cfg: dict, R: int, gen: GenerationResult, batch_size:
         format_ok = has_answer_format(_full_reply(gen, prefill), answer_format, answer_is_open(prefill))
     grader = item.meta.get("grader")  # set on controller-training items (data/extra_train.py)
     graded = {}
+    correct = item_score(item, pred)
     if grader is None:
-        correct, correct_lmms = score(item.benchmark, pred, item.answers), score_lmms(item.benchmark, pred, item.answers)
+        correct_lmms = score_lmms(item.benchmark, pred, item.answers)
     else:  # None for "judge": filled later
         choices = item.meta.get("choices")
-        correct = correct_lmms = extra_scorers.grade(grader, pred, list(item.answers), choices)
+        correct_lmms = correct
         graded = {"question": item.question, "grader": grader, "choices": choices}
     return {
         **graded,

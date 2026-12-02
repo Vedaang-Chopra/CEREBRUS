@@ -8,8 +8,16 @@ depth_sft:
   seed: 0
   lr: 1.0e-4
   answer_lead: " "
-  scored_graders: [mc, exact, yesno]
+  scored_graders: [mc, exact, yesno, numeric_final, function_call, action, exact_num, clean_num, relaxed, relaxed_clean, anls, ocr, ocr_math]
+  min_target_score: 1.0
+  pilot_v2: {n_per_benchmark: 128, val_n_per_benchmark: 32, steps: 96, eff_batch: 8, lr: 1.0e-4, warmup_steps: 0, schedule: constant, eval_every: 32, print_every: 8}
+  mix2k: {epochs: 3, eff_batch: 16, lr: 1.0e-5, warmup_steps: 20, schedule: cosine, min_lr_ratio: 0.1, eval_every: 100, print_every: 10, val_max_items: 160}
   overfit: {n_per_benchmark: 8, steps: 60, eff_batch: 4, lr: 5.0e-4, pass_ratio: 0.25}
   pilot: {n_per_benchmark: 128, steps: 96, eff_batch: 8}
-  eval: {n_per_benchmark: 128, reruns: [0, 1]}
+  eval:
+    n_per_benchmark: 128
+    reruns: [0, 1]
+    max_new_tokens: 64
+    out_dir: eval_v2
+    heldout: {mmstar: 64, realworldqa: 64, mathvision: 32, cauldron_raven: 32, cauldron_geomverse: 32, cauldron_iconqa: 32, cauldron_scienceqa: 32, cauldron_tabmwp: 32}
   out_dir: execution_results/depth_sft

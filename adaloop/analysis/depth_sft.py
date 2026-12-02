@@ -1,5 +1,7 @@
 """CPU tables for variable-depth SFT results."""
+import json
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -92,3 +94,43 @@ def depth_flops_table(rows: pd.DataFrame) -> pd.DataFrame:
 def depth_training_table(histories: dict[str, Sequence[dict]]) -> pd.DataFrame:
     """Combine saved training history rows, labeled by model variant."""
     return pd.DataFrame([{**row, "model_variant": variant} for variant, history in histories.items() for row in history])
+
+
+def training_curves(history_path: str | Path) -> pd.DataFrame:
+    """Read training rows into a long table with a depth for NLL metrics."""
+    rows = [json.loads(line) for line in Path(history_path).read_text().splitlines() if line.strip()]
+    records = []
+    for row in rows:
+        for key, value in row.items():
+            if key == "step" or not isinstance(value, (int, float)) or isinstance(value, bool):
+                continue
+            name, sep, suffix = key.rpartition("_")
+            records.append({"step": row["step"], "metric": name if sep and suffix.isdigit() else key,
+                            "R": int(suffix) if sep and suffix.isdigit() else None, "value": value})
+    return pd.DataFrame(records, columns=["step", "metric", "R", "value"])
+
+
+def val_curves(val_history_path: str | Path) -> pd.DataFrame:
+    """Read saved validation metrics in long form."""
+    return training_curves(val_history_path)
+
+
+def checkpoint_table(run_dir: str | Path) -> pd.DataFrame:
+    """List validation scores and identify the saved best checkpoint."""
+    path = Path(run_dir)
+    history = [json.loads(line) for line in (path / "val_history.jsonl").read_text().splitlines() if line.strip()]
+    best = json.loads((path / "best.json").read_text())
+    return pd.DataFrame([{**row, "best": row["step"] == best["step"],
+                          "checkpoint": str(path / "ckpt" / f"step_{row['step']:04d}")} for row in history])
+
+
+def plot_depth_curves(df: pd.DataFrame, metric: str):
+    """Plot one line per depth for a saved training or validation metric."""
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots()
+    for r, group in df[df["metric"] == metric].groupby("R", dropna=False, sort=True):
+        ax.plot(group["step"], group["value"], label=f"R={int(r)}" if pd.notna(r) else metric)
+    ax.set(xlabel="Step", ylabel=metric)
+    ax.legend()
+    return fig

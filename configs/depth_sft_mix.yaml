@@ -1,0 +1,28 @@
+extends: depth_sft.yaml
+
+depth_sft:
+  min_target_score: 1.0
+  scored_graders: [exact, mc, yesno, exact_num, relaxed, anls, numeric_final, action, gqa, textvqa]
+
+sft_mix:
+  seed: 42
+  out_dir: execution_results/depth_sft_data/mix2k
+  smoke_out_dir: execution_results/depth_sft_data/mix2k_smoke
+  pool_dir: execution_results/depth_sft_data
+  extra_config: configs/extra_datasets.yaml
+  data_config: configs/depth_sft_data.yaml
+  sets_config: configs/sets.yaml
+  smoke_items: 5
+  # xLAM is gated and excluded from this mixture.
+  sources:
+    gqa: {group: visual_reasoning, kind: main, origin: lora_train, train: 250, val: 16, dev: 0}
+    clevr: {group: visual_reasoning, kind: extra, origin: ctrl_train, train: 150, val: 16, dev: 0}
+    textvqa: {group: ocr_documents, kind: main, origin: lora_train, train: 250, val: 16, dev: 0}
+    docvqa: {group: ocr_documents, kind: extra, origin: ctrl_train, train: 125, val: 16, dev: 0}
+    chartqa: {group: ocr_documents, kind: extra, origin: ctrl_train, train: 125, val: 16, dev: 0}
+    gsm8k: {group: math, kind: text, origin: full_pool, train: 175, val: 16, dev: 32}
+    math_short: {group: math, kind: text, origin: full_pool, train: 125, val: 16, dev: 32}
+    mathvista: {group: math, kind: extra, origin: ctrl_train, train: 150, val: 16, dev: 0}
+    arc_challenge: {group: text_reasoning, kind: text, origin: full_pool, train: 175, val: 16, dev: 32}
+    triviaqa: {group: text_reasoning, kind: text, origin: full_pool, train: 175, val: 16, dev: 32}
+    androidcontrol: {group: agentic, kind: episode, origin: full_pool, train: 300, val: 16, dev: 32}
