@@ -11,10 +11,10 @@ Build priorities and stage criteria: [DEC3_MVP](DEC3_MVP.md). Full-project guide
 | 04 Post-training encoder | Training-free evidence (evidence_v2), QAFE D1 and QAFE ablations (R, share, crop scale, 50% budget) done Nov 30; PT-1 / trained QAFE: Vedaang's workstream, no result yet. | [Phase 04](04_post_training_encoder/README.md) |
 
 ## Current focus
-Learned early-exit gate at layer 17 (RESULTS §8f): sanity run, then 2k mixture at λ = 0.1, then a λ sweep. Paper from `docs/RESULTS.md`.
+Dec 2 evening: submission. Headline tables rebuilt from per-item rows (`scripts/paper_tables.py`, RESULTS §0); checklist in `docs/SUBMISSION.md`. Learned early-exit gate at layer 17 (RESULTS §8f): sanity run, then 2k mixture at λ = 0.1, then a λ sweep. Paper from `docs/RESULTS.md`.
 
 ## Decisions needed
-1. Reading of the Oct 1 preregistration margin (2 points absolute vs 2% relative; point estimate vs CI bound) before a verdict is written.
+1. Resolved Dec 2: the preregistration verdict is "not met" under every margin reading (RESULTS §0). Freeze experiments; submission checklist in [SUBMISSION](SUBMISSION.md).
 2. Set C role (draft IDs derive from dev; leakage risk) and the adaptor compressor (config DivPrune; Set B favors lowres).
 
 ## Open issues

@@ -3,6 +3,80 @@
 Updated Nov 30, 2026. Accuracy values are percentages. For CSVs with accuracy fractions, values are multiplied by 100; CSVs already in percent remain unchanged. Detailed per-dataset tables are linked below.
 All Nov 30 experiments in this report are exploratory; none is confirmatory because the protocol is not frozen.
 
+## 0. Authoritative headline tables (Dec 2 rebuild from per-item rows)
+
+One command rebuilds every number in this section from one saved file (CPU, ~10 s):
+`PYTHONPATH=. python scripts/paper_tables.py` → `execution_results/tables/final_dec02/`
+(rows: `execution_results/paper_rows/paper_rows_dec02.parquet`, 88,970 per-item rows, built on Inara with
+`adaloop.analysis.paper_rows.load_paper_rows(configs/paper_analysis.yaml)`; code `adaloop/analysis/setb_tables.py`;
+comparisons listed in `configs/paper_analysis.yaml` `headline:`). Where this section differs from later sections, this
+section wins.
+
+- **Item set:** every cell uses the same 928 Set-B items (29 rule-graded datasets × 32 dev items). Macro = mean of
+  per-dataset accuracy. CIs: 95% paired bootstrap, items resampled within each dataset, 10,000 draws, seed 0.
+- **Changes vs the Nov 30 `macro_setB_cells.csv`** (built ad hoc, no script): accuracy moves ≤ 0.3 points in 4 cells
+  (DivPrune .25 R1 39.4 → 39.1, .25 R5 42.7 → 43.0; lowres .5 R3 57.6 → 57.7; lowres .25 R5 49.6 → 49.7).
+  **Vision GFLOPs for post-encoder selectors at k = .25/.5 were wrong (458.0):** `set_compare` rows saved no
+  `flops_vit`, so the value came from 2 latency items per dataset. A post-encoder selector encodes the full image:
+  the correct value is 479.1, the same as the full image. Lowres .25 vision is 105.2 (was 105.7).
+
+Accuracy (%) / total GFLOPs per item, `macro_setB_cells.csv`:
+
+| Method | k | vision GFLOPs | R1 | R2 | R3 | R4 | R5 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| full image | 1 | 479.1 | 54.0 / 2338 | 58.2 / 3285 | **62.3 / 4241** | 61.5 / 5186 | 62.1 / 6136 |
+| lowres | .75 | 345.0 | 51.6 / 2000 | 57.3 / 2844 | 58.6 / 3690 | 59.1 / 4535 | 60.1 / 5387 |
+| lowres | .5 | 212.7 | 51.6 / 1689 | 54.5 / 2435 | 57.7 / 3182 | 58.2 / 3930 | 57.9 / 4683 |
+| lowres | .25 | 105.2 | 44.8 / 1389 | 46.8 / 2028 | 48.2 / 2682 | 48.9 / 3323 | 49.7 / 3981 |
+| DivPrune | .75 | 479.1 | 51.5 / 2139 | 53.9 / 2983 | 56.1 / 3832 | 56.6 / 4678 | 56.6 / 5530 |
+| DivPrune | .5 | 479.1 | 46.1 / 1942 | 48.0 / 2687 | 49.9 / 3434 | 49.4 / 4178 | 49.2 / 4931 |
+| DivPrune | .25 | 479.1 | 39.1 / 1751 | 42.0 / 2388 | 43.6 / 3032 | 43.7 / 3679 | 43.0 / 4350 |
+
+R1 only, k = .25 / .5 / .75 (vision 479.1 for all): random 37.4 / 45.2 / 51.2; ReDiPrune 39.2 / 46.5 / 50.1;
+uniform 37.8 / 44.0 / 48.3; VisionZip 37.4 / 44.6 / 48.0; CRISP-Lite 36.7 / 43.2 / 48.2; text_mean 34.1 / 40.7 / 46.6.
+
+Paired differences (points, macro, 95% CI), `paired_differences.csv`:
+
+| Comparison | Diff [95% CI] | Reading |
+|---|---:|---|
+| full R3 − full R1 | +8.3 [5.8, 10.9] | loops help |
+| full R2 − full R1 | +4.2 [2.0, 6.5] | |
+| full R4 − full R3 | −0.9 [−2.3, 0.5] | no gain after R3 |
+| full R5 − full R3 | −0.2 [−1.7, 1.3] | no gain after R3 |
+| lowres .75 R5 − lowres .75 R1 | +8.5 [6.0, 10.9] | loops help compressed input |
+| DivPrune .75 R5 − DivPrune .75 R1 | +5.1 [2.6, 7.6] | |
+| DivPrune .75 R3 − full R3 | −6.2 [−8.4, −4.0] | |
+| lowres − DivPrune, R1, k = .25 / .5 / .75 | +5.7 [3.1, 8.3] / +5.6 [3.3, 7.9] / +0.1 [−2.1, 2.3] | lowres wins at low k, ties at .75 |
+| lowres .75 R1 − random .75 R1 | +0.4 [−1.9, 2.6] | tie |
+| text_mean / ReDiPrune / CRISP-Lite − random, k = .25 R1 | −3.3 [−5.8, −0.8] / +1.8 [−0.7, 4.3] / −0.7 [−3.1, 1.8] | question-scored selection ≤ random |
+| lowres .75 R3 − full R2 (similar total GFLOPs: 3690 vs 3285) | +0.4 [−2.0, 2.8] | tie |
+
+**Preregistration verdict (Oct 1 rule, `prereg_verdict.csv`): NOT MET under every reading.** Baseline full image R3,
+62.3%, vision 479.1 GFLOPs. Every cell with lower vision FLOPs misses: lowres .75 at R3 / R4 / R5 is −3.7 [−5.9, −1.5] /
+−3.3 [−5.5, −1.1] / −2.2 [−4.6, 0.0]; lowres .5 at R3–R5 is −4.1 to −4.6. Each fails the 2-point absolute point estimate,
+the 2% relative point estimate (−1.25 points) and the CI-bound reading (lower bound ≥ −2). The verdict does not depend
+on which reading is chosen. The closest cell (lowres .75 R5) also costs 27% more total FLOPs than the baseline.
+
+Run-to-run variation (stand-in for seeds; greedy decoding has no sampling seed; the variation comes from batch
+composition). Full image, 726 items on 23 datasets with a reshuffled-batch rerun, `rerun_spread.csv`:
+
+| R | run 0 macro | run 1 macro | SD | answers that change | correctness that changes |
+|---|---:|---:|---:|---:|---:|
+| 1 | 55.3 | 55.3 | 0.00 | 8.8% | 2.2% |
+| 2 | 57.6 | 58.6 | 0.67 | 8.1% | 2.3% |
+| 3 | 61.5 | 61.1 | 0.29 | 11.2% | 2.3% |
+| 4 | 61.2 | 62.5 | 0.96 | 11.0% | 3.0% |
+| 5 | 62.0 | 62.0 | 0.00 | 11.6% | 3.0% |
+
+The R3/R4/R5 differences (≤ 0.9 points) are inside this run-to-run spread (up to 1.4 points between runs at R4).
+The earlier "3.4% of predictions flip (0.9% correctness)" is GQA + TextVQA only (`grid_main`); on the other datasets
+answer changes are ~11%.
+
+Batch-1 latency (`latency_b1.csv`, 2 items per dataset per cell, A40 pair; median seconds): full image R1–R5 0.36 /
+0.57 / 0.78 / 1.00 / 1.20; lowres .25 R1 / R3 0.34 / 0.75; lowres .5 R1 / R3 0.35 / 0.76; DivPrune .25 R1 / R3 0.35 /
+0.76. No k = .75 cells. Means are skewed by single stalls (max 124 s at full R3; 49 s for random and VisionZip .25),
+so report medians. **Latency follows R, not k:** a 78% vision-FLOPs cut (lowres .25) saves ~4% latency at R3.
+
 ## 1. Setup
 
 | Item | Protocol |
@@ -16,14 +90,14 @@ All Nov 30 experiments in this report are exploratory; none is confirmatory beca
 | Graders | Rule graders; ChartQA headline grading uses `relaxed_clean`. New run rows graded `relaxed` are regraded for analysis. |
 | Excluded datasets | Judge-graded VisionThink, BabyVision, Screen2Words excluded from macro means. |
 | Confidence intervals | 95% paired item bootstrap where supplied by the source table. |
-| Noise | Reshuffled-batch reruns estimate batch-composition effects; greedy decoding is deterministic per batch. |
+| Noise | Reshuffled-batch reruns estimate batch-composition effects; greedy decoding is deterministic per batch. Spread in §0. |
 
 ## 2. Preregistration and research evolution
 
 - The Oct 1 course rule: match baseline accuracy within a 2% margin while reducing visual FLOPs.
 - Mapping: baseline is full image (k=1) at R=3. The proposed absolute-point and CI-bound reading is not yet fixed.
 - Closest reported configurations (Set-B macro): lowres k=.75 R5, 60.1% vs 62.3%, visual FLOPs −28%, total FLOPs +27%; lowres k=.75 R3, 58.6%, visual FLOPs −28%, total FLOPs −13%. DivPrune k=.75 R3 is 56.1% with no visual-FLOPs saving. Source: `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv` and verified facts in `.hermes/msg/results_facts_nov30.md`.
-- verdict pending: margin reading not yet fixed
+- **Verdict: not met under every reading** (2 points absolute, 2% relative, or CI lower bound ≥ −2). See §0 and `execution_results/tables/final_dec02/prereg_verdict.csv`.
 
 Research evolution (per `docs/decisions.md`, 2026-11-30):
 - Matryoshka depth became recurrent decoder loop depth because the model exposes a frozen R control without retraining.
@@ -48,7 +122,7 @@ Core per-dataset gain table (accuracy percentage-point difference; paired 95% CI
 
 Transitions: wrong→right / right→wrong are 101/53 at R1→R2, 78/38 at R2→R3, 28/31 at R3→R4, and 23/17 at R4→R5, summed across 12 core datasets (1,488 item pairs), `loop_transitions.csv`.
 
-Noise: same-item reshuffled batches flip 3.4% of k=1 predictions (0.9% correct flips); DivPrune flips 5–7%, verified facts. In `loop_rerun_noise.csv`, per-cell GQA/TextVQA rates vary by method, k and R. Best fixed vs question-oracle R: `loop_best_r.csv`; the oracle is 3–30 points above on hard sets. Noise-corrected oracle (23 datasets with a rerun at every R, 32 items each; best fixed R chosen in-sample): per-question oracle R gains +4.1 pts on average, of which +1.1 is reachable by noise alone (better of two equal runs at the best fixed R); corrected headroom +3.0 pts. Largest corrected gains: InterGPS, MathVision, MMMU-Pro +12.5; IconQA, MapQA +6.2; 0 on 12 of 23 datasets. Source: `final_nov30/noise_corrected_oracle.csv` (computed from raw rows; the notebook's `loop_best_r.csv` noise columns are incomplete because its row filter excludes the noise source).
+Noise: on GQA + TextVQA, same-item reshuffled batches flip 3.4% of k=1 predictions (0.9% correct flips); DivPrune flips 5–7%. Across 23 datasets the rate is ~11% of answers and 2.2–3.0% of correctness (§0; superseded scope). In `loop_rerun_noise.csv`, per-cell GQA/TextVQA rates vary by method, k and R. Best fixed vs question-oracle R: `loop_best_r.csv`; the oracle is 3–30 points above on hard sets. Noise-corrected oracle (23 datasets with a rerun at every R, 32 items each; best fixed R chosen in-sample): per-question oracle R gains +4.1 pts on average, of which +1.1 is reachable by noise alone (better of two equal runs at the best fixed R); corrected headroom +3.0 pts. Largest corrected gains: InterGPS, MathVision, MMMU-Pro +12.5; IconQA, MapQA +6.2; 0 on 12 of 23 datasets. Source: `final_nov30/noise_corrected_oracle.csv` (computed from raw rows; the notebook's `loop_best_r.csv` noise columns are incomplete because its row filter excludes the noise source).
 
 Caveats: R1–R5 macro values are the Nov 30 recomputation in `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv`, not the earlier summary. The CSV accuracy fractions were converted to percent; values in `T2_loop_depth.csv` and `loop_gains.csv` are fractions. Full per-dataset results: [looping DETAILS](01_looping/DETAILS.md#nov-30-training-free-runs).
 
@@ -77,7 +151,7 @@ What this shows:
 | text_mean | 34.1 / 458.0 / 1742.6 | 40.7 / 458.0 / 1941.9 | 46.6 / 479.1 / 2154.7 |
 | Full (k=1) | 54.0 / 479.1 / 2338.2 at R1 | — | — |
 
-Table source: `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv` (29 rule-graded datasets; accuracy is percent, costs are GFLOPs/item). Here and in source tables with compact k labels, .2/.5/.8 correspond to k=.25/.5/.75. Full method-by-k source table is in [pruning DETAILS](02_pruning/DETAILS.md#nov-30-training-free-runs).
+Table source: `execution_results/inara_pull/nov30/tables/final_nov30/macro_setB_cells.csv` (29 rule-graded datasets; accuracy is percent, costs are GFLOPs/item). **Superseded by §0:** the 458.0 vision GFLOPs at k = .25/.5 are a missing-column artifact; the correct value is 479.1. Here and in source tables with compact k labels, .2/.5/.8 correspond to k=.25/.5/.75. Full method-by-k source table is in [pruning DETAILS](02_pruning/DETAILS.md#nov-30-training-free-runs).
 
 ## 5. Experiment 3 — Joint k × R
 
@@ -394,6 +468,13 @@ exits; one decision per question. LoRA (r16, q/k/v/o, layers 6–17) and gate tr
 
   Headroom from choosing depth is +4.0 points over R5 at most; the main possible gain is compute (oracle 0.58 of R5).
   After one update the exit mass moved toward R5 (q = 0.10/0.12/0.14/0.20/0.44). Run continues; results to follow.
+- **Status Dec 2, 18:46 EST: sanity run only, step 26 of 60; no mix2k run, no λ sweep. Not a result.** Step-20
+  validation (`sanity_lam0.1/val_rows/step_0020_policies.csv`): fixed R1–R5 57.7 / 60.8 / 62.8 / 62.2 / 63.7%;
+  val-tuned gate τ = 0.1: 61.8% at 0.54 × R5 cost (between fixed R2 at 0.50 and R3 at 0.67: on the fixed-depth
+  line, not above it); τ ≥ 0.3 exits at R5 for almost every item (cost 0.98–1.00). Oracle 69.3% at 0.57.
+- **Caveats that block any claim:** the validation set contains the 22 training items (val = 22 train + 176
+  `sft_val`); τ is tuned on the same validation set it is scored on; one seed; 22 training items at ~4.7 epochs.
+  For the paper: report as design + checks + "not completed", or omit.
 
 Code: `adaloop/core/controller/halting.py`, `adaloop/orchestration/halt_sft.py`, `adaloop/analysis/halting.py`,
 `scripts/halt_sft.py`, `configs/halt_sft.yaml`, tests `tests/adaloop/test_halting.py`; notebook
@@ -405,7 +486,7 @@ Code: `adaloop/core/controller/halting.py`, `adaloop/orchestration/halt_sft.py`,
 - Set B is 32 items × 32 datasets; judge-graded VisionThink, BabyVision and Screen2Words are excluded from macro means. Core-loop sizes vary; DocVQA has 80 items.
 - ChartQA uses `relaxed_clean` for headline analysis, while some saved run rows use `relaxed`; analysis regrades them.
 - Batch composition causes prediction flips (3.4% at k=1). Noise-corrected oracle covers 23 datasets (ScreenSpot, CLEVR, MathVista, MMStar, POPE, RealWorldQA reruns are in the older `h1_noise` folder, not included).
-- Batch-1 latency exists for all cells (2 items x 32 datasets per cell, `latency_b1`). Current-config thinking-mode comparison was not run.
+- Batch-1 latency exists for k = .25/.5 and full image only (no k = .75 cells; 2 items per dataset per cell); report medians (§0). Current-config thinking-mode comparison was not run.
 - Cauldron VSR/AI2D `s8_check` remains pending because the post-training store is not on Inara.
 - Full-image R1 compute is not reconciled across older documents (2,332 vs 2,320 GFLOPs); retain source-specific figures.
 

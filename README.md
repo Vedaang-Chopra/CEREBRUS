@@ -1,79 +1,104 @@
 # AdaLoop-VLM
 
-AdaLoop-VLM studies a frozen, weight-shared looped vision-language model.
-Its loop state can decide to exit, loop again, or look again; visual-token budget and loop count trade accuracy for compute.
-The project evaluates accuracy, FLOPs, latency, evidence selection, and post-training methods.
+Code for the CSE 8803 final project "AdaLoop-VLM: Joint Visual Compression and Recurrent Reasoning in Vision-Language
+Models". We study a frozen looped VLM (`thinkingmachines/TML-d24-varloop-research`): a shared 12-layer core runs R = 1–5
+times. We measure how visual-token budget k and loop count R trade accuracy for compute (vision FLOPs, total FLOPs,
+batch-1 latency), and we test training-free and trained policies that choose k or R per question.
 
-## Hardware and software
+## Headline numbers
 
-Experiments run on Inara: 8 NVIDIA A40 GPUs with 46 GB each. Training-free runs use GPU pairs 0–5 (`[0,1]`, `[2,3]`, `[4,5]`); GPUs 6–7 are reserved for post-training. Check availability and approval before launching runs. The working environment is the `learning_env` Jupyter kernel; `environment.yml` describes a recreatable Python 3.13 environment. `pyproject.toml` pins Transformers to commit `2f1bc5e321b9a736200a590d6e7743ccdeb60772`.
+All on the same 928 dev items (Set B: 29 rule-graded datasets × 32 items), macro accuracy, 95% paired bootstrap CIs.
 
-## Setup
+| Claim | Number | File |
+|---|---|---|
+| Baseline: full image, R = 3 | 62.3% at 479.1 vision / 4,241 total GFLOPs per item | `macro_setB_cells.csv` |
+| Loops help: full image R3 − R1 | +8.3 points [5.8, 10.9] | `paired_differences.csv` |
+| No gain after R3: R5 − R3 | −0.2 points [−1.7, 1.3] | `paired_differences.csv` |
+| Preregistered rule (≤ 2 points loss, lower vision FLOPs) | **not met**: best cell lowres k = .75 R5 is −2.2 [−4.6, 0.0] at −28% vision FLOPs and +27% total FLOPs | `prereg_verdict.csv` |
+| Resize beats post-encoder pruning at low budget | lowres − DivPrune at k = .25, R1: +5.7 points [3.1, 8.3] | `paired_differences.csv` |
 
-On Inara, use the existing environment documented in `docs/OPERATIONS.md`. To create a separate environment:
+Files are in `execution_results/tables/final_dec02/`. All results are exploratory (dev split; the test protocol was not
+frozen). Full report of every experiment: `docs/RESULTS.md` (§0 is authoritative).
 
-```bash
-conda env create -f environment.yml
-conda activate adaloop
-```
+## Reproduce the headline numbers (CPU, ~10 s, no GPU)
 
-Run commands from the repository root. `scripts/run_notebook.sh` uses the `learning_env` kernel by default. To select another Python executable, set `LEARNING_PY`.
-
-## Prepare data
-
-Build the additional splits, then run the dataset preparation notebook to create the configured sets (including A and B):
-
-```bash
-python scripts/mvp.py extra-splits --grow
-scripts/run_notebook.sh notebooks/00_dataset_prep/01_set_a.ipynb
-scripts/run_notebook.sh notebooks/00_dataset_prep/02_set_b.ipynb
-```
-
-For training-free overnight experiments, Set B is the full configured evaluation set. The queue runners resume from already-saved rows.
-
-## Overnight training-free queue
-
-Start or attach to the Inara tmux session:
+The ZIP includes the saved per-item rows (`execution_results/paper_rows/paper_rows_dec02.parquet`, 88,970 rows: one row
+per item × method × k × R × rerun, with prediction, correctness, visual-token count, FLOPs and latency).
 
 ```bash
-tmux new -s cerebrus_runs
-/coc/scratch/vchopra/learning_env/learning_env/bin/python scripts/run_queue.py configs/queue_overnight.yaml --dry-run
+python -m venv .venv && source .venv/bin/activate
+pip install "pandas>=2.2" pyarrow pyyaml numpy pytest
+PYTHONPATH=. python scripts/paper_tables.py          # writes execution_results/tables/final_dec02/*.csv
+PYTHONPATH=. python -m pytest -q tests/adaloop/test_setb_tables.py
 ```
 
-Launch one process per GPU group, in three separate tmux panes/windows:
+Expected output (last table lines): `none 1.0 → 54.0 58.2 62.3 61.5 62.1` for R1–R5, and every `pass_*` column of
+the preregistration table `False`.
+
+## Reproduce from the model (GPU)
+
+Hardware used: 8× NVIDIA A40 (46 GB), driver 575.57.08; one model copy (BF16) needs 2 A40s. Some grids ran on PACE-ICE
+(Slurm, `scripts/pace/*.sbatch`).
 
 ```bash
-/coc/scratch/vchopra/learning_env/learning_env/bin/python scripts/run_queue.py configs/queue_overnight.yaml --group 0
-/coc/scratch/vchopra/learning_env/learning_env/bin/python scripts/run_queue.py configs/queue_overnight.yaml --group 1
-/coc/scratch/vchopra/learning_env/learning_env/bin/python scripts/run_queue.py configs/queue_overnight.yaml --group 2
+conda env create -f environment.yml && conda activate adaloop
+bash scripts/setup_env.sh                       # builds causal-conv1d against the installed torch
+export HF_HOME=/path/to/hf_cache                # model ~ 26.4B params; datasets from the HF Hub
+python scripts/mvp.py splits                    # dev / ctrl_train / sealed test splits (configs/splits/)
+python scripts/mvp.py extra-splits --grow       # 30 extra datasets
+scripts/run_notebook.sh notebooks/00_dataset_prep/02_set_b.ipynb     # Set B (32 dev items per dataset)
 ```
 
-The queue writes job status JSON files under `execution_results/logs/queue/queue_overnight/`. Notebook logs are under `execution_results/logs/notebook_runs/`; follow an individual log with `tail -f execution_results/logs/notebook_runs/<notebook>__<job>.log`. Inspect status with `cat execution_results/logs/queue/queue_overnight/<job>.json`. Failed jobs are recorded and do not block independent jobs. After resolving the cause, retry failed jobs with `--retry-failed`; completed jobs are skipped on restart. To run a smoke test first, use `configs/queue_smoke.yaml`.
+| Saved source (`configs/paper_analysis.yaml`) | Command |
+|---|---|
+| `grid_main` (GQA, TextVQA k × R grid) | `python scripts/mvp.py grid` |
+| `grid_extra` (other datasets, full image + DivPrune grid) | `python scripts/mvp.py extra-grid --datasets <names> --dev 32` (see `scripts/pace/c1_cauldron.sbatch`) |
+| `set_compare` (8 compressors, R1) | `scripts/run_notebook.sh notebooks/02_pruning_effects/execution/06_set_compare.ipynb` |
+| `exp_loop_depth`, `exp_noise`, `exp_compress_k075`, `evidence`, `qafe_d1`, `exp_latency` | `python scripts/run_queue.py configs/queue_overnight.yaml --group <0/1>` (one process per GPU pair; resumes from saved rows) |
+| QAFE ablations, evidence v2 | `python scripts/run_queue.py configs/queue_qafe_ablations.yaml`, `configs/queue_evidence_v2.yaml` |
+| Linear stop adaptors (CPU on saved grid) | `python scripts/stop_gate.py --steps 4` |
+| Upfront router (CPU on saved grid) | `python scripts/router.py features && python scripts/router.py run` |
+| Depth SFT (LoRA) | `python scripts/depth_sft.py train --variant {standard,uniform,progressive} --stage pilot_v2`, then `eval --model <variant>` (config `configs/depth_sft.yaml`) |
+| Exit gate (LoRA + gate, incomplete) | `python scripts/halt_sft.py train --stage sanity --gpus 0,1` |
 
-Prepare additional data if needed with `python scripts/mvp.py extra-splits --grow`; run all paper analyses after the saved rows are available:
+Then rebuild the per-item rows file and the tables:
 
 ```bash
-scripts/run_notebook.sh notebooks/mvp_results.ipynb
+python -c "import yaml; from adaloop.analysis.paper_rows import load_paper_rows; \
+load_paper_rows(yaml.safe_load(open('configs/paper_analysis.yaml')), '.').astype({'pred': 'string'}) \
+.to_parquet('execution_results/paper_rows/paper_rows_dec02.parquet', index=False)"
+PYTHONPATH=. python scripts/paper_tables.py
 ```
 
-The results notebook rebuilds its paper tables and figures from saved artifacts. Run outputs, status records, notebook copies, logs, tables, and figures are stored under `execution_results/`.
+## Versions, revisions, seeds
 
-## Seeds
+| Item | Value |
+|---|---|
+| Model | `thinkingmachines/TML-d24-varloop-research` @ `422ff4f8301c1e26ffbc3ec999a16f4bb450e78c`, BF16, 768 px long side |
+| Software | Python 3.13, torch 2.14.1+cu126, transformers 5.24.0.dev0 (git `2f1bc5e321b9a736200a590d6e7743ccdeb60772`), peft 0.22.0 |
+| Datasets | `lmms-lab-encoder/GQA` @ `a6e72d6e…`, `lmms-lab-encoder/textvqa` @ `9c0699cd…`, `HuggingFaceM4/the_cauldron` @ `847a98a7…`; others in `configs/mvp.yaml`, `configs/extra_datasets.yaml` |
+| Splits | Item ids in `configs/splits/` (dev; `ctrl_train` for trained controllers; sealed GQA/TextVQA test untouched) |
+| Decoding | Greedy; batch 8 for grids, batch 1 for latency |
+| Seeds | Experiment seed 42; random token selection seeds per item (split seed + CRC32 of item id); bootstrap seed 0, 10,000 draws; trained adaptors and router: 3 seeds |
 
-The configured experiment seed is 42. Random token selection uses the split seed plus CRC32 of the item ID, so selection is stable per item and independent of processing order.
+## Layout
 
-## Headline number
-
-The current headline is the accuracy-versus-compute result in Table T1 of `notebooks/mvp_results.ipynb`. Rebuild it, together with the other paper tables and figures, from saved rows with:
-
-```bash
-scripts/run_notebook.sh notebooks/mvp_results.ipynb
+```
+adaloop/   main package: api.py (notebook entry) → orchestration/ → core/ (model, selectors, cost, eval) → analysis/
+qafe/      question-aware foveated encoding (global thumbnail + local crop)
+utils/     GPU selection, config loading
+configs/   every path, size and hyperparameter (YAML)
+scripts/   command-line entry points (above)
+notebooks/ one notebook per feature; they run the features and show checks
+tests/     CPU pytest for pure logic
+docs/      RESULTS.md (all results), IMPLEMENTATION.md (design), decisions.md (dated decisions)
 ```
 
-This command regenerates analysis; it does not launch missing GPU experiments. No single headline value is stated here because the required final table is not yet verified as complete.
+## Attribution
 
-## Legacy references
-
-- Previous project (CEREBRUS): branch `cerebrus-v0`, tag `cerebrus-v1-final`.
-- Legacy code notes: `docs/reference/old_code.md`.
-- Active development branch: `main`; legacy branch `master` remains untouched.
+- Backbone weights: Thinking Machines Lab, `TML-d24-varloop-research` (see the model card for its license); not
+  included.
+- Compression baselines (DivPrune, ReDiPrune, CRISP-Lite, VisionZip, text-mean) are our re-implementations for this
+  host model, following the cited papers; they are not the authors' code and not exact reproductions.
+- Files ported from our earlier project carry a `# Ported from cerebrus-v0:<path> @ <commit>` line.
+- AI tools were used to write code and documents; see the report appendix "AI Tools Used".

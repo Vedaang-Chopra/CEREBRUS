@@ -30,3 +30,35 @@ retention:
   reference_R: 3
 heatmap_method: divprune
 compute_cap_fracs: [0.25, 0.35, 0.5, 0.65, 0.8, 1.0, 1.25, 1.5]
+# Headline tables rebuilt from one per-item rows file (scripts/paper_tables.py; CPU only).
+headline:
+  rows: execution_results/paper_rows/paper_rows_dec02.parquet
+  out: execution_results/tables/final_dec02
+  setb_ids: [lowres, 0.75, 3]   # the 29 x 32 Set-B items every grid cell shares
+  min_datasets: 29
+  baseline: [none, 1.0, 3]      # full image at the reference loop count
+  prereg_margin_pts: 2.0        # Oct 1 rule: within 2 (points; 2% relative also reported)
+  prereg_candidates:            # every cell that lowers vision FLOPs, at R3-R5
+    - [lowres, 0.75, 3]
+    - [lowres, 0.75, 4]
+    - [lowres, 0.75, 5]
+    - [lowres, 0.5, 3]
+    - [lowres, 0.5, 4]
+    - [lowres, 0.5, 5]
+    - [lowres, 0.25, 5]
+  comparisons:                  # [a, b]: macro a - b with a paired CI
+    - [[none, 1.0, 3], [none, 1.0, 1]]
+    - [[none, 1.0, 2], [none, 1.0, 1]]
+    - [[none, 1.0, 4], [none, 1.0, 3]]
+    - [[none, 1.0, 5], [none, 1.0, 3]]
+    - [[divprune, 0.75, 3], [none, 1.0, 3]]
+    - [[lowres, 0.75, 5], [lowres, 0.75, 1]]
+    - [[divprune, 0.75, 5], [divprune, 0.75, 1]]
+    - [[lowres, 0.25, 1], [divprune, 0.25, 1]]
+    - [[lowres, 0.5, 1], [divprune, 0.5, 1]]
+    - [[lowres, 0.75, 1], [divprune, 0.75, 1]]
+    - [[lowres, 0.75, 1], [random, 0.75, 1]]
+    - [[text_mean, 0.25, 1], [random, 0.25, 1]]
+    - [[rediprune, 0.25, 1], [random, 0.25, 1]]
+    - [[crisp_lite, 0.25, 1], [random, 0.25, 1]]
+    - [[lowres, 0.75, 3], [none, 1.0, 2]]
