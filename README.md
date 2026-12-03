@@ -113,8 +113,10 @@ docs/      RESULTS.md (all results), IMPLEMENTATION.md (design), decisions.md (d
 
 ## Attribution
 
-- Backbone weights: Thinking Machines Lab, `TML-d24-varloop-research` (see the model card for its license); not
-  included.
+- Backbone weights: Thinking Machines Lab, `TML-d24-varloop-research` (Apache-2.0; the variable-loop research
+  counterpart of Inkling 2 Mini, https://huggingface.co/thinkingmachines/TML-d24-varloop-research); not included.
+  Architecture facts in the paper (block layout, gated message, 1:2:6:2:1 pass mix, post-training at R = 3) come from
+  its model card and the Inkling 2 Mini technical article (local copies in `docs/reference/literature/model_cards/`).
 - Code adapted from other repositories carries a provenance line (`Ported from <repo>:<path> @ <commit>`) at the top
   of the file. Third-party sources and their licenses:
 

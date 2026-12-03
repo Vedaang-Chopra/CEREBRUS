@@ -30,7 +30,11 @@ Research and numbers
 - [x] Qualitative examples (paper Table 6) and error analysis
 - [x] GPU-hours per experiment (paper Table 8; 93.7 GPU-h, 25 estimated)
 - [x] Exit gate reported as incomplete, not as a result (paper §7, RESULTS §8f)
-- [ ] Independent claim-by-claim QA of the paper (agent review running; fixes applied when it returns)
+- [x] Independent claim-by-claim QA of the paper: ~130 numbers checked, no numeric mismatch with the CSVs; 8 wording or
+      scope fixes applied (router transfer claim, depth-SFT text vs `val_history.jsonl`, ±6 → binomial SE, stopped
+      runs disclosed, in-sample "best fixed" labelled, hypotheses marked, abstract trimmed, LoRA cited)
+- [x] Backbone described from its model card and the Inkling 2 Mini technical article (block layout, gated message,
+      1:2:6:2:1 pass mix, post-training at R = 3); architecture figure updated
 
 Report (course rules)
 - [x] Official NeurIPS 2026 style file (downloaded from neurips.cc, unmodified)

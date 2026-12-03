@@ -10,14 +10,14 @@
 \node[look, right=of img] (res) {Resize\\(\emph{lowres}, $k$)};
 \node[look, right=of res] (vit) {Vision tower\\23 layers + $2{\times}2$ merge};
 \node[look, right=of vit] (sel) {Post-encoder\\selector ($k$)};
-\node[think, right=of sel] (pre) {Prelude\\6 layers};
+\node[think, right=of sel] (pre) {Prelude\\layers 1--6\\runs once};
 \node[box, below=5mm of pre] (q) {Question tokens};
-\node[think, right=of pre] (core) {Shared core\\12 layers};
-\node[think, right=of core] (coda) {Coda\\6 layers};
+\node[think, right=11mm of pre] (core) {Shared core\\layers 7--18\\runs $R$ times};
+\node[think, right=of core] (coda) {Coda\\layers 19--24\\runs once};
 \node[box, right=of coda] (ans) {Answer};
 \draw[-{Latex}] (img)--(res); \draw[-{Latex}] (res)--(vit); \draw[-{Latex}] (vit)--(sel);
-\draw[-{Latex}] (sel)--(pre); \draw[-{Latex}] (q)--(pre); \draw[-{Latex}] (pre)--(core); \draw[-{Latex}] (core)--(coda); \draw[-{Latex}] (coda)--(ans);
-\draw[-{Latex}] (core.north east) .. controls +(0.4,0.75) and +(-0.4,0.75) .. node[above]{$\times R$ (1--5)} (core.north west);
+\draw[-{Latex}] (sel)--(pre); \draw[-{Latex}] (q)--(pre); \draw[-{Latex}] (pre)--node[above, font=\tiny]{every pass}(core); \draw[-{Latex}] (core)--(coda); \draw[-{Latex}] (coda)--(ans);
+\draw[-{Latex}] (core.north east) .. controls +(0.4,0.75) and +(-0.4,0.75) .. node[above, align=center]{gated message from pass $r{-}1$\\$\times R$, $R\in\{1,\dots,5\}$} (core.north west);
 \node[pol, below=5mm of coda, xshift=4mm] (gate) {Policies: stop after pass $r$\\or route $(k,R)$ upfront};
 \draw[-{Latex}, dashed] (core.south)--(gate.north west);
 \end{tikzpicture}

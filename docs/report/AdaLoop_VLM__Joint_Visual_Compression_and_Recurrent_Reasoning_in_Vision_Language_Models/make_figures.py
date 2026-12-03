@@ -289,7 +289,7 @@ def fig_evidence_qafe():
     ax.axhline(val("lowres"), color=COL["lowres"], ls="--", lw=0.8)
     ax.text(0.25, val("lowres") + 0.6, "Lowres", color=COL["lowres"], fontsize=6, va="bottom")
     ax.set_xticks([0.25, 0.5, 0.75]); ax.set_xlabel("Global share")
-    ax.set_ylabel("Macro accuracy (%)"); ax.set_ylim(20, 58); ax.legend(frameon=False, loc="lower right", fontsize=5.5, handlelength=1)
+    ax.set_ylabel("Macro accuracy (%)"); ax.set_ylim(20, 58); ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=5.8, handlelength=1)
     panel(ax, "(c)")
     save(fig, "fig_evidence_qafe")
 

@@ -20,8 +20,9 @@ question ──► text tokens ────────────────�
 ```
 
 Today every question gets the same budget. An easy question ("is there a dog?") pays as much as a hard one.
-Our model, **TML-d24-varloop**, has a special decoder: a block of 12 layers with shared weights that can run
-**R = 1 to 5 times** ("loops"). So we can turn two knobs without retraining:
+Our model, **TML-d24-varloop** (Thinking Machines Lab, Nov 2026), is the variable-loop research twin of
+**Inkling 2 Mini**, a released looped model that always runs 3 passes. Its decoder has a block of 12 layers with
+shared weights that can run **R = 1 to 5 times** ("loops"). So we can turn two knobs without retraining:
 
 - **k** = fraction of visual tokens we keep (look less)
 - **R** = number of loops (think more)
@@ -42,7 +43,13 @@ Our model, **TML-d24-varloop**, has a special decoder: a block of 12 layers with
 
 - Blue boxes = "look" cost. **Resizing** the image (lowres) cuts vision-encoder cost. **Pruning** tokens after the
   encoder (DivPrune, VisionZip, …) cannot: the encoder already ran on the full image.
-- Orange = "think" cost. Each extra loop adds about 1B active parameters per token.
+- Orange = "think" cost. 24 decoder layers = 4 blocks of 6. Prelude (layers 1–6) runs once; the shared core
+  (layers 7–18) runs R times; the coda (19–24) runs once. Every pass reads the prelude output; later passes also read
+  the previous pass's output (the "message") through a learned gate. Each extra loop adds about 1B active parameters.
+  MoE: 8 of 128 experts per token; 26.4B total, 3.4B active at one pass.
+- **How it was trained matters:** passes were sampled 1:2:6:2:1 for R = 1..5 in mid-training, and post-training
+  used R = 3 only. This is why gains stop at R = 3, and the developers warn the model "may behave unpredictably at
+  pass counts other than 3". Early-exit policies must run the model at depths it saw less in training.
 - Green = adaptive policies: stop early, or choose (k, R) before decoding.
 - Cost per item = vision FLOPs + decoder FLOPs (+ any extra passes a method needs). We also measure latency.
 
@@ -54,7 +61,7 @@ development split (exploratory).
 
 | # | Experiment | Why it matters | Result | Figure |
 |---|---|---|---|---|
-| 1 | Loop depth R = 1..5, full image | Does thinking longer help? | **+8.3 points** from R1 to R3 [5.8, 10.9]; nothing after R3; pointing/reasoning/math gain most | `fig_loops` |
+| 1 | Loop depth R = 1..5, full image | Does thinking longer help? | **+8.3 points** from R1 to R3 [5.8, 10.9]; nothing after R3 (matches the R = 3 training focus); pointing/reasoning/math gain most | `fig_loops` |
 | 2 | 8 compression methods at k = .25/.5/.75 | Which way of looking less works? | **Resize wins**: +5.7 points over DivPrune at k = .25; question-scored pruning is no better than random | `fig_compression` |
 | 3 | Joint k × R grid + Pareto curve | Can loops buy back lost pixels? | Partly: +8.5 points from R1 to R5 at k = .75, but never back to the baseline | `fig_pareto`, `fig_heatmap` |
 | 4 | Preregistered rule | Did we meet our goal? | **No**, under every reading. Closest: resize .75 at R5, −2.2 points [−4.6, 0.0], and it costs 27% more total FLOPs | `fig_pareto` (b), paper Table 2 |
@@ -66,8 +73,9 @@ development split (exploratory).
 | 10 | Depth fine-tuning (LoRA) + standard control | Can training make loops adaptive? | Gain equals the standard fine-tuning control → no depth effect | `fig_depth_sft` |
 
 **Why the policies fail (the key insight):** a stop rule must know whether the *next* loop will fix a wrong
-answer. The model's state tells us if the *current* answer is right (AUROC 0.78) but not if another loop will fix it
-(AUROC 0.54, about chance). And after removing batch noise, the per-question depth headroom is only 3 points.
+answer. A linear probe on the model's state tells us if the *current* answer is right (AUROC 0.78) but not if another
+loop will fix it (AUROC 0.54, CI includes chance). After removing batch noise, the per-question depth headroom is only
+3 points. And the model was post-trained only at R = 3, so stopping early uses depths it was trained on less.
 
 ## 5. Three contributions (say these on the "contributions" slide)
 
@@ -75,8 +83,9 @@ answer. The model's state tells us if the *current* answer is right (AUROC 0.78)
    counts × 29 datasets, with vision FLOPs, total FLOPs and latency kept separate.
 2. **Where the headroom is:** privileged oracles show a 25% token subset and a per-question depth exist that
    beat fixed settings; deployable methods do not find them.
-3. **An honest falsification of cheap adaptive policies:** four trained policies and four rules tie or lose to the
-   best fixed setting at matched compute; a standard fine-tuning control explains the fine-tuning gain.
+3. **A negative result for cheap adaptive policies:** stop rules, linear stop heads and an upfront router tie or lose
+   to the best fixed setting at matched compute; variable-depth fine-tuning gains no more than a standard fine-tuning
+   control.
 
 ## 6. Key numbers (verified)
 
@@ -98,7 +107,7 @@ answer. The model's state tells us if the *current* answer is right (AUROC 0.78)
 ## 7. Limitations (one slide; say them plainly)
 
 - Development split only; 32 items per dataset; oracles are in-sample.
-- One backbone; compressors are host-model adaptations of published methods (some ported from the authors' code).
+- One backbone, post-trained only at R = 3; compressors are host-model adaptations of published methods (some ported from the authors' code).
 - Latency from 2 items per dataset; no k = .75 latency.
 - Fine-tuning runs small, one seed. The learned exit gate did not finish training (not a result).
 
@@ -108,8 +117,8 @@ answer. The model's state tells us if the *current* answer is right (AUROC 0.78)
 |---|---|---|---|---|
 | 0:00 | 1 Title | Title, team, one-line question | — | A |
 | 0:20 | 2 Motivation | Look cost vs think cost; same budget for every question | ASCII diagram §1 | A |
-| 1:00 | 3 Our knobs | k and R on one looped model; proposal → what we did | `fig_architecture` | A |
-| 1:30 | 4 Background | Token pruning vs resize; looped decoders; cost = vision + decoder | `fig_architecture` | A |
+| 1:00 | 3 Our knobs | k and R on one looped model (Inkling 2 Mini's variable-loop twin); proposal → what we did | `fig_architecture` | A |
+| 1:30 | 4 Background | Token pruning vs resize; looped decoders (prelude / gated core / coda; trained mostly at R = 3); cost = vision + decoder | `fig_architecture` | A |
 | 3:00 | 5 Setup | 928 items, 29 datasets, paired CIs, preregistered rule | — | B |
 | 3:30 | 6 Method: policies | Stop rules, linear heads, router, depth SFT; matched-compute scoring | — | B |
 | 5:00 | 7 Result 1 | Loops help then saturate | `fig_loops` | B |
@@ -129,4 +138,5 @@ answer. The model's state tells us if the *current* answer is right (AUROC 0.78)
 | Rebuild all numbers (CPU) | [notebooks/paper_results.ipynb](../notebooks/paper_results.ipynb) |
 | Which notebook shows which experiment | [notebooks/README.md](../notebooks/README.md) |
 | Design decisions and dates | [decisions.md](decisions.md) |
+| Model cards (local copies) | [reference/literature/model_cards/](reference/literature/model_cards/) — Inkling 2 Mini article, TML-d24-varloop card |
 | Submission checklist | [SUBMISSION.md](SUBMISSION.md) |

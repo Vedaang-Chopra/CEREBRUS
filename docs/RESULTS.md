@@ -77,6 +77,12 @@ Batch-1 latency (`latency_b1.csv`, 2 items per dataset per cell, A40 pair; media
 0.76. No k = .75 cells. Means are skewed by single stalls (max 124 s at full R3; 49 s for random and VisionZip .25),
 so report medians. **Latency follows R, not k:** a 78% vision-FLOPs cut (lowres .25) saves ~4% latency at R3.
 
+Backbone training mix (model card + Inkling 2 Mini technical article, local copies in
+`docs/reference/literature/model_cards/`): mid-training sampled R = 1..5 in a 1:2:6:2:1 ratio and post-training used
+R = 3 only; the developers warn of unpredictable behaviour at other pass counts and also report flat gains past three
+passes. Our saturation after R3 and the failure of early-exit policies are consistent with this; we cannot separate an
+intrinsic limit from lower training exposure.
+
 Hardware and compute (`gpu_hours.csv`, method in `gpu_hours_notes.md`): the GQA/TextVQA grid (`grid_main`) and the
 other-dataset grids (`grid_extra`) ran on PACE-ICE H200 (one model copy per GPU); everything else on Inara A40 pairs.
 Grid cells therefore mix rows from two hosts. Reported experiments: ≈ 93.7 GPU-hours (A40 + H200; 25 GPU-h estimated
