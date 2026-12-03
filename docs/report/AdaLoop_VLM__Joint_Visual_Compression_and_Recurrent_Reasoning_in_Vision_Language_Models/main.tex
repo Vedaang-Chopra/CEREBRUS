@@ -39,7 +39,7 @@ Our proposal asked whether question-conditioned compression could match full-ima
 \end{enumerate}
 
 \section{Related work}
-\textbf{Visual token compression.} DivPrune keeps a diverse subset \citep{divprune}; VisionZip keeps dominant tokens and merges the rest \citep{visionzip}; SparseVLM, CRISP and ReDiPrune score tokens with the text \citep{sparsevlm,crisp,rediprune}. Matryoshka multimodal models train nested token scales \citep{matryoshka}. These methods act \emph{after} the vision encoder, so they save decoder compute but not encoder compute; we always report both. We re-implement the selectors for our host model (not the authors' code).
+\textbf{Visual token compression.} DivPrune keeps a diverse subset \citep{divprune}; VisionZip keeps dominant tokens and merges the rest \citep{visionzip}; SparseVLM, CRISP and ReDiPrune score tokens with the text \citep{sparsevlm,crisp,rediprune}. Matryoshka multimodal models train nested token scales \citep{matryoshka}. These methods act \emph{after} the vision encoder, so they save decoder compute but not encoder compute; we always report both. We adapt the authors' code for DivPrune, VisionZip and ReDiPrune to our host model and write CRISP-Lite and text-mean ourselves; all are host-model variants, not exact reproductions.
 \textbf{Adaptive and looped depth.} Adaptive Computation Time and PonderNet learn when to halt a recurrent network \citep{act,pondernet}; Universal Transformers share weights across depth \citep{ut}; CALM exits early per token \citep{calm}; Mixture-of-Recursions routes tokens to depths \citep{mor}; looped LMs scale depth by recurrence \citep{ouro}. RecursiveVLM and LoopZip bring recurrence and compression to VLMs \citep{recursivevlm,loopzip}. Our setting differs: a \emph{pretrained, frozen} looped VLM with a native $R$ knob, where we test whether halting can be added cheaply after the fact.
 \textbf{Question-aware foveation.} Glance-then-select methods pick evidence from a coarse view \citep{glance}; our QAFE experiment tests a training-free thumbnail-plus-crop version.
 
@@ -54,16 +54,16 @@ Our proposal asked whether question-conditioned compression could match full-ima
 \node[look, right=of img] (res) {Resize\\(\emph{lowres}, $k$)};
 \node[look, right=of res] (vit) {Vision tower\\23 layers + $2{\times}2$ merge};
 \node[look, right=of vit] (sel) {Post-encoder\\selector ($k$)};
-\node[box, below=5mm of sel] (q) {Question tokens};
 \node[think, right=of sel] (pre) {Prelude\\6 layers};
+\node[box, below=5mm of pre] (q) {Question tokens};
 \node[think, right=of pre] (core) {Shared core\\12 layers};
 \node[think, right=of core] (coda) {Coda\\6 layers};
 \node[box, right=of coda] (ans) {Answer};
 \draw[-{Latex}] (img)--(res); \draw[-{Latex}] (res)--(vit); \draw[-{Latex}] (vit)--(sel);
-\draw[-{Latex}] (sel)--(pre); \draw[-{Latex}] (q)-|(pre); \draw[-{Latex}] (pre)--(core); \draw[-{Latex}] (core)--(coda); \draw[-{Latex}] (coda)--(ans);
-\draw[-{Latex}] (core.north east) to[out=60,in=120,looseness=6] node[above]{$\times R$ (1--5)} (core.north west);
-\node[pol, below=5mm of core, xshift=6mm] (gate) {Policies: stop after pass $r$ (heuristic / linear head on $h_r$)\\or upfront router choosing $(k,R)$ before decoding};
-\draw[-{Latex}, dashed] (core)--(gate);
+\draw[-{Latex}] (sel)--(pre); \draw[-{Latex}] (q)--(pre); \draw[-{Latex}] (pre)--(core); \draw[-{Latex}] (core)--(coda); \draw[-{Latex}] (coda)--(ans);
+\draw[-{Latex}] (core.north east) .. controls +(0.4,0.75) and +(-0.4,0.75) .. node[above]{$\times R$ (1--5)} (core.north west);
+\node[pol, below=5mm of coda, xshift=4mm] (gate) {Policies: stop after pass $r$\\or route $(k,R)$ upfront};
+\draw[-{Latex}, dashed] (core.south)--(gate.north west);
 \end{tikzpicture}
 \caption{Where compute is spent and where we intervene. Blue: \emph{looking} (vision FLOPs). Orange: \emph{thinking} (decoder FLOPs, grows with $R$). Resizing before the encoder lowers both; a post-encoder selector lowers only decoder FLOPs. Green: the adaptive policies of \S\ref{sec:policies}.}
 \label{fig:arch}
@@ -269,7 +269,7 @@ Both compressors fail & DocVQA & What is the trial no.? & 6 & \textbf{6} (all $R
 \FloatBarrier
 \section{Limitations, deviations and conclusion}
 \label{sec:deviation}
-\textbf{Limitations.} All results are on the development split (32 items per dataset in the main grid; macro CIs are about $\pm2.7$ points, per-dataset CIs about $\pm15$). Oracles are in-sample. One backbone. Compressors are our re-implementations. Latency uses 2 items per dataset per cell and omits $k{=}.75$. Fine-tuning runs are small (64--256 evaluation items, one seed). We did not compare explicit thinking tokens with loops. Grid cells combine runs on A40 (Inara) and H200 (PACE) hosts; BF16 numeric differences across hosts are part of the run-to-run spread we report.
+\textbf{Limitations.} All results are on the development split (32 items per dataset in the main grid; macro CIs are about $\pm2.7$ points, per-dataset CIs about $\pm15$). Oracles are in-sample. One backbone. Compressors are host-model adaptations of published methods. Latency uses 2 items per dataset per cell and omits $k{=}.75$. Fine-tuning runs are small (64--256 evaluation items, one seed). We did not compare explicit thinking tokens with loops. Grid cells combine runs on A40 (Inara) and H200 (PACE) hosts; BF16 numeric differences across hosts are part of the run-to-run spread we report.
 \textbf{Deviations from the proposal.} Matryoshka embedding depth became native loop depth because nested retraining was out of our compute budget; question-conditioned patch selection became resizing and foveation after selection lost to resizing; the cost axis became vision $+$ decoder because loops change accuracy by 8 points. The decision rule was not changed. A learned exit gate at the last core layer (LoRA $+$ halting distribution, design and gradient-causality checks passed) did not finish training before the deadline and is not reported as a result.
 \textbf{Conclusion.} In a frozen looped VLM, thinking longer helps up to three passes and looking at a smaller image beats pruning tokens, but loops cannot replace pixels, and the preregistered efficiency goal is not met. Real per-question headroom exists, yet four cheap policies cannot reach it at matched compute because the useful signal (will another pass help?) is not in confidence or in a linear read of the state. Future work: train an evidence scorer and a halting gate on disjoint data with a frozen protocol, and evaluate once on the sealed test split.
 

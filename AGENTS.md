@@ -66,7 +66,7 @@ pyproject.toml, environment.yml
 ```
 
 ## Docs
-- `docs/` has a fixed set of 25 files. The list, each file's purpose and its update mode are in `docs/README.md`.
+- `docs/` has a fixed set of 26 files. The list, each file's purpose and its update mode are in `docs/README.md`.
 - Put new information in the file that owns the topic. A new doc file needs a purpose no listed file covers, and its
   row in `docs/README.md` in the same commit. No dated handoff or prompt files: the handoff is `docs/session_state.md`.
 

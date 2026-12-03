@@ -26,6 +26,7 @@ docs/
 | `STATUS.md` | Current project state and next decisions | overwrite |
 | `RESULTS.md` | Headline results with source and caveats | in place |
 | `SUBMISSION.md` | Dec 3 rubric assessment, readiness checklist, report handoff | in place |
+| `PRESENTATION.md` | Teammate onboarding: narrative, verified numbers, figures, slide plan | in place |
 | `session_state.md` | Session handoff and resume context | overwrite |
 | `VISION.md` | Research problem, hypotheses, and claims | in place |
 | `IMPLEMENTATION.md` | Full-project architecture and build guide | in place |

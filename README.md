@@ -1,9 +1,18 @@
 # AdaLoop-VLM
 
-Code for the CSE 8803 final project "AdaLoop-VLM: Joint Visual Compression and Recurrent Reasoning in Vision-Language
-Models". We study a frozen looped VLM (`thinkingmachines/TML-d24-varloop-research`): a shared 12-layer core runs R = 1–5
-times. We measure how visual-token budget k and loop count R trade accuracy for compute (vision FLOPs, total FLOPs,
-batch-1 latency), and we test training-free and trained policies that choose k or R per question.
+Code for the CSE 8803 final project "AdaLoop-VLM: Joint Visual Compression and Recurrent Reasoning in a Looped
+Vision-Language Model". We study a frozen looped VLM (`thinkingmachines/TML-d24-varloop-research`): a shared 12-layer
+core runs R = 1–5 times. We measure how the visual-token budget k ("look less") and the loop count R ("think more")
+trade accuracy for compute (vision FLOPs, total FLOPs, batch-1 latency), and we test training-free and trained
+policies that choose k or R per question.
+
+## Three entry points
+
+| I want to … | Start here | Time |
+|---|---|---|
+| **1. Understand the research** | The paper: [`docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/main.pdf`](docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/main.pdf). Plain-language summary with diagrams: [`docs/PRESENTATION.md`](docs/PRESENTATION.md) §1–§7 | 15 min |
+| **2. Reproduce the research** | CPU, from saved results: [`notebooks/paper_results.ipynb`](notebooks/paper_results.ipynb) (below). GPU reruns: section "Reproduce from the model". Notebook map: [`notebooks/README.md`](notebooks/README.md) | 5 min CPU |
+| **3. Prepare the presentation** | [`docs/PRESENTATION.md`](docs/PRESENTATION.md) (slide plan, verified numbers) and the figures in [`docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/figures/png/`](docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/figures/png/) with captions in `figures/CAPTIONS.md` | — |
 
 ## Headline numbers
 
@@ -20,25 +29,33 @@ All on the same 928 dev items (Set B: 29 rule-graded datasets × 32 items), macr
 Files are in `execution_results/tables/final_dec02/`. All results are exploratory (dev split; the test protocol was not
 frozen). Full report of every experiment: `docs/RESULTS.md` (§0 is authoritative).
 
-## Reproduce the headline numbers (CPU, ~10 s, no GPU)
+## Reproduce the headline numbers (CPU, no GPU)
 
-The ZIP includes the saved per-item rows (`execution_results/paper_rows/paper_rows_dec02.parquet`, 88,970 rows: one row
-per item × method × k × R × rerun, with prediction, correctness, visual-token count, FLOPs and latency).
+The ZIP includes the saved per-item rows (`execution_results/paper_rows/paper_rows_dec02.parquet`, 88,970 rows: one
+row per item × method × k × R × rerun, with prediction, correctness, visual-token count, FLOPs and latency), the
+question/answer text of the 1,024 Set-B items (`item_text.parquet`, used only for qualitative examples), and the
+saved tables of the other experiments (`execution_results/inara_pull/`).
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install "pandas>=2.2" pyarrow pyyaml numpy pytest
-PYTHONPATH=. python scripts/paper_tables.py          # writes execution_results/tables/final_dec02/*.csv
-PYTHONPATH=. python -m pytest -q tests/adaloop/test_setb_tables.py
+pip install "pandas>=2.2" pyarrow pyyaml numpy matplotlib jupyter pytest
+export PYTHONPATH=$PWD
+jupyter nbconvert --to notebook --execute notebooks/paper_results.ipynb --output paper_results.ipynb  # all steps, ~1 min
+# or step by step:
+python scripts/paper_tables.py                 # headline tables → execution_results/tables/final_dec02/
+python scripts/qualitative_examples.py         # paper Table 6
+python docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/make_figures.py                     # all paper figures (PDF + PNG)
+python -m pytest -q tests/adaloop/test_setb_tables.py
 ```
 
-Expected output (last table lines): `none 1.0 → 54.0 58.2 62.3 61.5 62.1` for R1–R5, and every `pass_*` column of
-the preregistration table `False`.
+Expected: full image R1–R5 = `54.0 58.2 62.3 61.5 62.1`; every `pass_*` column of `prereg_verdict.csv` is `False`;
+the notebook's asserts all print `✓`. To rebuild the PDF: `cd docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models && latexmk -pdf main.tex`.
 
 ## Reproduce from the model (GPU)
 
-Hardware used: 8× NVIDIA A40 (46 GB), driver 575.57.08; one model copy (BF16) needs 2 A40s. Some grids ran on PACE-ICE
-(Slurm, `scripts/pace/*.sbatch`).
+Hardware used: Inara, 8× NVIDIA A40 (46 GB), driver 575.57.08 (one model copy in BF16 needs 2 A40s), and PACE-ICE
+H200 GPUs for the `grid_main`/`grid_extra` grids (one copy per H200; Slurm scripts in `scripts/pace/`). The reported
+experiments used about 94 GPU-hours; per-experiment times: `execution_results/tables/final_dec02/gpu_hours.csv`.
 
 ```bash
 conda env create -f environment.yml && conda activate adaloop
@@ -98,7 +115,20 @@ docs/      RESULTS.md (all results), IMPLEMENTATION.md (design), decisions.md (d
 
 - Backbone weights: Thinking Machines Lab, `TML-d24-varloop-research` (see the model card for its license); not
   included.
-- Compression baselines (DivPrune, ReDiPrune, CRISP-Lite, VisionZip, text-mean) are our re-implementations for this
-  host model, following the cited papers; they are not the authors' code and not exact reproductions.
-- Files ported from our earlier project carry a `# Ported from cerebrus-v0:<path> @ <commit>` line.
+- Code adapted from other repositories carries a provenance line (`Ported from <repo>:<path> @ <commit>`) at the top
+  of the file. Third-party sources and their licenses:
+
+  | Our file | Upstream | License |
+  |---|---|---|
+  | `adaloop/core/tokens/methods/divprune.py` | vbdi/divprune @ 799e2d9 | CC BY-NC 4.0 (non-commercial; course use) |
+  | `adaloop/core/tokens/methods/visionzip.py` | dvlab-research/VisionZip @ 8f86b55 | Apache-2.0 |
+  | `adaloop/core/tokens/methods/rediprune.py` | UA-CVML/ReDiPrune @ ba04aa4 | Apache-2.0 |
+  | `adaloop/core/tokens/methods/cls_iqr.py` | FreedomIntelligence/TRIM @ f203223 | Apache-2.0 |
+  | `adaloop/core/eval/{scorers,vqa_normalize}.py` (GQA/TextVQA scoring) | EvolvingLMMs-Lab/lmms-eval | see upstream |
+  | `adaloop/core/eval/{summary,extract}.py`, `core/model/inference.py`, `orchestration/evaluate.py` | Jiaqi-Gao/adaloop-vlm @ e870bff (team member's earlier code) | — |
+
+  Each selector was adapted to this host model's token layout (post-merger features, our budget rule), so results
+  are host-model variants, not exact reproductions of the papers. CRISP-Lite, text-mean, uniform, random and lowres
+  are our own code.
+- No LICENSE file is included yet for our own code (team decision pending).
 - AI tools were used to write code and documents; see the report appendix "AI Tools Used".
