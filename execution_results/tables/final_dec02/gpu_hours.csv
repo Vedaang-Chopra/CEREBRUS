@@ -1,0 +1,26 @@
+experiment,results_section,host,gpu_type,n_gpus,wall_h,gpu_h,method,source
+loop depth B128 core set,3,inara,NVIDIA A40,2,0.233,0.466,measured,execution_results/logs/queue/queue_overnight/loop_depth.json
+noise rerun (reshuffled batches),3,inara,NVIDIA A40,2,1.049,2.098,measured,execution_results/logs/queue/queue_overnight/noise.json
+"compression set_compare (10 methods, Set B, 2 model copies)",4,inara,NVIDIA A40,4,3.692,14.768,estimated,"execution_results/logs/notebook_runs/06_set_compare.log (start/end lines of 3 attempts; 4 GPUs inferred from 'copy 0/1 on GPUs 4,5,6,7')"
+compression k=.75 run (compress_k075),4,inara,NVIDIA A40,2,2.029,4.058,measured,execution_results/logs/queue/queue_overnight/compress_k075.json
+k x R k=.75 run (kr_k075),5,inara,NVIDIA A40,2,0.413,0.826,measured,execution_results/logs/queue/queue_overnight/kr_k075.json
+"grid_main rerun 0 (GQA+TextVQA, 15 cells, 1280 items)",5,pace-ice,NVIDIA H200,1,2.3,2.3,estimated,pace_pull/cerebrus/logs grid_smoke.log mtime 17:15 -> grid_full.log mtime 19:33 (Nov 27); cross-check 19200 answers x 0.442 s = 2.36 h
+"grid_main noise rerun (rerun_id 1, 3840 answers)","3, 5",pace-ice,NVIDIA H200,1,0.472,0.472,measured,pace_pull/cerebrus_extra/logs/n1_grid_noise_7360966.log ('wall 1698.6 s')
+"grid_extra 13 sets (chartqa .. babyvision, Nov 27)",5,pace-ice,NVIDIA H200,1,0.803,0.803,estimated,chain_08b.log SMOKE_OK 19:50:48 -> last set file mtime 20:39 (extra_b8_padded/babyvision)
+"grid_extra 17 Cauldron sets (Nov 28, job 7360966)",5,pace-ice,NVIDIA H200,1,1.384,1.384,measured,pace_pull/cerebrus_extra/logs/c1_cauldron_7360966.log + c1_cauldron_7360966b.log START/OK stamps (includes the Cauldron multi-image probe)
+evidence v1 (Set B),6,inara,NVIDIA A40,2,0.907,1.814,measured,execution_results/logs/queue/queue_smoke/evidence.json + queue_overnight/evidence.json (result files dated 04:34-05:21 come from the smoke-queue launch)
+evidence_v2 (Set B),6,inara,NVIDIA A40,2,0.266,0.532,measured,execution_results/logs/queue/queue_evidence_v2/evidence_v2.json
+QAFE D1 main (qafe + qafe_fix + qafe_split),7,inara,NVIDIA A40,2,2.398,4.795,measured,"execution_results/logs/queue/queue_overnight/qafe.json, queue_qafe_fix/qafe_fix.json, queue_qafe_split/qafe_split.json (jobs on GPU groups 1, 1, 0)"
+"QAFE ablations (8 jobs: R, share, scale, budget x 2 GPU pairs)",7b,inara,NVIDIA A40,2,11.688,23.376,measured,execution_results/logs/queue/queue_qafe_ablations/*.json (summed job time; two pairs ran in parallel)
+"latency pass (batch 1, 2 items per dataset)","latency (2, 4)",inara,NVIDIA A40,2,0.796,1.591,measured,execution_results/logs/queue/queue_smoke/latency.json + queue_overnight/latency.json (latency.jsonl dated 04:50-05:35 from smoke-queue launch; Set-B launch only resumed)
+"smoke queue, other jobs (Set A, 2 items; loop_depth, noise, compress, kr, qafe)",n/a (tests),inara,NVIDIA A40,2,0.59,1.181,measured,execution_results/logs/queue/queue_smoke/*.json
+"depth SFT v1 training (uniform + progressive, 96 steps x 8)",8c,inara,NVIDIA A40,2,4.111,8.222,measured,"depth_sft/pilot_*/run.json mtime -> history.jsonl mtime; sum(step_s) = 2.06 h per run; GPUs 0,1 and 2,3 in parallel"
+"depth SFT v1 evals (base/uniform/progressive, 2 reruns, 256 dev items)",8c,inara,NVIDIA A40,2,2.578,5.156,estimated,logs/depth_sft_chain01.done / chain23.done 06:01-06:02; start assumed at training end 04:44 (2 chains x 2 GPUs)
+depth SFT v2 uniform + progressive (stopped at step ~87/96),8d,inara,NVIDIA A40,2,4.678,9.356,measured,"depth_sft/pilot_v2_*/run.json mtime -> history.jsonl mtime; GPUs 0,1 and 2,3; sum(step_s) 1.88 h per run excludes validation"
+depth SFT v2 standard-SFT control (96 steps),8d,inara,NVIDIA A40,2,1.036,2.073,measured,"depth_sft/pilot_v2_standard run.json -> val_history mtime; GPUs 4,5"
+depth SFT mix2k standard (stopped at step 76/375),8d,inara,NVIDIA A40,2,1.268,2.537,measured,"depth_sft/mix2k_standard run.json -> history mtime; GPUs 6,7"
+depth SFT v2 base evals (main + held-out),8d,inara,NVIDIA A40,2,0.95,1.9,estimated,"depth_sft/logs_v2 eval_base_main (GPUs 4,5) ends 14:52, eval_base_heldout (GPUs 6,7) ends 14:45; start assumed 14:20 (eval_v2 dir created)"
+exit gate run 1 (sanity lam 0.1),8f,inara,NVIDIA A40,2,3.19,6.38,estimated,"step_0000 val rows mtime 17:47:15 minus 2799 s validation -> 17:00:36; log end 20:11:55 Dec 2; GPUs 0,1"
+exit gate run 2 (mix2k lam 0.3),8f,inara,NVIDIA A40,2,8.66,17.33,estimated,"step_0000 val rows mtime 22:12:58 minus 2526 s -> 21:30:52 Dec 2; log end 06:10:40 Dec 3; GPUs 2,3"
+controller / linear adaptors / router analyses,"8, 8b, 8e",mac / inara CPU,none,0,0.0,0.0,measured,"CPU on saved grids (RESULTS 8b, 8e); controller 8 reuses grid_main features; wall not tracked"
+TOTAL,,mixed,A40 + H200,,55.49,113.42,,wall_h = summed job time; gpu_h = sum of rows

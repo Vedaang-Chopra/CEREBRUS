@@ -1,0 +1,9 @@
+type,dataset,item_id,question,gold,pred_none_R1,pred_none_R3,pred_none_R5,pred_lowres_k0.25_R1,pred_divprune_k0.25_R1
+"loop_fix (full image wrong R1, right R3)",docvqa,56642,"What is the ""ROUTE CODE""?",850014,EA,850014,EA,20-20,EA
+"loop_fix (full image wrong R1, right R3)",pope,1724,Is there a handbag in the image?,yes,no,yes,yes,no,yes
+"loop_break (full image right R3, wrong R5)",gqa,20442171,Are there any stoves or microwaves?,yes,yes,yes,microwave,yes,yes
+"loop_break (full image right R3, wrong R5)",docvqa,51508,Which ‘federation’ is mentioned in the sheet?,federation of american societies for experimental biology | Federation of American societies for experimental biology,Federation of American Societies for Experimental Biology,Federation of American Societies for Experimental Biology,American Societies,American,American Biology
+"compression_win (lowres right, DivPrune wrong, k=.25 R1, OCR/doc)",textvqa,36478,who is talking?,staff | staff,man on left,man on left,man on left,staff,man
+"compression_win (lowres right, DivPrune wrong, k=.25 R1, OCR/doc)",docvqa,60965,What type of Mail is it?,BUSINESS REPLY MAIL | Business Reply Mail | BUSINESS REPLY,Business Reply Mail,Business Reply Mail,Business Reply Mail,Business Reply Mail,First Class
+"compression_common_failure (full R1 right, lowres and DivPrune wrong, k=.25)",docvqa,64470,What is the trial no.?,6,6,6,6,2,6.01
+"compression_common_failure (full R1 right, lowres and DivPrune wrong, k=.25)",docvqa,64468,What is the table number?,10,10,10,10,32,21

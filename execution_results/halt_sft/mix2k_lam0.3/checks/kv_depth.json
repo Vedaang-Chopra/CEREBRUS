@@ -1,0 +1,182 @@
+[
+  {
+    "benchmark": "gqa",
+    "item_id": "202228689",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "clevr",
+    "item_id": "CLEVR_val_001209_6638",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "textvqa",
+    "item_id": "38516",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "docvqa",
+    "item_id": "56438",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "chartqa",
+    "item_id": "378",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "gsm8k",
+    "item_id": "main:2055",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "math_short",
+    "item_id": "counting_and_probability:340",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "mathvista",
+    "item_id": "645",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "arc_challenge",
+    "item_id": "Mercury_7027055",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "triviaqa",
+    "item_id": "jp_2162",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "androidcontrol",
+    "item_id": "5535_0",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "gqa",
+    "item_id": "202228722",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "clevr",
+    "item_id": "CLEVR_val_006126_4882",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "textvqa",
+    "item_id": "38517",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "docvqa",
+    "item_id": "56440",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "chartqa",
+    "item_id": "2155",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  }
+]

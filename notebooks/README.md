@@ -1,10 +1,10 @@
 # notebooks
 
 ## Start here
-`paper_results.ipynb` rebuilds every headline table of the paper from the saved per-item rows. CPU only, a few minutes, no model and no data download. Needs numpy, pandas, pyarrow, pyyaml, matplotlib and jupyter.
+`paper_results.ipynb` rebuilds every table, figure and number of the paper (including the learned exit gate) from the saved per-item rows shipped in `execution_results/`. CPU only, about 5 minutes, no model and no data download.
 
 ```
-pip install numpy pandas pyarrow pyyaml matplotlib jupyter
+pip install -r requirements-cpu.txt
 PYTHONPATH=. jupyter lab notebooks/paper_results.ipynb      # from the repo root
 ```
 
@@ -13,7 +13,7 @@ It checks its own numbers with `assert` lines (for example full image R1..R5 = 5
 ## How the folders work
 - A main notebook holds the question and reads saved results. It never runs the model.
 - A notebook in an `execution/` folder runs the model or builds data. It needs a GPU host (we used Inara, A40 GPUs) unless marked CPU. Its output goes to `execution_results/`.
-- Notebooks marked **saved runs** read files that the GPU host wrote (`configs/results.yaml` gives the paths). Most of those files are not in the ZIP; the ZIP ships the per-item rows, the final tables and a few Nov 30 / Dec 2 result tables.
+- Notebooks marked **saved runs** read files that the GPU host wrote (`configs/results.yaml` gives the paths). Most of those files are too large for git and are not shipped; the repo (and the course ZIP) ships the per-item rows, the final tables, a few Nov 30 / Dec 2 result tables and the exit-gate rows.
 - Main notebooks import `adaloop.api`; it loads the model code, so it needs the full environment (`environment.yml`). `paper_results.ipynb` imports only `adaloop.analysis.setb_tables`, so it runs without torch.
 
 ## The research sequence

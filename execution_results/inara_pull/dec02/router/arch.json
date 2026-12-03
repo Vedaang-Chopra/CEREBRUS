@@ -1,0 +1,74 @@
+{
+  "router_full": {
+    "hidden": 64,
+    "val_reward": 0.37707535234781414,
+    "candidates": [
+      {
+        "hidden": 0,
+        "val_reward": 0.36125107262379086
+      },
+      {
+        "hidden": 64,
+        "val_reward": 0.37707535234781414
+      },
+      {
+        "hidden": 256,
+        "val_reward": 0.3732851097981135
+      }
+    ]
+  },
+  "router_no_question": {
+    "hidden": 64,
+    "val_reward": 0.3847278578159137,
+    "candidates": [
+      {
+        "hidden": 0,
+        "val_reward": 0.3674267175105902
+      },
+      {
+        "hidden": 64,
+        "val_reward": 0.3847278578159137
+      },
+      {
+        "hidden": 256,
+        "val_reward": 0.3804817996346034
+      }
+    ]
+  },
+  "router_task_only": {
+    "hidden": 256,
+    "val_reward": 0.3811448159126135,
+    "candidates": [
+      {
+        "hidden": 0,
+        "val_reward": 0.3225442627683664
+      },
+      {
+        "hidden": 64,
+        "val_reward": 0.38051364857416886
+      },
+      {
+        "hidden": 256,
+        "val_reward": 0.3811448159126135
+      }
+    ]
+  },
+  "router_no_task": {
+    "hidden": 64,
+    "val_reward": 0.3797624844771165,
+    "candidates": [
+      {
+        "hidden": 0,
+        "val_reward": 0.35738612711429596
+      },
+      {
+        "hidden": 64,
+        "val_reward": 0.3797624844771165
+      },
+      {
+        "hidden": 256,
+        "val_reward": 0.37314801930617064
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "config": "configs/paper_analysis.yaml",
+  "experiment": "controller",
+  "n": 2791,
+  "source": "set_compare,exp_compress_k075,grid_extra,exp_noise,exp_latency,exp_loop_depth,qafe_d1,evidence,grid_main",
+  "split": "dev"
+}

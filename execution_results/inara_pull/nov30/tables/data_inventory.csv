@@ -1,0 +1,10 @@
+source,rows,datasets,items
+evidence,832,4,128
+exp_compress_k075,15028,30,887
+exp_latency,1421,30,58
+exp_loop_depth,4560,10,806
+exp_noise,3410,22,654
+grid_extra,12421,28,845
+grid_main,22760,2,1280
+qafe_d1,9440,5,159
+set_compare,19098,30,877

@@ -1,0 +1,182 @@
+[
+  {
+    "benchmark": "gqa",
+    "item_id": "202100453",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "gqa",
+    "item_id": "202100589",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "clevr",
+    "item_id": "CLEVR_val_005695_8852",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "clevr",
+    "item_id": "CLEVR_val_011624_1810",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "textvqa",
+    "item_id": "37460",
+    "R": 4,
+    "forward_pass_counts": [
+      4,
+      4
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "textvqa",
+    "item_id": "37461",
+    "R": 5,
+    "forward_pass_counts": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "docvqa",
+    "item_id": "51741",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "docvqa",
+    "item_id": "51742",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "chartqa",
+    "item_id": "542",
+    "R": 4,
+    "forward_pass_counts": [
+      4,
+      4
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "chartqa",
+    "item_id": "2387",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "gsm8k",
+    "item_id": "main:7163",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "gsm8k",
+    "item_id": "main:4110",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "math_short",
+    "item_id": "intermediate_algebra:653",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "math_short",
+    "item_id": "number_theory:51",
+    "R": 2,
+    "forward_pass_counts": [
+      2,
+      2,
+      2
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "mathvista",
+    "item_id": "296",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  },
+  {
+    "benchmark": "mathvista",
+    "item_id": "223",
+    "R": 1,
+    "forward_pass_counts": [
+      1,
+      1
+    ],
+    "tokens_equal": true
+  }
+]

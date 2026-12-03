@@ -1,91 +1,127 @@
-# AdaLoop-VLM
+# AdaLoop-VLM: look less or think more?
 
-Code for the CSE 8803 final project "AdaLoop-VLM: Joint Visual Compression and Recurrent Reasoning in a Looped
-Vision-Language Model". We study a frozen looped VLM (`thinkingmachines/TML-d24-varloop-research`): a shared 12-layer
-core runs R = 1–5 times. We measure how the visual-token budget k ("look less") and the loop count R ("think more")
-trade accuracy for compute (vision FLOPs, total FLOPs, batch-1 latency), and we test training-free and trained
-policies that choose k or R per question.
+Code, data and paper for the CSE 8803 final project "AdaLoop-VLM: Joint Visual Compression and Recurrent Reasoning
+in Vision-Language Models" (Vedaang Chopra, Jiaqi Gao, Shreyas Gupta).
 
-## Three entry points
+A vision-language model pays twice for every question: once to **look** (encode the image) and once to **think**
+(run the language model). We take one frozen looped model, `thinkingmachines/TML-d24-varloop-research`, whose
+middle 12 layers can run R = 1–5 times, and turn two dials:
 
-| I want to … | Start here | Time |
-|---|---|---|
-| **1. Understand the research** | The paper: [`docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/main.pdf`](docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/main.pdf). Plain-language summary with diagrams: [`docs/PRESENTATION.md`](docs/PRESENTATION.md) §1–§7 | 15 min |
-| **2. Reproduce the research** | CPU, from saved results: [`notebooks/paper_results.ipynb`](notebooks/paper_results.ipynb) (below). GPU reruns: section "Reproduce from the model". Notebook map: [`notebooks/README.md`](notebooks/README.md) | 5 min CPU |
-| **3. Prepare the presentation** | [`docs/PRESENTATION.md`](docs/PRESENTATION.md) (slide plan, verified numbers) and the figures in [`docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/figures/png/`](docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/figures/png/) with captions in `figures/CAPTIONS.md` | — |
-
-## Headline numbers
-
-All on the same 928 dev items (Set B: 29 rule-graded datasets × 32 items), macro accuracy, 95% paired bootstrap CIs.
-
-| Claim | Number | File |
-|---|---|---|
-| Baseline: full image, R = 3 | 62.3% at 479.1 vision / 4,241 total GFLOPs per item | `macro_setB_cells.csv` |
-| Loops help: full image R3 − R1 | +8.3 points [5.8, 10.9] | `paired_differences.csv` |
-| No gain after R3: R5 − R3 | −0.2 points [−1.7, 1.3] | `paired_differences.csv` |
-| Preregistered rule (≤ 2 points loss, lower vision FLOPs) | **not met**: best cell lowres k = .75 R5 is −2.2 [−4.6, 0.0] at −28% vision FLOPs and +27% total FLOPs | `prereg_verdict.csv` |
-| Resize beats post-encoder pruning at low budget | lowres − DivPrune at k = .25, R1: +5.7 points [3.1, 8.3] | `paired_differences.csv` |
-
-Files are in `execution_results/tables/final_dec02/`. All results are exploratory (dev split; the test protocol was not
-frozen). Full report of every experiment: `docs/RESULTS.md` (§0 is authoritative).
-
-## Reproduce the headline numbers (CPU, no GPU)
-
-The ZIP includes the saved per-item rows (`execution_results/paper_rows/paper_rows_dec02.parquet`, 88,970 rows: one
-row per item × method × k × R × rerun, with prediction, correctness, visual-token count, FLOPs and latency), the
-question/answer text of the 1,024 Set-B items (`item_text.parquet`, used only for qualitative examples), and the
-saved tables of the other experiments (`execution_results/inara_pull/`).
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install "pandas>=2.2" pyarrow pyyaml numpy matplotlib jupyter pytest
-export PYTHONPATH=$PWD
-jupyter nbconvert --to notebook --execute notebooks/paper_results.ipynb --output paper_results.ipynb  # all steps, ~1 min
-# or step by step:
-python scripts/paper_tables.py                 # headline tables → execution_results/tables/final_dec02/
-python scripts/qualitative_examples.py         # paper Table 4
-python docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/make_figures.py                     # all paper figures (PDF + PNG)
-python -m pytest -q tests/adaloop/test_setb_tables.py
+```
+look dial  k : keep 25 / 50 / 75 / 100 % of the visual tokens (resize the image, or prune tokens with 7 methods)
+think dial R : run the shared core 1 … 5 times
 ```
 
-Expected: full image R1–R5 = `54.0 58.2 62.3 61.5 62.1`; every `pass_*` column of `prereg_verdict.csv` is `False`;
-the notebook's asserts all print `✓`. To rebuild the PDF: `cd docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models && latexmk -pdf main.tex`.
+On 928 questions from 29 datasets we measure accuracy, FLOPs and real latency, and we test policies that pick k or R
+per question.
+
+| | Result |
+|---|---|
+| ✅ Think more | R1 → R3: **+8.3 points** [5.8, 10.9]. No gain after R3 (R5 − R3 = −0.2). |
+| ✅ Look less | Resizing beats the best pruners by **+5.7 points** [3.1, 8.3] at 25% tokens, and is the only way to save encoder FLOPs. |
+| ❌ Both together | Our preregistered goal (≤ 2 points loss with fewer vision FLOPs) is **not met**: the closest setting is −2.2 [−4.6, 0.0] and costs +27% total FLOPs. |
+| ❌ Adapt per question | Oracles show room (+7.8 points), but every usable policy (stop rules, stop heads, router, learned exit gate, depth fine-tuning) ties a fixed setting at the same compute. |
+
+- **Paper:** [`main.pdf`](docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/main.pdf)
+- **Slides:** [Claude Slides deck](https://claude.ai/artifact/NBLFyWjyvvxCiaCB8XVi7g); plain-language guide in [`docs/PRESENTATION.md`](docs/PRESENTATION.md)
+- **All results in detail:** [`docs/RESULTS.md`](docs/RESULTS.md)
+
+## Quick start: reproduce the paper on a laptop (CPU, about 5 minutes)
+
+The repo ships the saved per-question results of every GPU run (`execution_results/`, about 24 MB). One notebook
+rebuilds every table, figure and number in the paper from them. No GPU, no model download, no dataset download.
+
+```bash
+git clone https://github.com/Vedaang-Chopra/Edge-Glass.git
+cd Edge-Glass
+python -m venv .venv && source .venv/bin/activate        # Python 3.10 or newer
+pip install -r requirements-cpu.txt
+export PYTHONPATH=$PWD
+
+jupyter lab notebooks/paper_results.ipynb                  # run it step by step
+# or run it all in one go:
+jupyter nbconvert --to notebook --execute notebooks/paper_results.ipynb --output paper_results.ipynb
+```
+
+The notebook checks itself: each step ends with `assert` lines and prints `✓ …`. If every step prints `✓`, you have
+reproduced the paper.
+
+| Step in `paper_results.ipynb` | Rebuilds | Paper |
+|---|---|---|
+| 2–4 | Accuracy and FLOPs for every method, k and R | Fig. 3–5, Table 3 |
+| 5 | Paired differences with 95% bootstrap CIs | Fig. 1, the [CI] numbers in the text |
+| 6 | Preregistered rule: met or not | Table 1 |
+| 7–8 | Run-to-run noise; batch-1 latency | Table 7, Fig. 6c |
+| 9–10 | Gains by capability; example answers | Fig. 10, Table 8 |
+| 11 | All paper figures (`make_figures.py`) | every figure |
+| 12 | Learned exit gate (`scripts/halt_gate_summary.py`) | §5.4, Table 9 |
+| 13 | Map from each claim to its CSV | — |
+
+Outputs go to `execution_results/tables/`. Expected headline: full image R1–R5 = `54.0 58.2 62.3 61.5 62.1`.
+
+Other ways to check:
+
+```bash
+python scripts/paper_tables.py                 # headline tables only
+python scripts/halt_gate_summary.py            # exit-gate tables only
+python -m pytest -q tests/adaloop/test_setb_tables.py
+cd docs/report/AdaLoop_VLM__*/ && latexmk -pdf main.tex   # rebuild the PDF (needs LaTeX)
+```
+
+## Explore the research notebooks
+
+`notebooks/` follows the research in order: build the data → loops → compression → adaptive policies → question-aware
+encoding. Each folder has main notebooks (read saved results, CPU) and an `execution/` folder (runs the model, GPU).
+The map, with what each notebook shows and where its result is in `docs/RESULTS.md`, is in
+[`notebooks/README.md`](notebooks/README.md).
+
+Note: most main notebooks read the full outputs of the GPU host (paths in `configs/results.yaml`), which are too large
+for git. `paper_results.ipynb` needs only what is shipped here.
 
 ## Reproduce from the model (GPU)
 
-Hardware used: Inara, 8× NVIDIA A40 (46 GB), driver 575.57.08 (one model copy in BF16 needs 2 A40s), and PACE-ICE
-H200 GPUs for the `grid_main`/`grid_extra` grids (one copy per H200; Slurm scripts in `scripts/pace/`). The reported
-experiments used about 113 GPU-hours; per-experiment times: `execution_results/tables/final_dec02/gpu_hours.csv`.
+Hardware used: 8× NVIDIA A40 (46 GB; one BF16 model copy needs 2 A40s) and PACE-ICE H200s for the large grids
+(Slurm scripts in `scripts/pace/`). The reported experiments used about 113 GPU-hours
+(`execution_results/tables/final_dec02/gpu_hours.csv`).
+
+**1. Environment and data**
 
 ```bash
 conda env create -f environment.yml && conda activate adaloop
 bash scripts/setup_env.sh                       # builds causal-conv1d against the installed torch
-export HF_HOME=/path/to/hf_cache                # model ~ 26.4B params; datasets from the HF Hub
+export HF_HOME=/path/to/hf_cache                # model is 26.4B parameters; datasets come from the HF Hub
 python scripts/mvp.py splits                    # dev / ctrl_train / sealed test splits (configs/splits/)
 python scripts/mvp.py extra-splits --grow       # 30 extra datasets
-scripts/run_notebook.sh notebooks/00_dataset_prep/02_set_b.ipynb     # Set B (32 dev items per dataset)
+scripts/run_notebook.sh notebooks/00_dataset_prep/02_set_b.ipynb     # Set B: 32 dev questions per dataset
 ```
 
-| Saved source (`configs/paper_analysis.yaml`) | Command |
+Before any grid, run the two checks in `notebooks/01_looping/01_load_model.ipynb`: logits differ between R = 1 and
+R = 3, and reading pass r out of an R = 5 run equals a fresh run at R = r.
+
+**2. Experiments** (each saves per-question rows to `execution_results/`; source names from `configs/paper_analysis.yaml`)
+
+| Experiment | Command |
 |---|---|
 | `grid_main` (GQA, TextVQA k × R grid) | `python scripts/mvp.py grid` |
 | `grid_extra` (other datasets, full image + DivPrune grid) | `python scripts/mvp.py extra-grid --datasets <names> --dev 32` (see `scripts/pace/c1_cauldron.sbatch`) |
 | `set_compare` (8 compressors, R1) | `scripts/run_notebook.sh notebooks/02_pruning_effects/execution/06_set_compare.ipynb` |
 | `exp_loop_depth`, `exp_noise`, `exp_compress_k075`, `evidence`, `qafe_d1`, `exp_latency` | `python scripts/run_queue.py configs/queue_overnight.yaml --group <0/1>` (one process per GPU pair; resumes from saved rows) |
 | QAFE ablations, evidence v2 | `python scripts/run_queue.py configs/queue_qafe_ablations.yaml`, `configs/queue_evidence_v2.yaml` |
-| Linear stop adaptors (CPU on saved grid) | `python scripts/stop_gate.py --steps 4` |
+| Linear stop heads (CPU on saved grid) | `python scripts/stop_gate.py --steps 4` |
 | Upfront router (CPU on saved grid) | `python scripts/router.py features && python scripts/router.py run` |
-| Depth SFT (LoRA) | `python scripts/depth_sft.py train --variant {standard,uniform,progressive} --stage pilot_v2`, then `eval --model <variant>` (config `configs/depth_sft.yaml`) |
-| Exit gate (LoRA + gate; negative result, paper §5.4) | `python scripts/halt_sft.py train --stage sanity --gpus 0,1` |
+| Depth fine-tuning (LoRA) | `python scripts/depth_sft.py train --variant {standard,uniform,progressive} --stage pilot_v2`, then `eval --model <variant>` (`configs/depth_sft.yaml`) |
+| Learned exit gate (LoRA + gate) | `python scripts/halt_sft.py train --stage sanity --gpus 0,1` (`configs/halt_sft.yaml`) |
 
-Then rebuild the per-item rows file and the tables:
+**3. Rebuild the per-question rows and the tables**
 
 ```bash
 python -c "import yaml; from adaloop.analysis.paper_rows import load_paper_rows; \
 load_paper_rows(yaml.safe_load(open('configs/paper_analysis.yaml')), '.').astype({'pred': 'string'}) \
 .to_parquet('execution_results/paper_rows/paper_rows_dec02.parquet', index=False)"
-PYTHONPATH=. python scripts/paper_tables.py
+python scripts/paper_tables.py
 ```
+
+Then run `notebooks/paper_results.ipynb` as in the quick start.
 
 ## Versions, revisions, seeds
 
@@ -98,17 +134,20 @@ PYTHONPATH=. python scripts/paper_tables.py
 | Decoding | Greedy; batch 8 for grids, batch 1 for latency |
 | Seeds | Experiment seed 42; random token selection seeds per item (split seed + CRC32 of item id); bootstrap seed 0, 10,000 draws; trained adaptors and router: 3 seeds |
 
+All results are exploratory: they use the dev split, and the sealed test split was never run.
+
 ## Layout
 
 ```
-adaloop/   main package: api.py (notebook entry) → orchestration/ → core/ (model, selectors, cost, eval) → analysis/
-qafe/      question-aware foveated encoding (global thumbnail + local crop)
-utils/     GPU selection, config loading
-configs/   every path, size and hyperparameter (YAML)
-scripts/   command-line entry points (above)
-notebooks/ one notebook per feature; they run the features and show checks
-tests/     CPU pytest for pure logic
-docs/      RESULTS.md (all results), IMPLEMENTATION.md (design), decisions.md (dated decisions)
+adaloop/            main package: api.py (notebook entry) → orchestration/ → core/ (model, selectors, cost, eval) → analysis/
+qafe/               question-aware foveated encoding (global thumbnail + local crop)
+utils/              GPU selection, config loading
+configs/            every path, size and hyperparameter (YAML)
+scripts/            command-line entry points (above)
+notebooks/          the research, one notebook per feature; paper_results.ipynb reproduces the paper
+execution_results/  saved per-question results and tables needed by paper_results.ipynb (GPU outputs are not shipped)
+tests/              CPU pytest for pure logic
+docs/               report/ (paper), RESULTS.md (all results), PRESENTATION.md, IMPLEMENTATION.md (design), decisions.md
 ```
 
 ## Attribution
