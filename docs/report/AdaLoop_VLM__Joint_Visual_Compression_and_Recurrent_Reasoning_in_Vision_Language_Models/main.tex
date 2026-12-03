@@ -3,13 +3,14 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,multirow,tikz,placeins}
-\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,decorations.pathreplacing,shapes.geometric}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 \newcommand{\pp}{\,pts}
 \newcommand{\ci}[2]{\,[#1,\,#2]}
-% Replace with the real link before upload (course rule: video link on page 1).
-\newcommand{\vidlink}{\textcolor{red}{\textbf{VIDEO LINK TO BE INSERTED}}}
-\newcommand{\codelink}{\texttt{adaloop\_vlm\_code.zip} (Canvas); top-level \texttt{README.md}}
+\newcommand{\codeurl}{https://github.com/Vedaang-Chopra/Edge-Glass}
+\definecolor{lookc}{HTML}{3A6EA5}
+\definecolor{thinkc}{HTML}{D9822B}
+\definecolor{polc}{HTML}{2E7D32}
 
 \title{AdaLoop-VLM: Joint Visual Compression and Recurrent Reasoning\\in a Looped Vision-Language Model}
 
@@ -18,262 +19,284 @@ Georgia Institute of Technology \quad CSE 8803 (Fall 2026), Final Project}
 
 \begin{document}
 \maketitle
-\begin{center}\small
-\textbf{Video:} \vidlink \qquad \textbf{Code:} \codelink
-\end{center}
 
 \begin{abstract}
-A vision-language model (VLM) spends compute on encoding the image (\emph{looking}) and on running the language model (\emph{thinking}). We study both knobs in TML-d24-varloop, a frozen 26B looped VLM whose shared 12-layer core runs $R{=}1$--5 times: how do the visual-token budget $k$ and $R$ trade accuracy for compute, and can cheap policies choose them per question? On 928 paired development items from 29 datasets, looping from $R{=}1$ to $R{=}3$ adds $+8.3$ points $[5.8,10.9]$ and saturates after $R{=}3$, the depth the model was mainly trained at. Resizing the image before the encoder beats post-encoder token pruning at low budgets, and question-scored selectors are no better than random. Extra loops recover part of what compression removes but not all: our preregistered goal (within 2 points at lower vision FLOPs) is \emph{not met} under any reading. Privileged oracles show per-question headroom, but linear stop heads, an upfront router and variable-depth fine-tuning tie or lose to the best fixed setting, and a standard fine-tuning control explains the fine-tuning gain.
+A vision-language model (VLM) spends compute in two places: encoding the image (\emph{looking}) and running the language model (\emph{thinking}). We study both in TML-d24-varloop, a frozen 26B looped VLM whose shared 12-layer core can run $R{=}1$ to 5 times. We ask how the share of visual tokens kept ($k$) and the number of passes ($R$) trade accuracy for compute, and whether a cheap policy can choose them per question. On 928 questions from 29 datasets, three passes beat one by $+8.3$ points, and more passes add nothing. Shrinking the image before the encoder beats token pruning at low budgets ($+5.7$ points over the best pruner with 25\% of the tokens). Extra passes recover only part of what compression loses, so our preregistered goal (lose at most 2 points while cutting vision compute) is not met. Oracles show that better per-question choices exist, but stop rules, learned stop heads and an upfront router tie or lose to the best fixed setting, and depth fine-tuning gains no more than standard fine-tuning. Code: \url{\codeurl}.
 \end{abstract}
 
 \section{Introduction}
-VLMs process every input with the same budget: the same number of visual tokens and the same depth. Easy questions get as much compute as hard ones. Two lines of work attack the two costs separately: visual-token pruning removes tokens after the vision encoder \citep{divprune,visionzip,sparsevlm}, and adaptive-depth models run fewer layers or loops on easy inputs \citep{act,ut,mor,ouro}. A looped VLM puts both knobs on one set of weights. TML-d24-varloop \citep{tml} runs a 12-layer shared core $R\in\{1,\dots,5\}$ times without retraining, so we can measure how ``look less'' and ``think more'' interact, and whether a policy can pick them per question.
+A VLM gives every question the same budget: the same number of visual tokens and the same number of layers. A question about small printed digits needs detail; a question about whether a cup is left of a laptop needs reasoning. Two lines of work cut one cost each. Token pruning removes visual tokens after the vision encoder \citep{divprune,visionzip,sparsevlm}, and adaptive-depth models run fewer layers on easy inputs \citep{act,ut,mor,ouro}. They have not been studied together on one model, because few models have both knobs.
 
-Our proposal asked whether question-conditioned compression could match full-image accuracy within 2\% at lower visual FLOPs. We kept that rule as the preregistered decision rule (\S\ref{sec:setup}) and moved the depth axis from Matryoshka embeddings to native loop depth (reasons in \S\ref{sec:deviation}). We study three questions: \textbf{RQ1} how much does loop depth help, and where? \textbf{RQ2} under honest cost accounting, which compression works, and can loops buy back what it loses? \textbf{RQ3} is there per-question headroom in $(k,R)$, and can cheap policies capture it at matched compute?
+A looped VLM has both. TML-d24-varloop \citep{tml} runs a shared 12-layer core $R\in\{1,\dots,5\}$ times without retraining. We use it to answer three questions:
+\textbf{RQ1} How much does thinking longer (more passes) help, and on which tasks?
+\textbf{RQ2} Which way of looking less works when every FLOP is counted, and can extra passes make up for lost pixels?
+\textbf{RQ3} Is there per-question headroom in $(k,R)$, and can a cheap policy capture it?
+Before running experiments we fixed one success rule (\S\ref{sec:setup}); we report it unchanged. Figure~\ref{fig:overview} summarises the answers.
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.92\linewidth]{figures/fig_overview.pdf}
+\caption{Results at a glance. Each row is a paired comparison on the same questions (points of accuracy, 95\% CI). Orange: thinking more helps up to 3 passes. Blue: resizing beats pruning; choosing tokens by the question text does not help. Purple: the best setting with lower vision compute misses the preregistered margin (red line). Green: learned stop heads and the router tie fixed depth; the label-reading oracle (hollow) shows room that they do not capture.}
+\label{fig:overview}
+\end{figure}
 
 \textbf{Contributions.}
 \begin{enumerate}\setlength\itemsep{0pt}
-\item \textbf{A controlled $k\times R$ map on one set of looped weights} (8 compressors, 3 budgets, $R{=}1..5$, 29 datasets, paired CIs) with vision FLOPs, total FLOPs and measured latency kept separate. Loops help by $+8.3$\pp; resizing beats post-encoder pruning by $+5.7$\pp\ at $k{=}.25$; loops cannot add back pixels, and the preregistered goal fails.
-\item \textbf{A privileged-oracle decomposition of the headroom.} The model's own attention selects a 25\% token subset that keeps DocVQA at 93.8\% (full image 90.6\%), while post-encoder selectors reach 47--63\% (resizing: 81.2\%). Per-question oracle depth adds $+4.1$\pp, of which $+1.1$ is batch noise. Foveation ablations show the global thumbnail carries most of the value.
-\item \textbf{A negative result for cheap adaptive policies, with matched-compute controls.} Confidence thresholds, linear stop heads on hidden states (3 seeds) and an upfront $(k,R)$ router (3 seeds) tie or lose to the best fixed setting at matched FLOPs, and the stop heads lose 4--7 points on unseen tasks. Variable-depth LoRA fine-tuning gains no more than a standard fine-tuning control.
+\item \textbf{A controlled map of looking vs.\ thinking} on one set of looped weights: 8 compression methods, 3 token budgets, 5 depths and 29 datasets, with vision FLOPs, total FLOPs and measured latency kept apart.
+\item \textbf{A measure of the headroom.} Oracles that see the model's own attention or the answer key show that a good 25\% token subset and a good per-question depth exist; deployable methods do not find them.
+\item \textbf{A tested negative result.} Stop rules, learned stop heads and an upfront router tie or lose to the best fixed setting at the same compute, and depth fine-tuning gains no more than a standard fine-tuning control. A per-task fixed rule matches the router.
 \end{enumerate}
 
 \section{Related work}
-\textbf{Visual token compression.} DivPrune keeps a diverse subset \citep{divprune}; VisionZip keeps dominant tokens and merges the rest \citep{visionzip}; SparseVLM, CRISP and ReDiPrune score tokens with the text \citep{sparsevlm,crisp,rediprune}. Matryoshka multimodal models train nested token scales \citep{matryoshka}. These methods act \emph{after} the vision encoder, so they save decoder compute but not encoder compute; we always report both. We adapt the authors' code for DivPrune, VisionZip and ReDiPrune to our host model and write CRISP-Lite and text-mean ourselves; all are host-model variants, not exact reproductions.
+\textbf{Visual token compression.} DivPrune keeps a diverse subset of tokens \citep{divprune}; VisionZip keeps dominant tokens and merges the rest \citep{visionzip}; SparseVLM, CRISP and ReDiPrune score tokens against the question \citep{sparsevlm,crisp,rediprune}. Matryoshka models train nested token scales \citep{matryoshka}. These methods act \emph{after} the vision encoder, so they save language-model compute but not encoder compute. We report both.
 
-\textbf{Adaptive and looped depth.} Adaptive Computation Time and PonderNet learn when to halt a recurrent network \citep{act,pondernet}; Universal Transformers share weights across depth \citep{ut}; CALM exits early per token \citep{calm}; Mixture-of-Recursions routes tokens to depths \citep{mor}; looped LMs scale depth by recurrence \citep{ouro}. Inkling 2 Mini is a released looped MoE model that runs its middle 12 layers a fixed three times \citep{inkling}; TML-d24-varloop is its variable-loop research counterpart \citep{tml}. RecursiveVLM and LoopZip bring recurrence and compression to VLMs \citep{recursivevlm,loopzip}. Our setting differs: a \emph{pretrained, frozen} looped VLM with a native $R$ knob, where we test whether halting can be added cheaply after the fact.
+\textbf{Adaptive and looped depth.} Adaptive Computation Time and PonderNet learn when to halt \citep{act,pondernet}; Universal Transformers share weights across depth \citep{ut}; CALM exits early per token \citep{calm}; Mixture-of-Recursions routes tokens to depths \citep{mor}; looped language models scale depth by recurrence \citep{ouro}. Inkling 2 Mini runs its middle 12 layers a fixed three times \citep{inkling}; TML-d24-varloop is its variable-loop research version \citep{tml}. RecursiveVLM and LoopZip bring recurrence and compression to VLMs \citep{recursivevlm,loopzip}. We instead take a \emph{pretrained, frozen} looped VLM and ask whether halting can be added cheaply afterwards.
 
-\textbf{Question-aware foveation.} Glance-then-select methods pick evidence from a coarse view \citep{glance}; our QAFE experiment tests a training-free thumbnail-plus-crop version.
+\textbf{Question-aware foveation.} Glance-then-select methods pick evidence from a coarse view \citep{glance}. Our QAFE experiment tests a training-free thumbnail-plus-crop version.
 
-\section{Model, interventions and policies}
+\section{Model and method}
 \label{sec:method}
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\resizebox{\linewidth}{!}{\begin{tikzpicture}[font=\scriptsize, node distance=3.5mm,
-  box/.style={draw, rounded corners=2pt, align=center, minimum height=6mm, inner sep=2pt},
-  look/.style={box, fill=blue!10}, think/.style={box, fill=orange!15}, pol/.style={box, fill=green!10, dashed}]
-\node[box] (img) {Image};
-\node[look, right=of img] (res) {Resize\\(\emph{lowres}, $k$)};
-\node[look, right=of res] (vit) {Vision tower\\23 layers + $2{\times}2$ merge};
-\node[look, right=of vit] (sel) {Post-encoder\\selector ($k$)};
-\node[think, right=of sel] (pre) {Prelude\\layers 1--6\\runs once};
-\node[box, below=5mm of pre] (q) {Question tokens};
-\node[think, right=11mm of pre] (core) {Shared core\\layers 7--18\\runs $R$ times};
-\node[think, right=of core] (coda) {Coda\\layers 19--24\\runs once};
-\node[box, right=of coda] (ans) {Answer};
-\draw[-{Latex}] (img)--(res); \draw[-{Latex}] (res)--(vit); \draw[-{Latex}] (vit)--(sel);
-\draw[-{Latex}] (sel)--(pre); \draw[-{Latex}] (q)--(pre); \draw[-{Latex}] (pre)--node[above, font=\tiny]{every pass}(core); \draw[-{Latex}] (core)--(coda); \draw[-{Latex}] (coda)--(ans);
-\draw[-{Latex}] (core.north east) .. controls +(0.4,0.75) and +(-0.4,0.75) .. node[above, align=center]{gated message from pass $r{-}1$\\$\times R$, $R\in\{1,\dots,5\}$} (core.north west);
-\node[pol, below=5mm of coda, xshift=4mm] (gate) {Policies: stop after pass $r$\\or route $(k,R)$ upfront};
-\draw[-{Latex}, dashed] (core.south)--(gate.north west);
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small, >={Stealth[length=2mm]},
+  box/.style={draw, rounded corners=3pt, align=center, minimum height=9mm, inner sep=3pt, fill=white},
+  look/.style={box, draw=lookc, fill=lookc!12},
+  think/.style={box, draw=thinkc, fill=thinkc!15},
+  pol/.style={box, draw=polc, fill=polc!10, dashed, font=\footnotesize},
+  lab/.style={font=\footnotesize\itshape, text=black!70}]
+% ---------------- (a) two dials
+\node[font=\bfseries] at (-0.9,0.9) {(a)};
+\node[box] (img) at (0,0) {Image};
+\node[look] (res) at (2.6,0) {Resize\\\footnotesize(lowres)};
+\node[look, minimum width=28mm] (enc) at (5.9,0) {Vision encoder\\\footnotesize 23 layers $+$ $2{\times}2$ merge};
+\node[look] (prn) at (9.3,0) {Prune tokens\\\footnotesize(DivPrune, \dots)};
+\node[think, minimum width=30mm] (dec) at (13.0,0) {Looped decoder\\\footnotesize prelude, core $\times R$, coda};
+\node[box] (ans) at (16.2,0) {Answer};
+\node[box] (q) at (13.0,-1.35) {Question};
+\draw[->] (img)--(res); \draw[->] (res)--(enc); \draw[->] (enc)--(prn); \draw[->] (prn)--(dec); \draw[->] (dec)--(ans); \draw[->] (q)--(dec);
+\node[lab, above=1mm of res] {dial $k$, option 1};
+\node[lab, above=1mm of prn] {dial $k$, option 2};
+\node[lab, above=1mm of dec] {dial $R\in\{1,\dots,5\}$};
+\draw[decorate, decoration={brace, mirror, amplitude=5pt}, lookc, thick] (1.8,-0.65)--(10.4,-0.65)
+  node[midway, below=6pt, text=lookc, font=\footnotesize]{\textbf{look cost}: vision FLOPs (only resizing lowers it; pruning still pays for the full encoder)};
+% ---------------- (b) unrolled decoder
+\begin{scope}[yshift=-4.3cm]
+\node[font=\bfseries] at (-0.9,0.9) {(b)};
+\node[box, text width=17mm] (tok) at (0.2,0) {visual $+$ question tokens};
+\node[think] (pre) at (2.7,0) {Prelude\\\footnotesize layers 1--6};
+\node[think] (c1) at (5.4,0) {Core\\\footnotesize pass 1};
+\node[think] (c2) at (8.0,0) {Core\\\footnotesize pass 2};
+\node (dots) at (9.9,0) {$\cdots$};
+\node[think] (cR) at (11.6,0) {Core\\\footnotesize pass $R$};
+\node[think] (coda) at (14.0,0) {Coda\\\footnotesize layers 19--24};
+\node[box] (ans2) at (16.2,0) {Answer};
+\draw[->] (tok)--(pre); \draw[->] (pre)--(c1);
+\draw[->, thick] (c1)--node[above, font=\scriptsize]{gated}node[below, font=\scriptsize]{message}(c2);
+\draw[->, thick] (c2)--(dots); \draw[->, thick] (dots)--(cR);
+\draw[->] (cR)--(coda); \draw[->] (coda)--(ans2);
+% prelude output reaches every pass
+\draw[->, black!55] (pre.south) -- ++(0,-0.35) -| (cR.south);
+\draw[->, black!55] (8.0,-0.8) -- (c2.south);
+\node[font=\scriptsize, text=black!70] at (6.7,-1.0) {prelude output feeds every pass};
+% think cost
+\draw[decorate, decoration={brace, mirror, amplitude=5pt}, thinkc, thick] (4.6,-1.3)--(12.4,-1.3)
+  node[midway, below=6pt, text=thinkc, font=\footnotesize]{\textbf{think cost}: one weight-shared block (layers 7--18) run $R$ times, about $+1$B active parameters per pass};
+% policies
+\foreach \c in {c1,c2,cR} {
+  \node[pol, inner sep=1.5pt, minimum height=5mm, solid] (s\c) at ($(\c)+(0,1.15)$) {stop?};
+  \draw[->, polc, dashed] (\c.north)--(s\c.south);
+}
+\node[pol, anchor=west, text width=33mm, align=left] at (12.6,1.15) {stop rule: answer repeats, confidence, or a linear head on the state};
+\node[pol] (rt) at (0.2,-1.9) {router: choose\\$(k,R)$ upfront};
+\draw[->, polc, dashed] (rt.north)--(tok.south);
+\end{scope}
 \end{tikzpicture}}
-\caption{Where compute is spent and where we intervene. Blue: \emph{looking} (vision FLOPs). Orange: \emph{thinking} (decoder FLOPs, grows with $R$); block layout from the model's technical report \citep{inkling,tml}: the prelude output feeds every pass, and each later pass also reads the previous pass's output through a learned gate. Decoder layers are mixture-of-experts (8 of 128 experts). Resizing before the encoder lowers both; a post-encoder selector lowers only decoder FLOPs. Green: the adaptive policies of \S\ref{sec:policies}.}
+\caption{The model and the two dials we turn. (a) \emph{Looking}: keep a share $k$ of the visual tokens either by resizing the image before the encoder (lowres) or by pruning tokens after it. Only resizing lowers the encoder's cost. (b) \emph{Thinking}: the decoder's 24 layers form four blocks of six; the two middle blocks share weights and run $R$ times. Each pass reads the prelude output, and later passes also read the previous pass's output through a learned gate \citep{inkling,tml}. Green: where an adaptive policy acts. Decoder layers are mixture-of-experts (8 of 128 experts per token).}
 \label{fig:arch}
-\end{figure}
+\end{figure*}
 
-\textbf{Backbone.} TML-d24-varloop \citep{tml} is the variable-loop research counterpart of Inkling 2 Mini \citep{inkling}: the two share pretraining and the first midtraining stage. It is a 26.4B-parameter mixture-of-experts VLM (8 of 128 experts per token) with about 3.4B active parameters at one pass and about 1.0B more per extra pass; images enter through a vision transformer. Its 24 decoder layers form four blocks of six: a prelude (layers 1--6) runs once, the two middle blocks (layers 7--18, our \emph{core}) share weights and run $R$ times, and a coda (layers 19--24) runs once (Fig.~\ref{fig:arch}). Each pass reads the prelude output, and passes after the first also read the previous pass's output (the \emph{message}) through a learned gate \citep{inkling}. The rest of midtraining sampled $R\in\{1,\dots,5\}$ in a 1:2:6:2:1 ratio and post-training used $R{=}3$ only, so $R{=}3$ is the model's main operating point and the developers warn that it may behave unpredictably at other pass counts \citep{tml}. A run at $R$ makes $L(R)=6+12R+6=12(R+1)$ layer calls (24 to 72). We keep all weights frozen except in \S\ref{sec:policies}.
+\textbf{Backbone.} TML-d24-varloop \citep{tml} is the variable-loop research version of Inkling 2 Mini \citep{inkling}; the two share pretraining. It is a 26.4B-parameter mixture-of-experts VLM with about 3.4B active parameters at one pass and about 1.0B more per extra pass (Fig.~\ref{fig:arch}b). A run with $R$ passes makes $12(R{+}1)$ layer calls (24 to 72). During midtraining the number of passes was sampled from 1--5 in a 1:2:6:2:1 ratio, and post-training used three passes only. So $R{=}3$ is the model's main operating point; the developers warn it may behave unpredictably at other pass counts \citep{tml}. We keep the model frozen except in \S\ref{sec:policies}.
 
-\textbf{Compression.} Let $N_i$ be the full visual-token count of item $i$ (768-pixel long side). A post-encoder selector keeps $K_i=\max(1,\lfloor kN_i\rfloor)$ tokens: \emph{uniform}, \emph{random} (seeded per item), \emph{text-mean} (cosine to the mean question embedding), \emph{DivPrune} (greedy max-min diversity), \emph{ReDiPrune} (relevance $+$ diversity), \emph{CRISP-Lite} (noun relevance for 75\%, diversity fill) and \emph{VisionZip} (dominant tokens $+$ merged context). \emph{Lowres} instead resizes the image so the encoder produces about $kN_i$ tokens.
+\textbf{Looking less.} Let $N_i$ be the number of visual tokens for image $i$ at full size (768-pixel long side). \emph{Lowres} resizes the image so the encoder produces about $kN_i$ tokens. The other seven methods encode the full image and keep $\max(1,\lfloor kN_i\rfloor)$ tokens: uniform, random, text-mean (closest to the mean question embedding), DivPrune (diverse), ReDiPrune (relevant and diverse), CRISP-Lite (noun-relevant, then diverse) and VisionZip (dominant tokens plus merged context). We adapted the authors' code for DivPrune, VisionZip and ReDiPrune to this model and wrote the others ourselves.
 
-\textbf{Cost.} Per item we count analytic FLOPs as $C=C_{\text{vis}}+C_{\text{dec}}(R,\,kN_i+N_t)+C_{\text{sel}}$, with the decoder term roughly $2\,(P_{\text{pre+coda}}+R\,P_{\text{core}})(kN_i+N_t)$ plus attention, and any extra passes a policy needs (probes, oracle passes) charged to it. We also measure batch-1 latency on an A40 pair (all latency numbers come from one host).
+\textbf{Counting cost.} Per question, cost is the analytic FLOPs of the encoder, the decoder and any token selection: $C=C_{\text{vis}}+C_{\text{dec}}(R,\,kN_i+N_t)+C_{\text{sel}}$. The decoder term is about $2\,(P_{\text{pre+coda}}+R\,P_{\text{core}})(kN_i+N_t)$ plus attention. Any extra pass a method needs is charged to it. We also measure batch-1 latency on one GPU host.
 
-\textbf{Evidence and foveation.} \emph{Keymap} ranks tokens by the model's own attention from a full-image pass, after removing attention sinks found with three unrelated questions; all its passes are charged, so it is a privileged upper bound, not a speedup. \emph{QAFE} splits a token budget $B$ into a low-resolution global thumbnail ($\approx sB$) and a local crop ($\approx(1-s)B$) chosen by noun relevance, thumbnail attention, or full-image attention (privileged).
+\textbf{Oracles (upper bounds, not methods).} \emph{Keymap} picks tokens with the model's own attention from a full-image pass. It costs about $4\times$ the baseline, so it only shows how good a 25\% subset can be. The \emph{depth oracle} picks, per question, the first pass that is correct. \emph{QAFE} splits a token budget into a low-resolution thumbnail (share $s$) and a sharp crop chosen by question nouns, thumbnail attention, or full-image attention (oracle).
 
 \subsection{Adaptive policies}
 \label{sec:policies}
-All policies are scored by accuracy at matched mean FLOPs against the best fixed setting, with reward $r=\mathbb{1}[\text{correct}]-\lambda\,C/C_{\text{ref}}$ where $C_{\text{ref}}$ is the cost of the full image at $R{=}3$.
-\textbf{(i) Training-free stopping}: stop after pass $r$ if the answer repeats, or entropy / top-1 probability / KL to the previous pass crosses a threshold.
-\textbf{(ii) Linear stop heads}: one linear layer on the layer-17 last-prompt-token state $h_r$ after each pass, frozen model. Head A predicts ``correct now''; head B predicts ``no later pass is better under $r$''. Trained on 807 \texttt{ctrl\_train} items, threshold per $\lambda$ chosen on 217 validation items, 3 seeds.
-\textbf{(iii) Upfront router}: an MLP on cheap features (task, question length, image size, mean question embedding) picks one of 15 $(k,R)$ cells before decoding, trained with the expected-reward loss over 13 values of $\lambda$, 3 seeds.
-\textbf{(iv) Variable-depth SFT}: LoRA \citep{lora} (rank 16, $q/k/v/o$ of the core) trained on gold answers at every depth, \emph{uniform} $\frac15\sum_r \text{NLL}_r$ or \emph{progressive} $\sum_r \frac{r}{15}\text{NLL}_r+\frac{\beta}{4}\sum_r\text{relu}(\text{NLL}_r-\text{sg}[\text{NLL}_{r-1}])$, against a \emph{standard} control trained only at $R{=}3$ on the same data and steps.
+Each policy is compared with fixed settings at the same mean FLOPs. Trained policies use the reward $r=\mathbb{1}[\text{correct}]-\lambda\,C/C_{\text{ref}}$, where $C_{\text{ref}}$ is the cost of the full image at $R{=}3$.
+\textbf{(i) Stop rules} stop after pass $r$ when the answer repeats or when entropy, top-1 probability or the change from the previous pass crosses a threshold.
+\textbf{(ii) Linear stop heads} read the hidden state $h_r$ (layer 17, last prompt token) after each pass. Head A predicts ``the answer is right now''; head B predicts ``no later pass is better''. They train on 807 questions, pick thresholds on 217 others, and use 3 seeds.
+\textbf{(iii) An upfront router} (small MLP) reads cheap features (task, question length, image size, question embedding) and picks one of 15 $(k,R)$ settings before decoding; 3 seeds.
+\textbf{(iv) Depth fine-tuning} trains LoRA \citep{lora} adapters on the shared core so that every depth answers well: \emph{uniform} averages the loss over $R{=}1..5$, and \emph{progressive} weights later passes more and penalises a pass that is worse than the one before. A \emph{standard} control trains only at $R{=}3$ on the same data.
 
 \section{Experimental setup}
 \label{sec:setup}
-\textbf{Data.} Set B has 32 development items for each of 29 rule-graded datasets (928 items; general VQA, OCR, documents/charts/tables, math, counting, spatial, hallucination, GUI grounding), including GQA, TextVQA, DocVQA, ChartQA, MMStar, MathVista, POPE, ScreenSpot, CLEVR and 16 Cauldron subsets \citep{gqa,textvqa,docvqa,chartqa,mmstar,mathvista,pope,seeclick,cauldron}. A larger core set has 128 items for 12 of them (DocVQA 80). Policies train on a disjoint \texttt{ctrl\_train} split of GQA and TextVQA. Three judge-graded datasets are excluded. The sealed GQA/TextVQA test splits were never used, so \textbf{all results are exploratory development results}.
-\textbf{Grading and statistics.} Dataset-specific rule graders (ChartQA: relaxed match after answer cleaning). Macro accuracy $A(k,R)=\frac{100}{|\mathcal D|}\sum_{d}\frac{1}{n_d}\sum_i a_{di}(k,R)$ over the same 928 items in every cell. Intervals are 95\% paired bootstrap intervals, resampling items within each dataset (10{,}000 draws).
-\textbf{Seeds and noise.} Decoding is greedy, so there is no sampling seed. The variation that does exist comes from batch composition (padding): we rerun 726 items with reshuffled batches and report the spread in place of seeds (Table~\ref{tab:noise}). Trained policies use 3 seeds.
-\textbf{Preregistered rule (Oct 1).} Baseline: full image at $R{=}3$. Success: a configuration with lower vision FLOPs whose accuracy is within 2 points of the baseline. We evaluate three readings: 2 points absolute, 2\% relative ($-1.25$ points), and the CI lower bound $\ge -2$.
+\textbf{Data.} The main benchmark has 32 development questions from each of 29 rule-graded datasets (928 questions): general VQA, scene text, documents, charts and tables, math, counting, spatial reasoning, hallucination and GUI pointing. It includes GQA, TextVQA, DocVQA, ChartQA, MMStar, MathVista, POPE, ScreenSpot, CLEVR and 16 Cauldron subsets \citep{gqa,textvqa,docvqa,chartqa,mmstar,mathvista,pope,seeclick,cauldron}. A larger \emph{core set} has 128 questions for 12 of these datasets. Policies train on separate GQA and TextVQA questions. We never used the sealed test splits, so \textbf{all results are exploratory}.
 
-\section{Results}
-\subsection{RQ1: loop depth helps, then saturates}
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{figures/fig_loops.pdf}
-\caption{Loop depth, full image. (a) Set-B macro accuracy with 95\% CI and total compute: $+8.3$\pp\ from $R{=}1$ to 3, flat after. (b) Items that turn wrong$\to$right vs right$\to$wrong at each extra pass (core set, 1{,}488 item pairs): after $R{=}3$ the two balance. (c) Per-dataset $R3{-}R1$ gain with 95\% CI (128 items per dataset; DocVQA 80): pointing, broad reasoning and math gain most; ChartQA and POPE do not.}
-\label{fig:loops}
-\end{figure}
-Accuracy rises from 54.0\% $[51.2,56.8]$ at $R{=}1$ to 62.3\% $[59.6,65.0]$ at $R{=}3$ (difference $+8.3\ci{5.8}{10.9}$) while total compute grows from 2{,}338 to 4{,}241 GFLOPs per item (Fig.~\ref{fig:loops}a). $R{=}4$ and $R{=}5$ add nothing ($-0.9\ci{-2.3}{0.5}$ and $-0.2\ci{-1.7}{1.3}$) at up to 45\% more compute; these small differences are inside the run-to-run spread (Table~\ref{tab:noise}). Saturation at $R{=}3$ matches the training mix above, and the developers report the same flattening past three passes on text tasks \citep{inkling}; our data cannot separate an intrinsic limit from lower training exposure at $R{>}3$. The gain is uneven (Fig.~\ref{fig:loops}c; core set, 128 items per dataset): ScreenSpot $+18.0\ci{9.4}{26.6}$, MMStar $+11.7$, MathVista $+10.9$, while ChartQA ($0.0$) and POPE ($-0.8$) do not move. By capability on Set B (32 items per dataset; ScreenSpot is the only grounding set), grounding gains $+34$\pp\ and general reasoning $+12.5$, documents $+6.5$, while hallucination ($-3.1$) does not gain. Late passes also break answers: from $R{=}3$ to 4, 28 items are fixed and 31 broken (Fig.~\ref{fig:loops}b), which already hints that a stop rule must predict \emph{change}, not confidence.
+\textbf{Scoring.} Each dataset uses its own rule grader. We report \emph{macro accuracy}: the mean over datasets of per-dataset accuracy, always on the same questions. Intervals are 95\% paired bootstrap intervals (questions resampled within each dataset, 10{,}000 draws).
+
+\textbf{Seeds and noise.} Decoding is greedy, so there is no sampling seed. Answers can still change with batch composition (padding). We reran 726 questions with reshuffled batches and use the spread as our seed estimate (Table~\ref{tab:noise}). Trained policies use 3 seeds.
 
 \begin{table}[t]
 \centering\small
-\caption{Run-to-run spread (our stand-in for seeds). Full image, 726 items on 23 datasets, two runs with reshuffled batches. Greedy decoding is deterministic within a batch; padding changes some answers.}
+\caption{Run-to-run spread from reshuffled batches (full image, 726 questions, 23 datasets). This is our stand-in for seed variation.}
 \label{tab:noise}
-\resizebox{\linewidth}{!}{\begin{tabular}{lccccc}
+\begin{tabular}{lccccc}
 \toprule
-$R$ & 1 & 2 & 3 & 4 & 5\\\midrule
-Macro accuracy, run 0 / run 1 (\%) & 55.3 / 55.3 & 57.6 / 58.6 & 61.5 / 61.1 & 61.2 / 62.5 & 62.0 / 62.0\\
-Std.\ over runs (points) & 0.00 & 0.67 & 0.29 & 0.96 & 0.00\\
-Answers that change / correctness that changes (\%) & 8.8 / 2.2 & 8.1 / 2.3 & 11.2 / 2.3 & 11.0 / 3.0 & 11.6 / 3.0\\
+Passes $R$ & 1 & 2 & 3 & 4 & 5\\\midrule
+Accuracy, run 1 (\%) & 55.3 & 57.6 & 61.5 & 61.2 & 62.0\\
+Accuracy, run 2 (\%) & 55.3 & 58.6 & 61.1 & 62.5 & 62.0\\
+Std.\ dev.\ (points) & 0.00 & 0.67 & 0.29 & 0.96 & 0.00\\
+Questions graded differently (\%) & 2.2 & 2.3 & 2.3 & 3.0 & 3.0\\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
 
-\subsection{RQ2: compression and the joint $k\times R$ trade-off}
+\textbf{Preregistered rule (Oct 1).} Baseline: full image at $R{=}3$. Success: a setting with lower vision FLOPs whose accuracy is at most 2 points below the baseline. We check three readings of ``2\%'': 2 points, 2\% relative ($-1.25$ points), and a CI lower bound of at least $-2$.
+
+\section{Results}
+\subsection{RQ1: thinking more helps, up to three passes}
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig_loops.pdf}
+\caption{Thinking more, full image. (a) Macro accuracy (95\% CI) against passes; top axis: total compute. (b) Questions that turn wrong$\to$right and right$\to$wrong at each extra pass (core set): after three passes the two balance. (c) Gain from 1 to 3 passes per dataset (core set, 95\% CI).}
+\label{fig:loops}
+\end{figure}
+Accuracy rises from 54.0\% at one pass to 62.3\% at three, a gain of $+8.3\ci{5.8}{10.9}$ points, while compute grows from 2{,}338 to 4{,}241 GFLOPs per question (Fig.~\ref{fig:loops}a). Four and five passes add nothing ($-0.9$ and $-0.2$ points, both CIs include 0) at up to 45\% more compute. This matches the training mix: the model was trained mostly at three passes, and its developers report the same flattening on text tasks \citep{inkling}. We cannot tell whether the limit comes from looping itself or from less training at $R{>}3$.
+
+The gain is uneven (Fig.~\ref{fig:loops}c): screen pointing gains $+18.0$ points, MMStar $+11.7$ and MathVista $+10.9$, while ChartQA and POPE do not move. Late passes also break answers: from three to four passes, 28 questions are fixed and 31 broken (Fig.~\ref{fig:loops}b). A stop rule therefore has to predict \emph{change}, not confidence.
+
+\subsection{RQ2: looking less, and whether loops can make up for it}
 \begin{figure}[t]
 \centering\includegraphics[width=\linewidth]{figures/fig_compression.pdf}
-\caption{Eight compressors at $R{=}1$, Set B (928 items), 95\% CIs. Dashed: full image (54.0\%). Lowres is the only method that also cuts vision FLOPs (105 / 213 / 345 vs 479 GFLOPs at $k{=}.25/.5/.75$).}
+\caption{Eight ways to keep 25\%, 50\% or 75\% of the visual tokens, at one pass (928 questions, 95\% CI). Dashed: full image. Only lowres (resizing) also cuts vision compute: 105, 213 and 345 GFLOPs against 479 for every other method.}
 \label{fig:compression}
 \end{figure}
-\textbf{Resize first.} Lowres is highest or tied at every budget (Fig.~\ref{fig:compression}): 44.8 / 51.6 / 51.6\% at $k{=}.25/.5/.75$, ahead of DivPrune by $+5.7\ci{3.1}{8.3}$ and $+5.6\ci{3.3}{7.9}$ at $k{=}.25/.5$, and tied at $k{=}.75$ ($+0.1\ci{-2.1}{2.3}$). It is also the only method that cuts vision FLOPs: every post-encoder selector still pays the full 479 GFLOPs of the encoder. Question-scored selection does not help: against random selection at $k{=}.25$, text-mean is $-3.3\ci{-5.8}{-0.8}$, CRISP-Lite $-0.7$, ReDiPrune $+1.8$ (both CIs include 0). Against DivPrune, lowres gains most clearly (CI excludes 0) on documents ($+6.5\ci{2.6}{10.4}$).
+\textbf{Resize, do not prune.} Lowres scores highest or ties at every budget (Fig.~\ref{fig:compression}). It beats the best pruner, DivPrune, by $+5.7\ci{3.1}{8.3}$ points at 25\% of the tokens and by $+5.6$ at 50\%, and ties it at 75\%. It is also the only method that saves encoder compute. Choosing tokens by the question text does not help: against random selection at 25\%, text-mean loses $3.3\ci{0.8}{5.8}$ points, and CRISP-Lite and ReDiPrune are within noise.
 
 \begin{figure}[t]
 \centering\includegraphics[width=\linewidth]{figures/fig_pareto.pdf}
-\caption{(a) Accuracy vs total compute for every $k\times R$ cell (lines join $R{=}1..5$ at fixed $k$); dashed: Pareto frontier; star: baseline (full image, $R{=}3$). (b) Accuracy vs vision compute at $R{=}3$ (filled) and $R{=}5$ (hollow) with 95\% CIs. Shaded: the preregistered target (within 2 points of the baseline). No cell with lower vision FLOPs reaches it. Full-image and DivPrune points share 479 vision GFLOPs and are offset sideways for readability.}
+\caption{Can loops buy back pixels? (a) Accuracy against total compute for every setting; lines join $R{=}1..5$ at a fixed token share; dashed: best trade-off curve; star: baseline. (b) Accuracy against vision compute at 3 passes (filled) and 5 passes (hollow). Shaded band: within 2 points of the baseline. No setting with lower vision compute reaches it.}
 \label{fig:pareto}
 \end{figure}
+\textbf{Loops recover part of the loss, not all of it.} Compressed inputs also gain from more passes, by $+3$ to $+8.5$ points between one and five passes. Lowres at 75\% gains $+8.5$, about as much as the full image. But no compressed setting reaches the baseline, and the best trade-off curve contains only full-image and resized settings (Fig.~\ref{fig:pareto}). Extra passes re-read the same visual tokens: they add reasoning, not pixels.
+
+\begin{table}[t]
+\centering\small
+\caption{The preregistered test. Rule: fewer vision FLOPs and at most 2 points below the baseline. ``No'' holds under all three readings of the margin. GF: GFLOPs per question. Brackets: 95\% paired CI.}
+\label{tab:prereg}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrc}
+\toprule
+Setting & Acc.\ (\%) & Change (pts) & Vision GF & Total GF & Meets rule?\\\midrule
+Full image, $R{=}3$ (baseline) & 62.3 & -- & 479 & 4{,}241 & --\\
+Resize 75\%, $R{=}3$ & 58.6 & $-3.7\ci{-5.9}{-1.5}$ & 345 & 3{,}690 & No\\
+Resize 75\%, $R{=}5$ & 60.1 & $-2.2\ci{-4.6}{0.0}$ & 345 & 5{,}387 & No\\
+Resize 50\%, $R{=}3$ & 57.7 & $-4.6\ci{-6.8}{-2.3}$ & 213 & 3{,}182 & No\\
+DivPrune 75\%, $R{=}3$ & 56.1 & $-6.2\ci{-8.4}{-4.0}$ & 479 & 3{,}832 & No\\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{The preregistered goal is not met.} The closest setting, lowres at 75\% with five passes, is 2.2 points below the baseline (Table~\ref{tab:prereg}). It fails every reading of the margin, and it uses 27\% \emph{more} total compute than the baseline. All seven candidates with at least three passes fail (full list in \texttt{prereg\_verdict.csv}).
+
 \begin{figure}[t]
 \centering
 \begin{minipage}[t]{0.63\linewidth}\vspace{0pt}\includegraphics[width=\linewidth]{figures/fig_heatmap.pdf}\end{minipage}\hfill
 \begin{minipage}[t]{0.35\linewidth}\vspace{0pt}\includegraphics[width=\linewidth]{figures/fig_latency.pdf}\end{minipage}
-\caption{Left: macro accuracy (\%) over $k\times R$ for lowres and DivPrune (the $k{=}1$ row is the full image). Right: batch-1 latency, median and IQR (2 items per dataset per cell; $k{=}.75$ not measured). Latency follows $R$, not $k$.}
+\caption{Left: macro accuracy over token share and passes for lowres and DivPrune (top row: full image). Right: median batch-1 latency with quartiles. Latency follows the number of passes, not the token share.}
 \label{fig:heatmap}
 \end{figure}
-\textbf{Loops recover part of the loss, not all of it.} Compressed inputs also gain from loops, by $+3$ to $+8.5$ points from $R{=}1$ to 5: lowres $k{=}.75$ gains $+8.5\ci{6.0}{10.9}$ (full image: $+8.1$) and DivPrune $k{=}.75$ gains $+5.1$ (Fig.~\ref{fig:heatmap}). But no compressed cell reaches the baseline (Fig.~\ref{fig:pareto}). At total compute within 12\% of each other, lowres $k{=}.75$, $R{=}3$ (3{,}690 GFLOPs) ties the full image at $R{=}2$ (3{,}285 GFLOPs; $+0.4\ci{-2.0}{2.8}$): here, spending the budget on pixels or on passes gives similar accuracy, and the Pareto frontier is made of full-image and lowres cells only. Extra passes re-read the same visual keys and values; they can add reasoning but not pixels.
+\textbf{FLOPs are not seconds.} Median latency grows from 0.36\,s at one pass to 1.20\,s at five, but hardly changes with $k$ (Fig.~\ref{fig:heatmap}). Lowres at 25\% cuts vision FLOPs by 78\% yet saves only 4\% of the time at three passes. At batch size 1 the decoder is limited by loading weights, not by the number of visual tokens.
 
-\textbf{Preregistration verdict: not met.} Table~\ref{tab:prereg} lists the closest candidates with lower vision FLOPs; all seven candidates with $R{\ge}3$ in \texttt{prereg\_verdict.csv} fail. The closest, lowres $k{=}.75$ at $R{=}5$, is $-2.2\ci{-4.6}{0.0}$ points below the baseline: it fails the absolute point reading (by 0.2 points), the relative reading and the CI reading, and it costs 27\% \emph{more} total FLOPs. Against the full image at the same $R{=}5$ it is $-2.0$ points (60.1 vs 62.1). The verdict does not depend on how the margin is read.
-
-\textbf{FLOPs are not latency.} Median batch-1 latency grows with $R$ (0.36\,s at $R{=}1$ to 1.20\,s at $R{=}5$) but hardly with $k$: lowres $k{=}.25$ cuts vision FLOPs by 78\% yet saves only 4\% latency at $R{=}3$ (0.75 vs 0.78\,s; Fig.~\ref{fig:heatmap}). At batch size 1 the sparse decoder is bound by weight loading, not by the number of visual tokens.
-
-\begin{table}[t]
-\centering\small
-\caption{Preregistered comparison against the full image at $R{=}3$ (62.3\% $[59.6,65.0]$, 479 vision / 4{,}241 total GFLOPs, 0.78\,s). Difference in points with 95\% paired CI. ``Pass'' needs lower vision FLOPs and a difference $\ge-2$ (absolute), $\ge-1.25$ (relative), or a CI lower bound $\ge-2$.}
-\label{tab:prereg}
-\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrc}
-\toprule
-Configuration & Acc.\ (\%) & $\Delta$ vs baseline & Vision GF & Total GF & Latency (s) & Pass (abs / rel / CI)\\\midrule
-Lowres $k{=}.75$, $R{=}3$ & 58.6 & $-3.7\ci{-5.9}{-1.5}$ & 345 & 3{,}690 & -- & no / no / no\\
-Lowres $k{=}.75$, $R{=}4$ & 59.1 & $-3.3\ci{-5.5}{-1.1}$ & 345 & 4{,}535 & -- & no / no / no\\
-Lowres $k{=}.75$, $R{=}5$ & 60.1 & $-2.2\ci{-4.6}{0.0}$ & 345 & 5{,}387 & -- & no / no / no\\
-Lowres $k{=}.5$, $R{=}3$ & 57.7 & $-4.6\ci{-6.8}{-2.3}$ & 213 & 3{,}182 & 0.76 & no / no / no\\
-DivPrune $k{=}.75$, $R{=}3$ & 56.1 & $-6.2\ci{-8.4}{-4.0}$ & 479 & 3{,}832 & -- & no (no vision saving)\\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\subsection{RQ3a: where the headroom is (privileged oracles)}
+\subsection{RQ3a: better choices exist}
 \begin{figure}[t]
 \centering\includegraphics[width=\linewidth]{figures/fig_evidence_qafe.pdf}
-\caption{(a) Evidence selection at a 25\% token budget, $R{=}3$, 32 items per dataset. Keymap (hatched) uses the model's own full-image attention and is privileged. (b) QAFE (thumbnail $+$ crop) at the main setting (25\% budget, share .5, $R{=}3$), mean of 5 datasets; hatched: privileged crop. (c) QAFE global-thumbnail share ablation (share of the budget given to the thumbnail).}
+\caption{(a) Accuracy with 25\% of the tokens at 3 passes. Keymap (hatched) uses the model's own full-image attention and is an oracle. (b) QAFE: a thumbnail plus a crop, 25\% budget, mean of 5 datasets; hatched: oracle crop. (c) Giving the thumbnail a larger share of the budget helps most.}
 \label{fig:evidence}
 \end{figure}
-\textbf{The right 25\% of tokens exists, but post-encoder selectors do not find it.} With keymap, DocVQA stays at 93.8\% (full 90.6\%) and TextVQA at 69.7\% (72.8\%), against 62.5\% and 49.4\% for DivPrune and 46.9\% and 19.7\% for text-mean (Fig.~\ref{fig:evidence}a). Keymap fails on ScreenSpot (15.6\% vs 56.2\%): pointing needs the full spatial layout, not a token subset. Because keymap needs a full-image pass plus three probe passes, it costs about $4\times$ the baseline; it measures headroom, not a speedup.
+\textbf{The right 25\% of tokens exists.} With keymap, DocVQA stays at 93.8\% (full image 90.6\%), while question- and diversity-based pruning reach 47--63\% and lowres 81.2\% (Fig.~\ref{fig:evidence}a). Keymap fails on ScreenSpot (15.6\% vs.\ 56.2\%), because pointing needs the whole layout.
 
-\textbf{Foveation: the thumbnail does the work.} At a 25\% budget, lowres reaches 52.9\% and no deployable QAFE variant matches it (Fig.~\ref{fig:evidence}b, Table~\ref{tab:qafe}). The thumbnail alone (38.8\%) is as good as thumbnail plus a random crop (39.4\%) or a noun-relevance crop (39.4\%); the crop alone gets 17.5\%. A thumbnail-attention crop helps (45.6\%), and giving the thumbnail more budget (share .75) moves QAFE toward lowres (50.5\%). Unlike full images, QAFE does not gain from loops ($R{=}1/3/5$: 45.8 / 45.6 / 46.4\% for the attention crop). In paired comparisons, the noun crop loses to lowres on DocVQA ($-21.9\ci{-37.5}{-9.4}$) and TextVQA ($-14.4\ci{-29.4}{0.0}$).
+\textbf{A sharp crop does not beat a thumbnail.} The thumbnail alone (38.8\%) does as well as a thumbnail plus a random crop or a noun-chosen crop (39.4\%). A crop chosen by thumbnail attention helps (45.6\%), but no deployable QAFE variant reaches lowres (52.9\%; Fig.~\ref{fig:evidence}b,c; details in Appendix~\ref{app:qafe}).
 
-\textbf{Depth headroom is real but small after noise.} Picking the best $R$ per question (an oracle that reads labels) adds $+4.1$ points over the best fixed $R$ (chosen on the same items) across 23 datasets; $+1.1$ of that is reachable by choosing between two identical reruns, so the corrected headroom is $+3.0$, and it is zero on 12 of 23 datasets.
+\textbf{Depth headroom is real but small.} Picking the best number of passes per question adds $+4.1$ points over the best fixed depth (both chosen on the same questions). Of this, $+1.1$ points can be had just by choosing between two identical reruns, so the real headroom is about $+3.0$ points, and it is zero on 12 of 23 datasets.
 
-\begin{table}[t]
-\centering\small
-\caption{QAFE one-factor ablations: mean accuracy (\%) over TextVQA, DocVQA, ChartQA, GQA, ScreenSpot (32 items each). Budget 25\%, share .5, crop scale 1.0, $R{=}3$ unless stated. Oracle = full-image attention crop (privileged).}
-\label{tab:qafe}
-\setlength{\tabcolsep}{4pt}
-\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrrr}
-\toprule
-Setting & Lowres & DivPrune & Thumb only & $+$random & $+$noun & $+$attention & $+$oracle\\\midrule
-Main & \textbf{52.9} & 42.4 & 38.8 & 39.4 & 39.4 & 45.6 & 51.2\\
-$R{=}1$ / $R{=}5$ & 51.8 / 50.4 & 37.6 / 41.4 & 33.1 / 38.1 & 34.1 / 39.4 & 35.0 / 36.2 & 45.8 / 46.4 & 47.4 / 47.4\\
-Share .25 / .75 & 52.9 & 42.4 & 23.8 / 49.2 & 32.0 / 47.4 & 30.3 / 46.8 & 37.8 / 50.5 & 47.9 / 50.9\\
-Crop scale .75 / 1.5 & 52.9 & 42.4 & 38.8 & 39.3 / 42.4 & 37.5 / 41.3 & 43.9 / 48.4 & 48.1 / 51.8\\
-Budget 15\% / 50\% & 43.1 / \textbf{66.8} & 35.2 / 53.1 & 25.6 / 50.6 & 28.1 / 50.9 & 30.0 / 56.0 & 28.1 / 61.6 & 43.9 / 63.0\\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\subsection{RQ3b: cheap adaptive policies do not beat fixed depth}
+\subsection{RQ3b: cheap policies do not capture it}
 \begin{figure}[t]
 \centering\includegraphics[width=\linewidth]{figures/fig_policies.pdf}
-\caption{GQA$+$TextVQA development items (256). (a) Stopping policies at $k{=}1$ against fixed depth: heuristic rules and the linear heads A/B lie on or within noise of the fixed-$R$ curve; the oracle (reads labels) shows the headroom. (b) Upfront $(k,R)$ router vs the best fixed budget at matched FLOPs.}
+\caption{Adaptive policies on 256 GQA$+$TextVQA development questions. (a) Stop rules and learned stop heads against fixed depth: all lie on or within noise of the fixed-depth line; the oracle shows the room. (b) The upfront router against the best fixed setting at the same compute.}
 \label{fig:policies}
 \end{figure}
 \begin{table}[t]
 \centering\small
-\caption{Adaptive policies vs the matched fixed setting (accuracy points, 95\% bootstrap CI). Positive = policy better. All on GQA$+$TextVQA development items unless marked ``unseen'' (13 other tasks, about 200 items).}
+\caption{Each policy against a fixed setting at the same compute (points, 95\% CI; positive = policy better). GQA$+$TextVQA development questions. Heads are compared with 3 passes, the router with the best fixed $(k,R)$ at the same cost cap, and the other rows with fixed depth at the same FLOPs.}
 \label{tab:policies}
-\setlength{\tabcolsep}{4pt}
-\resizebox{\linewidth}{!}{\begin{tabular}{llrl}
+\begin{tabular}{lr}
 \toprule
-Policy & Compared with & Difference & Note\\\midrule
-Repeat-answer stop & fixed $R$ at same FLOPs & $-0.4\ci{-1.6}{1.0}$ & 2.36 passes\\
-Entropy / top-1 / KL threshold & fixed $R$ at same FLOPs & $-0.6$ / $-0.9$ / $-1.3$ & all CIs $<0$\\
-Linear head A (correct now) & fixed $R{=}3$ & $-1.6\ci{-3.9}{0.6}$ & AUROC 0.78; unseen: $-6.9\ci{-10.3}{-3.9}$\\
-Linear head B (cost-aware stop) & fixed $R{=}3$ & $+0.5\ci{-1.5}{2.4}$ & AUROC 0.65; unseen: $-5.8\ci{-9.1}{-2.6}$\\
-Router (no question) & best fixed, cap 0.5 / 0.8 & $+0.7\ci{-0.8}{2.1}$ / $-0.2\ci{-2.5}{2.0}$ & 3 seeds\\
-Router (full features) & best fixed, cap 0.5 / 0.8 & $-1.0\ci{-3.1}{1.2}$ / $-2.1\ci{-4.6}{0.3}$ & question embedding overfits\\
-Oracle stop (privileged) & fixed $R$ at same FLOPs & $+7.8\ci{4.9}{10.8}$ & 1.14 passes\\
+Policy & Change vs.\ fixed (points)\\\midrule
+Stop when the answer repeats & $-0.4\ci{-1.6}{1.0}$\\
+Stop when confident (entropy / top-1 / change) & $-0.6$ / $-0.9$ / $-1.3$\\
+Head A: ``is the answer right now?'' & $-1.6\ci{-3.9}{0.6}$\\
+Head B: ``should we stop now?'' & $+0.5\ci{-1.5}{2.4}$\\
+\quad Head B on 13 new tasks & $-5.8\ci{-9.1}{-2.6}$\\
+Router, half of the baseline cost & $+0.7\ci{-0.8}{2.1}$\\\midrule
+Oracle stop (reads the answer key) & $+7.8\ci{4.9}{10.8}$\\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
-\textbf{Stopping.} At $k{=}1$, the best fixed depth on GQA$+$TextVQA, chosen on the same 256 items, is $R{=}4$ (66.1\%), while an oracle that stops at the first correct pass reaches 69.6\% at 1.14 passes. No training-free rule gets close: every threshold rule is at or below the fixed-depth curve (Table~\ref{tab:policies}). Linear heads do not change this. Head A ranks current correctness well (AUROC 0.78), but ``correct now'' is not ``stop now'': it loses at matched FLOPs. Head B, trained on the stop decision itself, ties fixed $R{=}3$ (every CI includes 0), overfits (train AUROC 0.97 vs validation 0.65), and loses 4--7 points on 13 unseen tasks. An earlier layer-17 linear probe points to the cause: it predicts whether the current answer is correct (AUROC 0.76--0.78), but not whether one more pass will fix a wrong answer (AUROC 0.54 $[0.41,0.68]$ on the 349 wrong-at-$r$ cases; CI includes chance). The training mix may add to this: early exit at $R{<}3$ runs the model away from its main training depth.
+\textbf{Stopping.} An oracle that stops at the first correct pass reaches 69.6\% at 1.14 passes on average, against 66.1\% for the best fixed depth. No stop rule gets close (Table~\ref{tab:policies}). Head A predicts whether the current answer is right (AUROC 0.78), but that is not the same as ``stop now'', and it loses. Head B, trained on the stop decision itself, ties three fixed passes, overfits (AUROC 0.97 on training data, 0.65 on validation), and loses 4--7 points on tasks it was not trained on.
 
-\textbf{Upfront routing.} A router that picks $(k,R)$ before decoding ties the best fixed budget at the three caps evaluated (Fig.~\ref{fig:policies}b); without the task feature it is significantly worse ($-2.7\ci{-5.3}{-0.1}$ at cap 0.65), and a one-line rule ``best cell per task'' does as well as the router. The label-reading oracle is 10--18 points higher, but much of that is per-item luck across cells, not predictable difficulty.
-
-\textbf{Variable-depth fine-tuning.} In a first pilot (256 items, about 3 epochs), uniform and progressive depth SFT lowered accuracy at every $R$ ($-1.4$ to $-4.6$ points, all macro CIs include 0); progressive SFT made the depth curve monotone only by lowering $R{=}1$. We traced part of the loss to the target (the first annotator's answer differs from the majority on 20\% of TextVQA items) and fixed it. With grader-matched targets (Fig.~\ref{fig:depth}), averaged over $R$ all variants beat the frozen model at step 32, mostly through $R{=}1$; at $R{=}3$ uniform gains only $+0.5$ and the standard control is $3$ points \emph{below} the frozen model. Uniform minus standard is $+0.9$ points on average, far inside the sampling error of 64 validation items (one binomial standard error is about 6 points; a 95\% interval about $\pm11$). We find no evidence of depth adaptation beyond data and format exposure. The uniform and progressive runs were stopped at about step 87 of 96, so step 64 is their last validation point.
+\textbf{Routing.} A router that picks $(k,R)$ before decoding ties the best fixed setting at the three cost caps we tested (Fig.~\ref{fig:policies}b). A one-line rule, ``use the best setting for this task'', does just as well.
 
 \begin{figure}[t]
 \centering\includegraphics[width=\linewidth]{figures/fig_depth_sft.pdf}
-\caption{Variable-depth LoRA fine-tuning. (a) Corrected targets, validation accuracy vs $R$ at step 32 (64 items, one seed): depth-aware variants are no better than the standard $R{=}3$-only control. (b) First pilot (256 development items): both depth-aware losses fall below the frozen model.}
+\caption{Depth fine-tuning (LoRA, one seed). (a) Validation accuracy against passes after 32 steps (64 questions): the depth-aware variants are no better than the standard control trained only at 3 passes. (b) First pilot (256 questions), before we fixed the training targets: both depth-aware losses fall below the frozen model.}
 \label{fig:depth}
 \end{figure}
+\textbf{Depth fine-tuning.} Our first pilot lowered accuracy at every depth ($-1.4$ to $-4.6$ points; Fig.~\ref{fig:depth}b). Part of the loss came from the training targets (on 20\% of TextVQA questions the first annotator's answer differs from the majority), which we fixed. With fixed targets, all variants beat the frozen model on average, mostly at one pass. But the standard control, trained only at three passes, does about as well: uniform minus standard is $+0.9$ points, far inside the noise of 64 validation questions (one standard error is about 6 points). At three passes the standard control is even 3 points below the frozen model. We see no sign that the model learned to use depth; the gain comes from seeing the data. The uniform and progressive runs stopped at about step 87 of 96.
 
-\section{Analysis and discussion}
+\section{Analysis}
+\begin{figure}[t]
+\centering\includegraphics[width=0.62\linewidth]{figures/fig_capability.pdf}
+\caption{The three main effects by capability (points; datasets per group in brackets). Bold: the 95\% CI excludes 0. Blue: gain; red: loss. Groups with one dataset have 32 questions, so their intervals are wide (Appendix~\ref{app:capability}).}
+\label{fig:capability}
+\end{figure}
+\textbf{Who gains from loops, who loses from compression.} Loops help most where the model must locate or combine things: grounding, general VQA and counting (Fig.~\ref{fig:capability}). They do not help on the hallucination test, a yes/no question about whether an object is present. Resizing costs most clearly (CI excludes 0) on scene text ($-8.1$ points) and math figures ($-5.6$), where small details may carry the answer; documents and charts lose only 2 points. Resizing beats pruning in almost every group, most clearly on documents. These group results are descriptive, since most groups have 1--5 datasets.
+
+\textbf{Why the policies fail.} Three observations fit the negative results. (1) The headroom is small: about 3 points after removing batch noise, and zero on half the datasets. (2) The needed signal is missing. A stop rule must know whether the \emph{next} pass will turn a wrong answer into a right one. An earlier linear probe on the hidden state predicts whether the current answer is right (AUROC 0.76--0.78) but not whether one more pass will fix it (AUROC 0.54, CI $[0.41,0.68]$ on 349 cases, which includes chance). (3) Cheap upfront features mostly identify the task, and a per-task fixed setting already uses that. In addition, the model was post-trained only at three passes, so any policy that stops early runs it at a depth it was trained on less.
+
+\textbf{Why resizing wins (a hypothesis).} The encoder accepts images from 40 to 4096 pixels per side \citep{tml}, so a smaller image still gives a regular grid of tokens with the original layout. Pruning keeps a scattered subset whose positions no longer form a grid, and still pays for encoding the full image. We did not test this directly.
+
 \begin{table}[t]
 \centering\small
-\caption{Effects by capability (Set B, datasets grouped per \texttt{configs/capabilities.yaml}; points, 95\% paired CI). Groups with one dataset have 32 items, so their intervals are wide. Source: \texttt{capability\_gains.csv}.}
-\label{tab:capability}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lrrr}
-\toprule
-Capability (datasets) & Loops: full $R3{-}R1$ & Resize vs prune: lowres $-$ DivPrune ($k{=}.25$, $R1$) & Compression cost: lowres $k{=}.75$ $R3$ $-$ full $R3$\\\midrule
-Grounding (1) & $+34.4\ci{18.8}{50.0}$ & $+12.5\ci{0.0}{28.1}$ & $-12.5\ci{-34.4}{9.4}$\\
-General VQA (3) & $+12.5\ci{5.2}{20.8}$ & $+8.3\ci{0.0}{16.7}$ & $-5.2\ci{-11.5}{0.0}$\\
-Counting / compositional (4) & $+11.7\ci{3.9}{20.3}$ & $+6.2\ci{-0.8}{13.3}$ & $-3.9\ci{-10.9}{3.1}$\\
-OCR, scene text (2) & $+8.4\ci{1.2}{17.2}$ & $+7.3\ci{-5.2}{19.8}$ & $-8.1\ci{-15.3}{-2.0}$\\
-Documents, charts, tables (12) & $+6.5\ci{2.6}{10.4}$ & $+6.5\ci{2.6}{10.4}$ & $-2.1\ci{-5.2}{1.0}$\\
-Math (5) & $+5.6\ci{-1.2}{12.5}$ & $+1.9\ci{-1.9}{5.6}$ & $-5.6\ci{-10.6}{-0.6}$\\
-Spatial (1) & $+3.1\ci{-6.2}{12.5}$ & $+9.4\ci{-3.1}{21.9}$ & $+6.2\ci{0.0}{15.6}$\\
-Hallucination (1) & $-3.1\ci{-12.5}{6.2}$ & $-9.4\ci{-28.1}{9.4}$ & $0.0\ci{0.0}{0.0}$\\
-\bottomrule
-\end{tabular}}
-\end{table}
-\textbf{Who gains from loops, who loses from compression.} Table~\ref{tab:capability} splits the three main effects by capability. Loops help most where the model must locate or combine things (grounding, general VQA, counting), and least on hallucination probes, where the answer is a yes/no about object presence. We hypothesise that compression hurts most where small details carry the answer: OCR ($-8.1$) and math figures ($-5.6$) lose significantly at $k{=}.75$, while documents and charts lose only 2 points (CI includes 0). Grounding has the largest point drop ($-12.5$) but one dataset and a wide CI. Resizing beats pruning in almost every group, most clearly on documents (12 datasets, CI excludes 0). These per-group results are descriptive: most groups have 1--5 datasets.
-\textbf{Why policies fail.} Three observations are consistent with the negative results. (1) Headroom is smaller than oracles suggest: after removing batch noise, per-question depth headroom is 3 points on average and zero on half the datasets. (2) The signal that matters is not observable: a policy needs to know whether the \emph{next} pass will change a wrong answer into a right one, and neither confidence nor a linear read of the hidden state predicts that. (3) Cheap upfront features mostly encode the task, and a per-task fixed setting already captures that. In addition, the model was post-trained only at $R{=}3$ \citep{tml}, so any policy that leaves $R{=}3$ uses depths with less training.
-\textbf{Why resize wins (hypothesis).} The encoder of this model accepts images from 40 to 4096 pixels per side \citep{tml}, so a smaller image yields a coherent token grid with the original spatial structure. Post-encoder selectors keep a scattered subset of tokens whose positions no longer form a grid, and they still pay for encoding the full image. We did not test this mechanism directly.
-\begin{table}[t]
-\centering\small
-\caption{Qualitative examples (Set B; raw saved predictions; correctness is from each dataset's grader). Selection rule: the two shortest questions of each type (\texttt{scripts/qualitative\_examples.py}).}
+\caption{Example questions with the model's raw answers (correct answers in bold). Selection rule in \texttt{scripts/qualitative\_examples.py}.}
 \label{tab:qual}
+\setlength{\tabcolsep}{4pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llllll}
+\begin{tabular}{llll}
 \toprule
-Type & Dataset & Question & Gold & Full image $R1$ / $R3$ / $R5$ & Lowres / DivPrune ($k{=}.25$, $R1$)\\\midrule
-Loop fixes & DocVQA & What is the ``ROUTE CODE''? & 850014 & EA / \textbf{850014} / EA & 20-20 / EA\\
- & POPE & Is there a handbag in the image? & yes & no / \textbf{yes} / \textbf{yes} & no / yes\\
-Loop breaks & GQA & Are there any stoves or microwaves? & yes & \textbf{yes} / \textbf{yes} / microwave & yes / yes\\
- & DocVQA & Which `federation' is mentioned in the sheet? & Fed.\ of Amer.\ Soc.\ for Exp.\ Biology & \textbf{Federation of Americ\dots} (R1, R3) / American Societies & American / American Biology\\
-Resize wins & TextVQA & who is talking? & staff & man on left (all $R$) & \textbf{staff} / man\\
- & DocVQA & What type of Mail is it? & Business Reply Mail & \textbf{Business Reply Mail} (all $R$) & \textbf{Business Reply Mail} / First Class\\
-Both compressors fail & DocVQA & What is the trial no.? & 6 & \textbf{6} (all $R$) & 2 / 6.01\\
- & DocVQA & What is the table number? & 10 & \textbf{10} (all $R$) & 32 / 21\\
+Question (dataset) & Correct & Full image: 1 / 3 / 5 passes & Resize / DivPrune, 25\% tokens\\\midrule
+\multicolumn{4}{l}{\emph{Extra passes can fix an answer, and later break it}}\\
+What is the ``route code''? (DocVQA) & 850014 & EA / \textbf{850014} / EA & 20-20 / EA\\
+Are there any stoves or microwaves? (GQA) & yes & \textbf{yes} / \textbf{yes} / microwave & \textbf{yes} / \textbf{yes}\\
+\multicolumn{4}{l}{\emph{Compression loses small details; resizing keeps short words that pruning drops}}\\
+What is the trial no.? (DocVQA) & 6 & \textbf{6} / \textbf{6} / \textbf{6} & 2 / 6.01\\
+What is the table number? (DocVQA) & 10 & \textbf{10} / \textbf{10} / \textbf{10} & 32 / 21\\
+What type of mail is it? (DocVQA) & Business Reply Mail & \textbf{Business Reply Mail} (all) & \textbf{Business Reply Mail} / First Class\\
+Who is talking? (TextVQA) & staff & man on left (all) & \textbf{staff} / man\\
 \bottomrule
 \end{tabular}}
 \end{table}
-\textbf{Qualitative errors.} Table~\ref{tab:qual} shows the patterns behind the numbers. Extra passes can recover a detail the first pass missed (a route code, a small handbag), but they can also revise a correct answer into a worse one: the ``route code'' answer returns to the wrong guess at $R{=}5$, and a yes/no question gets answered with an object name. Under a 25\% budget, small printed digits are lost: both compressors misread trial and table numbers that the full image gets right at every depth, and no extra pass can recover pixels that were never encoded. Resizing keeps short words that pruning drops (``staff'', ``Business Reply Mail'').
+\textbf{Examples.} Table~\ref{tab:qual} shows these patterns on real questions. Extra passes can recover a detail and then lose it again (the route code), or turn a yes/no answer into an object name. With 25\% of the tokens, both methods misread small printed numbers that the full image gets right at every depth; no extra pass can recover pixels that were never encoded.
 
 \FloatBarrier
-\section{Limitations, deviations and conclusion}
+\section{Limitations and conclusion}
 \label{sec:deviation}
-\textbf{Limitations.} All results are on the development split (32 items per dataset in the main grid; macro CIs are about $\pm2.7$ points, per-dataset CIs about $\pm15$). Oracles are in-sample. One backbone, post-trained only at $R{=}3$; effects at other $R$ may understate what depth-specific training would give \citep{inkling}. Compressors are host-model adaptations of published methods. Latency uses 2 items per dataset per cell and omits $k{=}.75$. Fine-tuning runs are small (64--256 evaluation items, one seed). We did not compare explicit thinking tokens with loops. Grid cells combine runs on A40 (Inara) and H200 (PACE) hosts; BF16 numeric differences across hosts are part of the run-to-run spread we report.
-\textbf{Deviations from the proposal.} Matryoshka embedding depth became native loop depth because nested retraining was out of our compute budget; question-conditioned patch selection became resizing and foveation after selection lost to resizing; the cost axis became vision $+$ decoder because loops change accuracy by 8 points. The decision rule was not changed. A learned exit gate at the last core layer (LoRA $+$ halting distribution, design and gradient-causality checks passed) did not finish training before the deadline and is not reported as a result.
-\textbf{Conclusion.} In a frozen looped VLM, thinking longer helps up to three passes and looking at a smaller image beats pruning tokens, but loops cannot replace pixels, and the preregistered efficiency goal is not met. Real per-question headroom exists, yet the cheap policies we tried do not reach it at matched compute because the useful signal (will another pass help?) was not found in confidence or in a linear read of the state. Future work: train an evidence scorer and a halting gate on disjoint data with a frozen protocol, and evaluate once on the sealed test split.
+\textbf{Limitations.} All results use development data, with 32 questions per dataset in the main benchmark (macro CIs about $\pm2.7$ points, per-dataset CIs about $\pm15$). Oracles are chosen on the same questions. We test one model, trained mostly at three passes, so effects at other depths may understate what depth-specific training could give \citep{inkling}. The pruning methods are adaptations to this model. Latency uses 2 questions per dataset and setting, without the 75\% budget. Fine-tuning runs are small (64--256 validation questions, one seed). Results combine runs on A40 and H200 GPUs; numeric differences between them are part of the reported run-to-run spread.
+
+\textbf{Changes from the proposal.} Matryoshka embedding depth became native loop depth, because nested retraining did not fit our compute budget. Question-conditioned patch selection became resizing and foveation, after selection lost to resizing. The success rule did not change. A learned exit gate (LoRA plus a halting distribution) did not finish training before the deadline and is not reported as a result.
+
+\textbf{Conclusion.} In a frozen looped VLM, thinking longer helps up to three passes, and shrinking the image beats pruning its tokens. Extra passes cannot replace pixels, and our preregistered efficiency goal is not met. Better per-question choices exist, but the cheap policies we tried do not find them, because the useful signal (will one more pass help?) was not visible in confidence or in a linear read of the hidden state. Next steps: train an evidence scorer and a halting gate on separate data, fix the protocol, and test once on the sealed split.
 
 \begin{thebibliography}{30}\small
 \bibitem[Alvar et~al.(2025)]{divprune} S.~R. Alvar, G.~Singh, M.~Akbari, and Y.~Zhang. DivPrune: Diversity-based visual token pruning for large multimodal models. In \emph{CVPR}, 2025.
@@ -307,31 +330,33 @@ Both compressors fail & DocVQA & What is the trial no.? & 6 & \textbf{6} (all $R
 
 \clearpage
 \appendix
-\section{Full $k\times R$ grid}
+\section{Full results grid}
 \begin{table}[h]
 \centering\small
-\caption{Set-B macro accuracy (\%) / total GFLOPs per item, 928 items. Vision GFLOPs: full image and every post-encoder selector 479.1; lowres 105.2 / 212.7 / 345.0 at $k{=}.25/.5/.75$. Source: \texttt{execution\_results/tables/final\_dec02/macro\_setB\_cells.csv}.}
+\caption{Macro accuracy (\%) and total GFLOPs per question for every token share and number of passes (928 questions). Vision GFLOPs: 479 for the full image and every pruning method; 105, 213 and 345 for lowres at 25\%, 50\% and 75\%. Source: \texttt{macro\_setB\_cells.csv}.}
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{llrrrrr}
-\toprule Method & $k$ & $R{=}1$ & $R{=}2$ & $R{=}3$ & $R{=}4$ & $R{=}5$\\\midrule
-Full image & 1 & 54.0 / 2338 & 58.2 / 3285 & 62.3 / 4241 & 61.5 / 5186 & 62.1 / 6136\\
-Lowres & .75 & 51.6 / 2000 & 57.3 / 2844 & 58.6 / 3690 & 59.1 / 4535 & 60.1 / 5387\\
- & .5 & 51.6 / 1689 & 54.5 / 2435 & 57.7 / 3182 & 58.2 / 3930 & 57.9 / 4683\\
- & .25 & 44.8 / 1389 & 46.8 / 2028 & 48.2 / 2682 & 48.9 / 3323 & 49.7 / 3981\\
-DivPrune & .75 & 51.5 / 2139 & 53.9 / 2983 & 56.1 / 3832 & 56.6 / 4678 & 56.6 / 5530\\
- & .5 & 46.1 / 1942 & 48.0 / 2687 & 49.9 / 3434 & 49.4 / 4178 & 49.2 / 4931\\
- & .25 & 39.1 / 1751 & 42.0 / 2388 & 43.6 / 3032 & 43.7 / 3679 & 43.0 / 4350\\
+\begin{tabular}{llccccc}
+\toprule Method & Tokens kept & 1 pass & 2 passes & 3 passes & 4 passes & 5 passes\\\midrule
+Full image & 100\% & 54.0 / 2338 & 58.2 / 3285 & 62.3 / 4241 & 61.5 / 5186 & 62.1 / 6136\\
+Lowres & 75\% & 51.6 / 2000 & 57.3 / 2844 & 58.6 / 3690 & 59.1 / 4535 & 60.1 / 5387\\
+ & 50\% & 51.6 / 1689 & 54.5 / 2435 & 57.7 / 3182 & 58.2 / 3930 & 57.9 / 4683\\
+ & 25\% & 44.8 / 1389 & 46.8 / 2028 & 48.2 / 2682 & 48.9 / 3323 & 49.7 / 3981\\
+DivPrune & 75\% & 51.5 / 2139 & 53.9 / 2983 & 56.1 / 3832 & 56.6 / 4678 & 56.6 / 5530\\
+ & 50\% & 46.1 / 1942 & 48.0 / 2687 & 49.9 / 3434 & 49.4 / 4178 & 49.2 / 4931\\
+ & 25\% & 39.1 / 1751 & 42.0 / 2388 & 43.6 / 3032 & 43.7 / 3679 & 43.0 / 4350\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Evidence experiment}
+\FloatBarrier
+\section{Evidence and foveation details}
+\label{app:qafe}
 \begin{table}[h]
 \centering\small
-\caption{Accuracy (\%) at a 25\% token budget, $R{=}3$, 32 items per dataset. Keymap and gold box are privileged.}
+\caption{Accuracy (\%) with 25\% of the tokens at 3 passes, 32 questions per dataset. Keymap and gold box are oracles.}
 \setlength{\tabcolsep}{4pt}
-\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrrrrr}
-\toprule Dataset & Full & Lowres & DivPrune & Text-mean & CRISP-Lite & ReDiPrune & Random & Keymap & Gold box\\\midrule
+\resizebox{\linewidth}{!}{\begin{tabular}{lccccccccc}
+\toprule Dataset & Full image & Lowres & DivPrune & Text-mean & CRISP-Lite & ReDiPrune & Random & Keymap & Gold box\\\midrule
 DocVQA & 90.6 & 81.2 & 62.5 & 46.9 & 50.0 & 62.5 & 40.6 & 93.8 & --\\
 TextVQA & 72.8 & 51.9 & 49.4 & 19.7 & 21.9 & 43.1 & 31.2 & 69.7 & --\\
 GQA & 59.4 & 50.0 & 53.1 & 40.6 & 43.8 & 40.6 & 46.9 & 53.1 & --\\
@@ -340,49 +365,90 @@ ScreenSpot & 56.2 & 21.9 & 0.0 & 9.4 & 6.2 & 3.1 & 3.1 & 15.6 & 12.5\\
 \end{tabular}}
 \end{table}
 
+\begin{table}[h]
+\centering\small
+\caption{QAFE (thumbnail plus crop): mean accuracy (\%) over TextVQA, DocVQA, ChartQA, GQA and ScreenSpot, 32 questions each. Default: 25\% budget, thumbnail share .5, 3 passes; each column changes one factor. Lowres and DivPrune do not use a thumbnail, so the share column repeats their default.}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccccc}
+\toprule
+Method & Default & 1 pass & 5 passes & Thumbnail share .75 & 50\% budget\\\midrule
+Lowres & \textbf{52.9} & 51.8 & 50.4 & 52.9 & \textbf{66.8}\\
+DivPrune & 42.4 & 37.6 & 41.4 & 42.4 & 53.1\\
+Thumbnail only & 38.8 & 33.1 & 38.1 & 49.2 & 50.6\\
+\quad $+$ random crop & 39.4 & 34.1 & 39.4 & 47.4 & 50.9\\
+\quad $+$ noun-chosen crop & 39.4 & 35.0 & 36.2 & 46.8 & 56.0\\
+\quad $+$ attention-chosen crop & 45.6 & 45.8 & 46.4 & 50.5 & 61.6\\
+\quad $+$ oracle crop (full-image attention) & 51.2 & 47.4 & 47.4 & 50.9 & 63.0\\
+\bottomrule
+\end{tabular}
+\end{table}
 
+\FloatBarrier
+\section{Effects by capability, with intervals}
+\label{app:capability}
+\begin{table}[h]
+\centering\small
+\caption{The data behind Fig.~\ref{fig:capability}: points with 95\% paired CIs. Source: \texttt{capability\_gains.csv}; groups from \texttt{configs/capabilities.yaml}.}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Capability (datasets) & More loops (3 vs.\ 1 pass) & Resize vs.\ prune (25\%) & Resize cost (75\%, 3 passes)\\\midrule
+Grounding (1) & $+34.4\ci{18.8}{50.0}$ & $+12.5\ci{0.0}{28.1}$ & $-12.5\ci{-34.4}{9.4}$\\
+General VQA (3) & $+12.5\ci{5.2}{20.8}$ & $+8.3\ci{0.0}{16.7}$ & $-5.2\ci{-11.5}{0.0}$\\
+Counting (4) & $+11.7\ci{3.9}{20.3}$ & $+6.2\ci{-0.8}{13.3}$ & $-3.9\ci{-10.9}{3.1}$\\
+Scene-text OCR (2) & $+8.4\ci{1.2}{17.2}$ & $+7.3\ci{-5.2}{19.8}$ & $-8.1\ci{-15.3}{-2.0}$\\
+Docs, charts, tables (12) & $+6.5\ci{2.6}{10.4}$ & $+6.5\ci{2.6}{10.4}$ & $-2.1\ci{-5.2}{1.0}$\\
+Math (5) & $+5.6\ci{-1.2}{12.5}$ & $+1.9\ci{-1.9}{5.6}$ & $-5.6\ci{-10.6}{-0.6}$\\
+Spatial (1) & $+3.1\ci{-6.2}{12.5}$ & $+9.4\ci{-3.1}{21.9}$ & $+6.2\ci{0.0}{15.6}$\\
+Hallucination (1) & $-3.1\ci{-12.5}{6.2}$ & $-9.4\ci{-28.1}{9.4}$ & $0.0\ci{0.0}{0.0}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
 \section{Reproducibility}
-\textbf{Code and data.} One command rebuilds every Set-B number in this paper from the saved per-item rows shipped in the code ZIP (88{,}970 rows; CPU, about 10\,s): \texttt{PYTHONPATH=.\ python scripts/paper\_tables.py}; the notebook \texttt{notebooks/paper\_results.ipynb} walks through the same steps and draws the figures (\texttt{make\_figures.py} next to this report). GPU commands for every experiment are in the README.
-\textbf{Software.} Python 3.13, PyTorch 2.14.1 (CUDA 12.6), transformers 5.24.0.dev0 (git \texttt{2f1bc5e3}), PEFT 0.22.0. \textbf{Model.} \texttt{thinkingmachines/TML-d24-varloop-research} at revision \texttt{422ff4f8}, BF16, 768-pixel long side. \textbf{Datasets.} \texttt{lmms-lab-encoder/GQA} (\texttt{a6e72d6e}), \texttt{lmms-lab-encoder/textvqa} (\texttt{9c0699cd}), \texttt{HuggingFaceM4/the\_cauldron} (\texttt{847a98a7}), others per \texttt{configs/}; item ids of every split in \texttt{configs/splits/}. \textbf{Preprocessing.} Images resized to a 768-pixel long side (lowres: searched long side giving about $kN_i$ tokens); prompts per dataset in \texttt{configs/prompts.yaml}; answers capped at 64 new tokens.
-\textbf{Seeds.} Experiment seed 42; random selection seeded per item (split seed $+$ CRC32 of the item id); bootstrap seed 0, 10{,}000 draws; trained heads and router seeds 0, 1, 2; LoRA runs seed 0.
+\textbf{Code and data.} Code: \url{\codeurl}. One command rebuilds every main-benchmark number from the saved per-question rows shipped with the code (88{,}970 rows; CPU, about 10\,s): \texttt{PYTHONPATH=.\ python scripts/paper\_tables.py}. The notebook \texttt{notebooks/paper\_results.ipynb} walks through the same steps and draws the figures (\texttt{make\_figures.py} next to this report). GPU commands for every experiment are in the README.
+\textbf{Software.} Python 3.13, PyTorch 2.14.1 (CUDA 12.6), transformers 5.24.0.dev0 (git \texttt{2f1bc5e3}), PEFT 0.22.0. \textbf{Model.} \texttt{thinkingmachines/TML-d24-varloop-research} at revision \texttt{422ff4f8}, BF16, 768-pixel long side. \textbf{Datasets.} \texttt{lmms-lab-encoder/GQA} (\texttt{a6e72d6e}), \texttt{lmms-lab-encoder/textvqa} (\texttt{9c0699cd}), \texttt{HuggingFaceM4/the\_cauldron} (\texttt{847a98a7}), others per \texttt{configs/}; question ids of every split in \texttt{configs/splits/}. \textbf{Preprocessing.} Images resized to a 768-pixel long side (lowres: the long side that gives about $kN_i$ tokens); prompts per dataset in \texttt{configs/prompts.yaml}; answers capped at 64 new tokens.
+\textbf{Seeds.} Experiment seed 42; random selection seeded per question (split seed $+$ CRC32 of the question id); bootstrap seed 0, 10{,}000 draws; stop heads and router seeds 0, 1, 2; LoRA runs seed 0.
 
 \begin{table}[h]
 \centering\small
 \caption{Hyperparameters of the trained policies.}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lp{0.62\linewidth}}
+\begin{tabular}{lp{0.66\linewidth}}
 \toprule
-Linear stop heads & one \texttt{nn.Linear}($d$, 1) on the layer-17 last-prompt-token state; BCE; Adam lr $10^{-3}$; train 807 / val 217 items (\texttt{ctrl\_train}, image-disjoint); threshold per $\lambda$ on val; 3 seeds.\\
-Upfront router & MLP hidden $\in\{0,64,256\}$ (chosen on val), dropout 0.1, AdamW lr $10^{-3}$, weight decay 0.01, batch 64, up to 200 epochs, patience 20, entropy bonus $10^{-3}$; $\lambda\in\{0,\dots,3.2\}$ (13 values); 3 seeds.\\
-Depth SFT & LoRA rank 16 on $q,k,v,o$ of core layers 6--17; lr $10^{-4}$ constant, no warm-up; 96 steps planned (standard control ran all 96; uniform and progressive stopped at about step 87, last validation at step 64) $\times$ effective batch 8 (256 items: 128 GQA $+$ 128 TextVQA); progressive $\beta=0.5$; validation every 32 steps on 64 image-disjoint items; seed 0; two A40s, 26--27\,GB; 78\,s/step (depth variants), 16\,s/step (standard).\\
+Policy & Settings\\\midrule
+Linear stop heads & one linear layer on the layer-17 last-prompt-token state; BCE loss; Adam, lr $10^{-3}$; 807 training / 217 validation questions (image-disjoint); threshold per $\lambda$ on validation; 3 seeds.\\
+Upfront router & MLP, hidden size 0, 64 or 256 (chosen on validation); dropout 0.1; AdamW, lr $10^{-3}$, weight decay 0.01; batch 64; up to 200 epochs, patience 20; entropy bonus $10^{-3}$; 13 values of $\lambda$ from 0 to 3.2; 3 seeds.\\
+Depth fine-tuning & LoRA rank 16 on $q,k,v,o$ of the core layers; lr $10^{-4}$, constant; effective batch 8; 96 steps planned (the standard control ran all 96; uniform and progressive stopped at about step 87, last validation at step 64); 256 training questions (128 GQA $+$ 128 TextVQA); progressive $\beta=0.5$; validation every 32 steps on 64 image-disjoint questions; seed 0; two A40 GPUs.\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Compute.} Table~\ref{tab:compute} lists the GPU time of every reported experiment (\texttt{gpu\_hours.csv}; method and sources in \texttt{gpu\_hours\_notes.md}). One model copy uses two A40s (Inara, 8$\times$A40 46\,GB) or one H200 (PACE-ICE). The reported experiments used about 94 GPU-hours, of which 25 are estimated from file times; development, debugging and smoke runs before Nov 29 are not counted. Linear heads and the router trained on CPU.
+\textbf{Compute.} One model copy uses two A40 GPUs (46\,GB each) or one H200. The reported experiments used about 94 GPU-hours, of which 25 are estimated from file times (Table~\ref{tab:compute}; method in \texttt{gpu\_hours\_notes.md}). Development, debugging and smoke runs before Nov 29 are not counted. The stop heads and router trained on CPU.
 \begin{table}[h]
 \centering\small
-\caption{GPU time per experiment. $\dagger$ = estimated from file or log times; others from job start/end stamps.}
+\caption{GPU time per experiment. $\dagger$: estimated from file or log times; other rows from job start and end stamps.}
 \label{tab:compute}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrr}
-\toprule Experiment & Hardware & Wall h & GPU-h\\\midrule
-Loop depth (core set) $+$ batch-noise rerun & 2$\times$A40 & 1.28 & 2.56\\
-Compressors at $R{=}1$ (Set B)$^\dagger$ & 4$\times$A40 & 3.69 & 14.77\\
-Compression and $k\times R$ at $k{=}.75$ & 2$\times$A40 & 2.44 & 4.88\\
-$k\times R$ grids, GQA$+$TextVQA (incl.\ rerun)$^\dagger$ & 1$\times$H200 & 2.77 & 2.77\\
-$k\times R$ grids, other datasets (partly $^\dagger$) & 1$\times$H200 & 2.19 & 2.19\\
-Evidence v1 $+$ v2 & 2$\times$A40 & 1.17 & 2.35\\
-QAFE main $+$ ablations & 2$\times$A40 & 14.09 & 28.17\\
-Latency pass $+$ smoke tests & 2$\times$A40 & 1.39 & 2.77\\
-Depth SFT v1 (training $+$ evals, evals$^\dagger$) & 2$\times$A40 & 6.69 & 13.38\\
-Depth SFT v2 (3 variants, mixture, base evals$^\dagger$) & 2$\times$A40 & 7.93 & 15.87\\
-Exit gate sanity run (incomplete, to 19:07 Dec 2) & 2$\times$A40 & 1.99 & 3.98\\\midrule
+\toprule Experiment & GPUs & Hours & GPU-hours\\\midrule
+Loop depth and noise rerun & 2$\times$A40 & 1.28 & 2.56\\
+Eight compressors, 1 pass$^\dagger$ & 4$\times$A40 & 3.69 & 14.77\\
+Compression at 75\%, all depths & 2$\times$A40 & 2.44 & 4.88\\
+Grids, GQA $+$ TextVQA (with rerun)$^\dagger$ & 1$\times$H200 & 2.77 & 2.77\\
+Grids, other datasets (partly$^\dagger$) & 1$\times$H200 & 2.19 & 2.19\\
+Evidence (keymap) & 2$\times$A40 & 1.17 & 2.35\\
+QAFE and ablations & 2$\times$A40 & 14.09 & 28.17\\
+Latency and smoke tests & 2$\times$A40 & 1.39 & 2.77\\
+Depth fine-tuning, pilot (evaluation$^\dagger$) & 2$\times$A40 & 6.69 & 13.38\\
+Depth fine-tuning, corrected targets (evaluation$^\dagger$) & 2$\times$A40 & 7.93 & 15.87\\
+Exit gate, unfinished (to Dec 2, 19:07) & 2$\times$A40 & 1.99 & 3.98\\\midrule
 Total & & 45.63 & 93.69\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{AI tools used}
-We used Claude (Anthropic; Claude Code with Claude Opus and Sonnet models, November--December 2026) and OpenAI Codex as coding assistants. They wrote and refactored code under our direction (experiment runners, analysis scripts, tests, notebooks), helped debug, drafted documentation, and drafted parts of this report from our saved results. Every number in the paper is computed by scripts in the repository from saved experiment outputs; we reviewed, ran and tested the code, and revised and checked all text. We are responsible for all content.
+We used Claude (Anthropic; Claude Code with Claude Opus and Sonnet models, November--December 2026) and OpenAI Codex as coding assistants. They wrote and refactored code under our direction (experiment runners, analysis scripts, tests, notebooks), helped debug, drafted documentation, and drafted parts of this report from our saved results. Every number in the paper is computed by scripts in the repository from saved experiment outputs. We reviewed, ran and tested the code, and revised and checked all text. We are responsible for all content.
 \end{document}

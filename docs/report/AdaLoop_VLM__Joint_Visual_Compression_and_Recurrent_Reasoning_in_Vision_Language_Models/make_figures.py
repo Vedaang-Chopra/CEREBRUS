@@ -58,6 +58,92 @@ def cell(df, method, k, R):
     return df[(df.method == method) & (df.k == k) & (df.R == R)].iloc[0]
 
 
+
+# ---------------------------------------------------------------- 0. results at a glance
+def fig_overview():
+    """Key paired differences with 95% CIs, one row per claim, grouped by research question."""
+    pd_ = pd.read_csv(D02 / "paired_differences.csv")
+    def diff(a, b):
+        r = pd_[(pd_.a == a) & (pd_.b == b)].iloc[0]
+        return r.diff_pts, r.ci_low, r.ci_high
+    pv = pd.read_csv(D02 / "prereg_verdict.csv")
+    def prereg(cand):
+        r = pv[pv.candidate == cand].iloc[0]
+        return r.diff_pts, r.ci_low, r.ci_high
+    gate = pd.read_csv(P02 / "stop_gate" / "step4_matched.csv")
+    def head(group):
+        r = gate[(gate.group == group) & (gate.arch == "adaptor_B_stop") & (gate.rule == "fixed_3")
+                 & (gate.train_set == "main_only")].iloc[0]
+        return r["diff"], r.lo, r.hi
+    rt = pd.read_csv(P02 / "router" / "compare.csv")
+    r = rt[(rt.method == "router_no_question") & (rt.cap_frac == 0.5)].iloc[0]
+    router = (r.diff_pts, r.ci_low, r.ci_high)
+    t3 = pd.read_csv(N30 / "T3_controller_policies.csv")
+    o = t3[(t3.k == 1.0) & (t3.policy == "oracle")].iloc[0]
+    oracle = (o.diff_matched_fixed, o.diff_low, o.diff_high)
+    rows = [  # (group, label, (diff, lo, hi), privileged)
+        ("Think more", "3 passes vs 1 (full image)", diff("none/1.0/3", "none/1.0/1"), False),
+        ("Think more", "5 passes vs 3", diff("none/1.0/5", "none/1.0/3"), False),
+        ("Look less", "Resize vs DivPrune (25% tokens)", diff("lowres/0.25/1", "divprune/0.25/1"), False),
+        ("Look less", "Question-text pick vs random (25%)", diff("text_mean/0.25/1", "random/0.25/1"), False),
+        ("Both", "Best cheaper-vision setting vs baseline\n(resize 75%, 5 passes)", prereg("lowres/0.75/5"), False),
+        ("Adapt", "Learned stop head vs 3 passes", head("pooled_main"), False),
+        ("Adapt", "  same head on new tasks", head("pooled_probe"), False),
+        ("Adapt", "Router vs best fixed (half cost)", router, False),
+        ("Adapt", "Oracle stop vs fixed (reads labels)", oracle, True),
+    ]
+    fig, ax = plt.subplots(figsize=(W, 2.6))
+    y = np.arange(len(rows))[::-1]
+    gcol = {"Think more": "#D9822B", "Look less": "#3A6EA5", "Both": "#7B4EA3", "Adapt": "#2E7D32"}
+    for yi, (g, lab, (d, lo, hi), priv) in zip(y, rows):
+        c = gcol[g]
+        ax.plot([lo, hi], [yi, yi], color=c, lw=1.4)
+        ax.plot(d, yi, "o", ms=5, color=c, mfc="white" if priv else c, mew=1.2)
+        ax.text(hi + 0.4, yi, f"{d:+.1f}", va="center", fontsize=6.5, color=c)
+    ax.axvline(0, color="#444", lw=0.8)
+    ax.axvline(-2, color="#C62828", lw=0.8, ls="--")
+    ax.text(-2.15, y[-1] - 0.45, "preregistered margin (-2)", ha="right", va="center", fontsize=6, color="#C62828")
+    ax.set_yticks(y); ax.set_yticklabels([r[1] for r in rows], fontsize=6.5)
+    for t, (g, *_ ) in zip(ax.get_yticklabels(), rows):
+        t.set_color(gcol[g])
+    ax.set_xlabel("Accuracy difference (points), 95% paired CI"); ax.set_xlim(-11, 13); ax.set_ylim(y[-1] - 0.9, y[0] + 0.6)
+    ax.grid(axis="y", visible=False)
+    h = [mpl.lines.Line2D([], [], color=c, marker="o", lw=1.4, label=g) for g, c in gcol.items()]
+    ax.legend(handles=h, frameon=False, ncol=4, loc="lower center", bbox_to_anchor=(0.35, 1.0))
+    save(fig, "fig_overview")
+
+
+# ---------------------------------------------------------------- capability heatmap
+def fig_capability():
+    """Three main effects per capability group; bold = 95% CI excludes 0."""
+    cg = pd.read_csv(D02 / "capability_gains.csv")
+    cols = [("loops_R3_vs_R1", "More loops\n(R3 vs R1)"),
+            ("lowres_vs_divprune_k25_R1", "Resize vs\nprune (25%)"),
+            ("lowres75_R3_vs_full_R3", "Resize cost\n(75% vs full)")]
+    name = {"grounding": "Grounding", "general": "General VQA", "compositional_counting": "Counting",
+            "ocr_scene_text": "Scene-text OCR", "docs_charts_tables": "Docs, charts, tables", "math": "Math",
+            "spatial": "Spatial", "hallucination": "Hallucination"}
+    caps = (cg[cg.comparison == "loops_R3_vs_R1"].sort_values("diff_pts", ascending=False).capability.tolist())
+    n_ds = cg.drop_duplicates("capability").set_index("capability").n_ds
+    val = np.array([[cg[(cg.capability == c) & (cg.comparison == k)].diff_pts.iloc[0] for k, _ in cols] for c in caps])
+    sig = np.array([[(lambda r: r.ci_low > 0 or r.ci_high < 0)(cg[(cg.capability == c) & (cg.comparison == k)].iloc[0])
+                     for k, _ in cols] for c in caps])
+    fig, ax = plt.subplots(figsize=(W * 0.62, 2.5))
+    im = ax.imshow(val, cmap="RdBu", vmin=-20, vmax=20, aspect="auto")
+    for i in range(len(caps)):
+        for j in range(len(cols)):
+            v = val[i, j]
+            ax.text(j, i, f"{v:+.1f}", ha="center", va="center", fontsize=6.5,
+                    fontweight="bold" if sig[i, j] else "normal", color="white" if abs(v) > 14 else "#111")
+    ax.set_xticks(range(len(cols))); ax.set_xticklabels([c[1] for c in cols], fontsize=6.3)
+    ax.xaxis.tick_top()
+    ax.set_yticks(range(len(caps))); ax.set_yticklabels([f"{name[c]} ({n_ds[c]})" for c in caps], fontsize=6.5)
+    ax.grid(False)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    cb = fig.colorbar(im, ax=ax, fraction=0.05, pad=0.03); cb.set_label("points", fontsize=6.5); cb.ax.tick_params(labelsize=6)
+    save(fig, "fig_capability")
+
 # ---------------------------------------------------------------- 1. loops
 def fig_loops():
     df = cells()
@@ -374,7 +460,7 @@ def fig_depth_sft():
 
 
 def main():
-    for f in [fig_loops, fig_pareto, fig_heatmap, fig_compression, fig_latency,
+    for f in [fig_overview, fig_capability, fig_loops, fig_pareto, fig_heatmap, fig_compression, fig_latency,
               fig_evidence_qafe, fig_policies, fig_depth_sft]:
         f()
 

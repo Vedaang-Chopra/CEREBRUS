@@ -2,6 +2,14 @@
 
 All figures are drawn by `make_figures.py` directly from the saved tables listed under each entry (paths relative to the repo root). Macro accuracy means the mean over datasets of per-dataset accuracy. Accuracy values in the Set B tables are in percent; others are converted from fractions by the script.
 
+## fig_overview.pdf
+Caption: Results at a glance. Each row is a paired comparison on the same questions (accuracy points, 95% CI): 3 vs 1 pass, 5 vs 3 passes, resize vs DivPrune at 25% tokens, question-text selection vs random, the best lower-vision-cost setting vs the baseline (red line: preregistered −2 margin), linear stop head B vs 3 passes (same tasks and new tasks), router vs best fixed at half cost, oracle stop (hollow, reads labels).
+Source: `execution_results/tables/final_dec02/paired_differences.csv`, `prereg_verdict.csv`, `execution_results/inara_pull/dec02/stop_gate/step4_matched.csv` (adaptor_B_stop, fixed_3, main_only; pooled_main and pooled_probe), `inara_pull/dec02/router/compare.csv` (router_no_question, cap 0.5), `inara_pull/nov30/tables/T3_controller_policies.csv` (oracle, k=1).
+
+## fig_capability.pdf
+Caption: The three main effects by capability group (points; datasets per group in brackets): more loops (R3 vs R1, full image), resize vs DivPrune (25% tokens, R1), and the cost of resizing (lowres 75% R3 vs full R3). Bold: 95% CI excludes 0.
+Source: `execution_results/tables/final_dec02/capability_gains.csv`.
+
 ## fig_loops.pdf
 Caption: (a) Full-image macro accuracy (29 datasets, 928 items) against the number of passes R through the shared core, with the 95% CI band; the top axis gives total TFLOPs per item. Accuracy rises from R=1 to R=3 and then flattens. (b) Answer changes between consecutive passes, summed over the 12 core datasets (128 items each, DocVQA 80; 1,488 item pairs): wrong-to-right changes outnumber right-to-wrong changes at 1-2 and 2-3, and the two are about equal after R=3. (c) Paired per-dataset gain of R=3 over R=1 with 95% CI (12 core datasets, 128 items each, DocVQA 80; many CIs include 0); blue marks CIs above 0.
 Sources: `execution_results/tables/final_dec02/macro_setB_cells.csv`, `execution_results/inara_pull/nov30/tables/loop_transitions.csv`, `execution_results/inara_pull/nov30/tables/loop_gains.csv`

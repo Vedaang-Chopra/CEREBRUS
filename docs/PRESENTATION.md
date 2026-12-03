@@ -135,7 +135,7 @@ a one-line takeaway at the bottom. The notes assign speakers A, B, C; swap in na
 | 6:20 | 9 Result 3 | Pareto + preregistration not met | `fig_pareto` | C |
 | 7:00 | 10 Result 4 | Oracles show headroom; QAFE | `fig_evidence_qafe` | C |
 | 7:30 | 11 Result 5 | Policies tie fixed; depth SFT = standard SFT | `fig_policies`, `fig_depth_sft` | A |
-| 8:30 | 12 Why | Correct-now is predictable, will-fix is not; examples | paper Table 6 (qualitative) | B |
+| 8:30 | 12 Why | Correct-now is predictable, will-fix is not; examples | paper Table 4 (qualitative) | B |
 | 9:00 | 13 Limits + future | §7 above; future: trained evidence scorer, halting gate, sealed test | — | C |
 | 9:40 | 14 Takeaways | 3 contributions | — | all |
 

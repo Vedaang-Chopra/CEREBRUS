@@ -43,7 +43,7 @@ export PYTHONPATH=$PWD
 jupyter nbconvert --to notebook --execute notebooks/paper_results.ipynb --output paper_results.ipynb  # all steps, ~1 min
 # or step by step:
 python scripts/paper_tables.py                 # headline tables → execution_results/tables/final_dec02/
-python scripts/qualitative_examples.py         # paper Table 6
+python scripts/qualitative_examples.py         # paper Table 4
 python docs/report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/make_figures.py                     # all paper figures (PDF + PNG)
 python -m pytest -q tests/adaloop/test_setb_tables.py
 ```

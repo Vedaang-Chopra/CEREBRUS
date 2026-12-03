@@ -86,7 +86,7 @@ intrinsic limit from lower training exposure.
 Hardware and compute (`gpu_hours.csv`, method in `gpu_hours_notes.md`): the GQA/TextVQA grid (`grid_main`) and the
 other-dataset grids (`grid_extra`) ran on PACE-ICE H200 (one model copy per GPU); everything else on Inara A40 pairs.
 Grid cells therefore mix rows from two hosts. Reported experiments: ≈ 93.7 GPU-hours (A40 + H200; 25 GPU-h estimated
-from file times). Per-capability effects: `capability_gains.csv` (paper Table 5). Qualitative examples:
+from file times). Per-capability effects: `capability_gains.csv` (paper Fig. 10; appendix Table 8). Qualitative examples:
 `qualitative_examples.csv` (`scripts/qualitative_examples.py`; question text from `item_text.parquet`, built from
 Inara `execution_results/sets/B.jsonl`).
 

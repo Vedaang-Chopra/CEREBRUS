@@ -1,24 +1,62 @@
-% Standalone copy of the paper's Figure 1 for slides. Build: pdflatex fig_architecture.tex && pdftoppm -r 250 -png -singlefile fig_architecture.pdf png/fig_architecture
+% Standalone copy of the paper's Figure 2 for slides. Build: pdflatex fig_architecture.tex && pdftoppm -r 250 -png -singlefile fig_architecture.pdf png/fig_architecture
 \documentclass[border=4pt]{standalone}
-\usepackage{tikz,amsmath}
-\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage{tikz,amsmath,xcolor}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,decorations.pathreplacing,shapes.geometric}
+\definecolor{lookc}{HTML}{3A6EA5}
+\definecolor{thinkc}{HTML}{D9822B}
+\definecolor{polc}{HTML}{2E7D32}
 \begin{document}
-\begin{tikzpicture}[font=\scriptsize, node distance=3.5mm,
-  box/.style={draw, rounded corners=2pt, align=center, minimum height=6mm, inner sep=2pt},
-  look/.style={box, fill=blue!10}, think/.style={box, fill=orange!15}, pol/.style={box, fill=green!10, dashed}]
-\node[box] (img) {Image};
-\node[look, right=of img] (res) {Resize\\(\emph{lowres}, $k$)};
-\node[look, right=of res] (vit) {Vision tower\\23 layers + $2{\times}2$ merge};
-\node[look, right=of vit] (sel) {Post-encoder\\selector ($k$)};
-\node[think, right=of sel] (pre) {Prelude\\layers 1--6\\runs once};
-\node[box, below=5mm of pre] (q) {Question tokens};
-\node[think, right=11mm of pre] (core) {Shared core\\layers 7--18\\runs $R$ times};
-\node[think, right=of core] (coda) {Coda\\layers 19--24\\runs once};
-\node[box, right=of coda] (ans) {Answer};
-\draw[-{Latex}] (img)--(res); \draw[-{Latex}] (res)--(vit); \draw[-{Latex}] (vit)--(sel);
-\draw[-{Latex}] (sel)--(pre); \draw[-{Latex}] (q)--(pre); \draw[-{Latex}] (pre)--node[above, font=\tiny]{every pass}(core); \draw[-{Latex}] (core)--(coda); \draw[-{Latex}] (coda)--(ans);
-\draw[-{Latex}] (core.north east) .. controls +(0.4,0.75) and +(-0.4,0.75) .. node[above, align=center]{gated message from pass $r{-}1$\\$\times R$, $R\in\{1,\dots,5\}$} (core.north west);
-\node[pol, below=5mm of coda, xshift=4mm] (gate) {Policies: stop after pass $r$\\or route $(k,R)$ upfront};
-\draw[-{Latex}, dashed] (core.south)--(gate.north west);
+\begin{tikzpicture}[font=\small, >={Stealth[length=2mm]},
+  box/.style={draw, rounded corners=3pt, align=center, minimum height=9mm, inner sep=3pt, fill=white},
+  look/.style={box, draw=lookc, fill=lookc!12},
+  think/.style={box, draw=thinkc, fill=thinkc!15},
+  pol/.style={box, draw=polc, fill=polc!10, dashed, font=\footnotesize},
+  lab/.style={font=\footnotesize\itshape, text=black!70}]
+% ---------------- (a) two dials
+\node[font=\bfseries] at (-0.9,0.9) {(a)};
+\node[box] (img) at (0,0) {Image};
+\node[look] (res) at (2.6,0) {Resize\\\footnotesize(lowres)};
+\node[look, minimum width=28mm] (enc) at (5.9,0) {Vision encoder\\\footnotesize 23 layers $+$ $2{\times}2$ merge};
+\node[look] (prn) at (9.3,0) {Prune tokens\\\footnotesize(DivPrune, \dots)};
+\node[think, minimum width=30mm] (dec) at (13.0,0) {Looped decoder\\\footnotesize prelude, core $\times R$, coda};
+\node[box] (ans) at (16.2,0) {Answer};
+\node[box] (q) at (13.0,-1.35) {Question};
+\draw[->] (img)--(res); \draw[->] (res)--(enc); \draw[->] (enc)--(prn); \draw[->] (prn)--(dec); \draw[->] (dec)--(ans); \draw[->] (q)--(dec);
+\node[lab, above=1mm of res] {dial $k$, option 1};
+\node[lab, above=1mm of prn] {dial $k$, option 2};
+\node[lab, above=1mm of dec] {dial $R\in\{1,\dots,5\}$};
+\draw[decorate, decoration={brace, mirror, amplitude=5pt}, lookc, thick] (1.8,-0.65)--(10.4,-0.65)
+  node[midway, below=6pt, text=lookc, font=\footnotesize]{\textbf{look cost}: vision FLOPs (only resizing lowers it; pruning still pays for the full encoder)};
+% ---------------- (b) unrolled decoder
+\begin{scope}[yshift=-4.3cm]
+\node[font=\bfseries] at (-0.9,0.9) {(b)};
+\node[box, text width=17mm] (tok) at (0.2,0) {visual $+$ question tokens};
+\node[think] (pre) at (2.7,0) {Prelude\\\footnotesize layers 1--6};
+\node[think] (c1) at (5.4,0) {Core\\\footnotesize pass 1};
+\node[think] (c2) at (8.0,0) {Core\\\footnotesize pass 2};
+\node (dots) at (9.9,0) {$\cdots$};
+\node[think] (cR) at (11.6,0) {Core\\\footnotesize pass $R$};
+\node[think] (coda) at (14.0,0) {Coda\\\footnotesize layers 19--24};
+\node[box] (ans2) at (16.2,0) {Answer};
+\draw[->] (tok)--(pre); \draw[->] (pre)--(c1);
+\draw[->, thick] (c1)--node[above, font=\scriptsize]{gated}node[below, font=\scriptsize]{message}(c2);
+\draw[->, thick] (c2)--(dots); \draw[->, thick] (dots)--(cR);
+\draw[->] (cR)--(coda); \draw[->] (coda)--(ans2);
+% prelude output reaches every pass
+\draw[->, black!55] (pre.south) -- ++(0,-0.35) -| (cR.south);
+\draw[->, black!55] (8.0,-0.8) -- (c2.south);
+\node[font=\scriptsize, text=black!70] at (6.7,-1.0) {prelude output feeds every pass};
+% think cost
+\draw[decorate, decoration={brace, mirror, amplitude=5pt}, thinkc, thick] (4.6,-1.3)--(12.4,-1.3)
+  node[midway, below=6pt, text=thinkc, font=\footnotesize]{\textbf{think cost}: one weight-shared block (layers 7--18) run $R$ times, about $+1$B active parameters per pass};
+% policies
+\foreach \c in {c1,c2,cR} {
+  \node[pol, inner sep=1.5pt, minimum height=5mm, solid] (s\c) at ($(\c)+(0,1.15)$) {stop?};
+  \draw[->, polc, dashed] (\c.north)--(s\c.south);
+}
+\node[pol, anchor=west, text width=33mm, align=left] at (12.6,1.15) {stop rule: answer repeats, confidence, or a linear head on the state};
+\node[pol] (rt) at (0.2,-1.9) {router: choose\\$(k,R)$ upfront};
+\draw[->, polc, dashed] (rt.north)--(tok.south);
+\end{scope}
 \end{tikzpicture}
 \end{document}

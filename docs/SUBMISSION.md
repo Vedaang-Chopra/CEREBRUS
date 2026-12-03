@@ -27,8 +27,8 @@ Research and numbers
 - [x] Preregistration verdict: not met under all three readings (paper Table 2)
 - [x] Corrections: vision FLOPs 458 → 479.1; noise scope; latency as medians; H200/A40 hosts
 - [x] Seed stand-in: run-to-run spread table (greedy decoding); 3 seeds for heads and router
-- [x] Qualitative examples (paper Table 6) and error analysis
-- [x] GPU-hours per experiment (paper Table 8; 93.7 GPU-h, 25 estimated)
+- [x] Qualitative examples (paper Table 4) and error analysis
+- [x] GPU-hours per experiment (paper Table 10; 93.7 GPU-h, 25 estimated)
 - [x] Exit gate reported as incomplete, not as a result (paper §7, RESULTS §8f)
 - [x] Independent claim-by-claim QA of the paper: ~130 numbers checked, no numeric mismatch with the CSVs; 8 wording or
       scope fixes applied (router transfer claim, depth-SFT text vs `val_history.jsonl`, ±6 → binomial SE, stopped
@@ -42,10 +42,13 @@ Report (course rules)
 - [x] Abstract, intro with 3 bulleted contributions, related work by theme, method with equations, experiments
       (data, baselines, implementation details, main results with CIs, ablations, qualitative, error analysis),
       limitations, conclusion
-- [x] Reproducibility: hyperparameters (appendix Table 7), compute (Table 8), seeds, software versions, model and
+- [x] Reproducibility: hyperparameters (appendix Table 9), compute (Table 10), seeds, software versions, model and
       dataset revisions, preprocessing
 - [x] "AI tools used" appendix
-- [ ] **Video link on page 1** — replace `\vidlink` in `main.tex`, rebuild, test link signed-out (teammates)
+- [ ] **Video link.** Removed from page 1 on Dec 3 at Vedaang's request; the abstract now ends with the GitHub link
+      (`\codeurl` in `main.tex`). The course rule asks for the video link on page 1: decide where it goes before upload.
+- [ ] **GitHub link** `https://github.com/Vedaang-Chopra/Edge-Glass` (the `origin` remote): `main` is not pushed yet;
+      push (with approval) and check the page is public before submitting
 - [ ] **Author list and order** confirmed against Canvas (currently: Vedaang Chopra, Jiaqi Gao, Shreyas Gupta)
 - [ ] Teammates read the AI-tools statement and confirm it matches what each of them used
 
