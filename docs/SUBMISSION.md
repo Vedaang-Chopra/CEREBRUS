@@ -47,7 +47,7 @@ Report (course rules)
 - [x] "AI tools used" appendix
 - [ ] **Video link.** Removed from page 1 on Dec 3 at Vedaang's request; the abstract now ends with the GitHub link
       (`\codeurl` in `main.tex`). The course rule asks for the video link on page 1: decide where it goes before upload.
-- [ ] **GitHub link** `https://github.com/Vedaang-Chopra/Edge-Glass` (the `origin` remote): push approved Dec 3 (Vedaang runs
+- [ ] **GitHub link** `https://github.com/Vedaang-Chopra/CEREBRUS` (the `origin` remote): push approved Dec 3 (Vedaang runs
       `git push origin main`; the hook needs a human);
       push (with approval) and check the page is public before submitting
 - [ ] **Author list and order** confirmed against Canvas (currently: Vedaang Chopra, Jiaqi Gao, Shreyas Gupta)

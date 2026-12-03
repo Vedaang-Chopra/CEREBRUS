@@ -32,8 +32,8 @@ The repo ships the saved per-question results of every GPU run (`execution_resul
 rebuilds every table, figure and number in the paper from them. No GPU, no model download, no dataset download.
 
 ```bash
-git clone https://github.com/Vedaang-Chopra/Edge-Glass.git
-cd Edge-Glass
+git clone https://github.com/Vedaang-Chopra/CEREBRUS.git
+cd CEREBRUS
 python -m venv .venv && source .venv/bin/activate        # Python 3.10 or newer
 pip install -r requirements-cpu.txt
 export PYTHONPATH=$PWD
