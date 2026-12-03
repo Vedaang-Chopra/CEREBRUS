@@ -1,0 +1,487 @@
+% AdaLoop-VLM: 10-minute video deck. Style follows the reference talk: a question slide opens each
+% section, one idea per slide, big numbers and cards instead of bullets, click-by-click builds, a one-line
+% takeaway at the bottom, and speaker notes with numbered beats.
+% Build:  latexmk -pdf slides.tex                         -> slides.pdf (to present / record)
+%         latexmk -pdf -jobname=slides_notes -usepretex='\def\withnotes{}' slides.tex
+%                                                        -> slides_notes.pdf (slide left, notes right)
+% Every number comes from docs/report/.../main.pdf (sources: execution_results/tables/final_dec02/*.csv).
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{metropolis}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,booktabs,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.misc}
+\ifdefined\withnotes
+  \usepackage{pgfpages}
+  \setbeameroption{show notes on second screen=right}
+\fi
+\graphicspath{{../report/AdaLoop_VLM__Joint_Visual_Compression_and_Recurrent_Reasoning_in_Vision_Language_Models/figures/}}
+
+\definecolor{gtgold}{HTML}{B3A369}
+\definecolor{gtnavy}{HTML}{003057}
+\definecolor{look}{HTML}{3A6EA5}
+\definecolor{think}{HTML}{D9822B}
+\definecolor{good}{HTML}{2E7D32}
+\definecolor{bad}{HTML}{C62828}
+\setbeamercolor{frametitle}{bg=gtnavy,fg=white}
+\setbeamercolor{progress bar}{fg=gtgold,bg=gtgold!30}
+\setbeamercolor{alerted text}{fg=bad}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{note page}[plain]
+\setbeamerfont{note page}{size=\small}
+\setbeamercovered{transparent=12}   % upcoming items show faintly, then light up on click
+\metroset{numbering=fraction}
+
+\tikzset{
+  box/.style={draw=gtnavy,fill=gtnavy!6,rounded corners=3pt,minimum height=0.9cm,align=center,
+              font=\footnotesize,inner sep=5pt},
+  lookbox/.style={box,draw=look,fill=look!12},
+  thinkbox/.style={box,draw=think,fill=think!15},
+  arr/.style={-{Stealth[length=2.5mm]},thick,gtnavy},
+}
+% A one-line takeaway banner at the bottom of a slide.
+\newcommand{\takeaway}[1]{\vfill\begin{center}\colorbox{gtgold!25}{\parbox{0.94\textwidth}{\centering\small\textbf{#1}}}\end{center}}
+% A big-number card: \bignum{colour}{number}{label}
+\newlength{\bignumw}\setlength{\bignumw}{3.3cm}
+\newcommand{\bignum}[3]{%
+  \begin{tikzpicture}[baseline=(c.north)]\node(c)[draw=#1,fill=#1!8,rounded corners=4pt,text width=\bignumw,minimum height=1.8cm,
+    align=center,inner sep=4pt,font=\scriptsize]{{\color{#1}\fontsize{24}{26}\selectfont\bfseries #2}\\[3pt]#3};
+  \end{tikzpicture}}
+% A text card with a coloured header: \card{colour}{width}{title}{body}
+\newcommand{\card}[4]{%
+  \begin{tikzpicture}[baseline=(c.north)]\node(c)[draw=#1,fill=#1!6,rounded corners=4pt,text width=#2,align=left,inner sep=6pt]
+    {{\color{#1}\bfseries #3}\\[2pt]\footnotesize #4};\end{tikzpicture}}
+
+\title{AdaLoop-VLM}
+\subtitle{Look less or think more? Joint visual compression and recurrent reasoning in a looped vision-language model}
+\author{Vedaang Chopra \quad Jiaqi Gao \quad Shreyas Gupta}
+\institute{Georgia Institute of Technology \quad CSE 8803 Final Project \quad Fall 2026}
+\date{}
+
+\begin{document}
+
+%% ---------------------------------------------------------------- 1 Title
+\begin{frame}
+  \titlepage
+  \note{\textbf{Speaker A. 0:00--0:20. No clicks.}\\
+  Hi, we are Vedaang, Jiaqi and Shreyas. Our project asks one question about vision-language models:
+  when a model answers a question about an image, should it spend its compute on \emph{looking} at the
+  image more carefully, or on \emph{thinking} longer? We test this on a new kind of model whose thinking depth
+  is a dial. Next: the problem.}
+\end{frame}
+
+%% ---------------------------------------------------------------- 2 Agenda
+\begin{frame}{Today}
+  \centering
+  \begin{tikzpicture}[node distance=0.35cm]
+    \node[box,minimum width=2.9cm,minimum height=1.3cm] (a) {\textbf{1}\\Why};
+    \node[box,minimum width=2.9cm,minimum height=1.3cm,right=of a] (b) {\textbf{2}\\The model and the test};
+    \node[box,minimum width=2.9cm,minimum height=1.3cm,right=of b] (c) {\textbf{3}\\Six findings};
+    \node[box,minimum width=2.9cm,minimum height=1.3cm,right=of c] (d) {\textbf{4}\\What it means};
+    \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
+  \end{tikzpicture}
+  \note{\textbf{Speaker A. 0:20--0:30.}\\
+  Four parts: why this matters, the model and how we tested it, six findings, and what they mean.
+  We preregistered a success rule in October; we will tell you honestly that we did not meet it, and why.}
+\end{frame}
+
+%% ================================================================ 1 WHY
+\begin{frame}[standout]
+  Does every question need\\the same compute?
+  \note{\textbf{Speaker A. 0:30--0:40.} Pause on the question for a beat. Then: ``Today, the answer
+  built into every VLM is yes.''}
+\end{frame}
+
+\begin{frame}{A VLM pays twice: once to look, once to think}
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm]
+    \node[box] (img) {Image};
+    \node[lookbox,right=of img,minimum width=2.6cm] (enc) {Vision encoder\\\scriptsize visual tokens};
+    \node[thinkbox,right=1.1cm of enc,minimum width=3cm] (dec) {Language model\\\scriptsize layers};
+    \node[box,right=of dec] (ans) {Answer};
+    \node[box,below=0.5cm of enc] (q) {Question};
+    \draw[arr] (img)--(enc); \draw[arr] (enc)--(dec); \draw[arr] (q)-|(dec); \draw[arr] (dec)--(ans);
+    \node[above=0.15cm of enc,font=\bfseries,text=look] {LOOK cost};
+    \node[above=0.15cm of dec,font=\bfseries,text=think] {THINK cost};
+  \end{tikzpicture}
+  \vspace{0.5cm}
+
+  \begin{columns}[T]
+    \column{0.45\textwidth}\centering
+    \uncover<2->{\card{look}{5.6cm}{``What is the route code?''}{Tiny printed digits. Needs \textbf{detail}.}}
+    \column{0.45\textwidth}\centering
+    \uncover<3->{\card{think}{5.6cm}{``Are there stoves or microwaves?''}{Easy to see. Needs a little \textbf{reasoning}.}}
+  \end{columns}
+  \only<4->{\takeaway{Both get the same budget today. Can we spend it where it is needed?}}
+  \note{\textbf{Speaker A. 0:40--1:10. Three clicks.}\\
+  1: A VLM pays twice. Blue is \emph{looking}: the vision encoder turns the image into visual tokens. Orange is
+  \emph{thinking}: the language model runs its layers over those tokens.\\
+  2: Some questions need detail, like reading a route code printed in small digits.\\
+  3: Others are easy to see but need some reasoning.\\
+  4: Yet every question gets the same number of tokens and the same depth. That is the waste we want to remove.}
+\end{frame}
+
+\begin{frame}{Our model has a thinking dial}
+  \centering
+  \includegraphics[width=\textwidth]{fig_architecture.pdf}
+  \vspace{0.1cm}
+
+  \begin{columns}[T]
+    \column{0.31\textwidth}\centering
+    \uncover<2->{\card{look}{3.8cm}{Dial 1: $k$}{share of visual tokens kept: 25--100\%}}
+    \column{0.31\textwidth}\centering
+    \uncover<3->{\card{think}{3.8cm}{Dial 2: $R$}{passes through the shared core: 1--5}}
+    \column{0.31\textwidth}\centering
+    \uncover<4->{\card{gtnavy}{3.8cm}{Frozen model}{Inkling~2~Mini's variable-loop twin; trained mostly at $R{=}3$}}
+  \end{columns}
+  \note{\textbf{Speaker A. 1:10--1:50. Three clicks.}\\
+  This is TML-d24-varloop from Thinking Machines, the research twin of their Inkling 2 Mini model. Its 24 decoder
+  layers are four blocks of six. The middle 12 layers share weights and can run one to five times; each pass reads the
+  prelude output and a gated message from the previous pass.\\
+  1: So we get two dials without retraining. $k$ is how much the model looks.\\
+  2: $R$ is how long it thinks. Each extra pass adds about one billion active parameters per token.\\
+  3: Important detail from the model card: it was trained mostly at three passes, and post-trained only at three.
+  Keep that in mind; it explains several results.}
+\end{frame}
+
+\begin{frame}{Three questions and one preregistered rule}
+  \begin{columns}[T]
+    \column{0.58\textwidth}
+    \begin{enumerate}
+      \item<1-> \textbf{Think more:} how much does depth $R$ help, and where?
+      \item<2-> \textbf{Look less:} which compression works under honest cost accounting? Can loops buy back lost pixels?
+      \item<3-> \textbf{Adapt:} is there per-question headroom, and can a cheap policy capture it?
+    \end{enumerate}
+    \column{0.38\textwidth}\centering
+    \uncover<4->{%
+    \begin{tikzpicture}\node[draw=gtgold!80!black,fill=gtgold!15,rounded corners=4pt,text width=4.4cm,align=center,inner sep=8pt]
+      {\textbf{Preregistered (Oct 1)}\\[4pt]\fontsize{20}{22}\selectfont\bfseries $\le 2$ pts\\[2pt]\normalsize\normalfont
+       accuracy loss vs.\ full image at $R{=}3$, with \textbf{fewer vision FLOPs}};\end{tikzpicture}}
+  \end{columns}
+  \only<4->{\takeaway{We kept this rule unchanged, and test it under three readings of ``2\%''.}}
+  \note{\textbf{Speaker A. 1:50--2:30. Four clicks.}\\
+  1--3: Three research questions: think more, look less, and adapt per question.\\
+  4: Before running anything we committed to one success rule: lose at most two points of accuracy against the
+  full image at three passes, while using fewer vision FLOPs. We never changed it. Because ``2\%'' can be read as
+  two points, two percent relative, or a confidence bound, we test all three. Handover to Speaker B.}
+\end{frame}
+
+%% ================================================================ 2 SETUP
+\begin{frame}[standout]
+  How do you shrink\\what a model sees?
+  \note{\textbf{Speaker B. 2:30--2:35.} ``I will explain the two ways to look less, and how we tested them.''}
+\end{frame}
+
+\begin{frame}{Two ways to look less}
+  \begin{columns}[T]
+    \column{0.47\textwidth}\centering
+    \begin{tikzpicture}[node distance=0.3cm]
+      \node[lookbox,minimum width=4.5cm] (a) {Resize the image};
+      \node[lookbox,below=of a,minimum width=4.5cm] (b) {Encode a \textbf{smaller} image};
+      \node[box,below=of b,minimum width=4.5cm] (c) {Fewer visual tokens};
+      \draw[arr] (a)--(b); \draw[arr] (b)--(c);
+    \end{tikzpicture}\\[6pt]
+    \textbf{Lowres:} the encoder does less work.\\ {\color{good}\bfseries vision cost really drops}
+    \column{0.47\textwidth}\centering
+    \uncover<2->{%
+    \begin{tikzpicture}[node distance=0.3cm]
+      \node[lookbox,minimum width=4.5cm] (a) {Encode the \textbf{full} image};
+      \node[box,below=of a,minimum width=4.5cm] (b) {Pick a subset of tokens};
+      \node[box,below=of b,minimum width=4.5cm] (c) {Fewer visual tokens};
+      \draw[arr] (a)--(b); \draw[arr] (b)--(c);
+    \end{tikzpicture}\\[6pt]
+    \textbf{Pruning} (7 methods: DivPrune, VisionZip, \dots)\\ {\color{bad}\bfseries encoder cost already paid}}
+  \end{columns}
+  \only<3->{\takeaway{Most papers prune. Pruning saves language-model work, never encoder work.}}
+  \note{\textbf{Speaker B. 2:35--3:05. Two clicks.}\\
+  Left: resize the image before the encoder. The encoder itself does less work, so vision FLOPs really drop.\\
+  1: Right: the popular approach in the literature. Encode the full image, then drop tokens. We test seven of
+  these: DivPrune keeps diverse tokens, VisionZip keeps dominant ones, others match tokens to the question.\\
+  2: The catch: pruning happens after the encoder, so it can never refund the encoder's cost. We always report
+  vision FLOPs and total FLOPs separately.}
+\end{frame}
+
+\begin{frame}{The test bed}\vspace{-0.2cm}
+  \centering\setlength{\bignumw}{2.6cm}
+  \bignum{gtnavy}{29}{datasets: documents, charts, OCR, math, counting, pointing}\hfill
+  \bignum{gtnavy}{928}{questions, the same for every method}\hfill
+  \bignum{look}{8}{ways to look less, at $k$ = 25 / 50 / 75\%}\hfill
+  \bignum{think}{5}{loop depths, $R$ = 1 \dots 5}
+  \vspace{0.25cm}
+
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+    \uncover<2->{\card{gtnavy}{6.2cm}{Fair comparison}{Paired 95\% CIs on the same items; cost = vision $+$ decoder FLOPs; latency measured.}}
+    \column{0.47\textwidth}
+    \uncover<3->{\card{gtnavy}{6.2cm}{Seeds and noise}{Reruns with reshuffled batches: SD $\le$ 1 point. Trained models: 3 seeds. $\approx$94 GPU-hours.}}
+  \end{columns}
+  \note{\textbf{Speaker B. 3:05--3:35. Two clicks.}\\
+  29 datasets, 928 questions, and every method answers exactly the same questions, so we can compare methods
+  item by item. Eight ways to look less at three budgets, and five loop depths.\\
+  1: All differences come with paired bootstrap confidence intervals. Cost counts the encoder, the decoder, and any
+  extra passes a method needs. We also measured real latency.\\
+  2: Decoding is greedy, so instead of sampling seeds we reran with reshuffled batches; run-to-run spread is under
+  one point. Trained models use three seeds. In total about 94 GPU-hours on A40 and H200 GPUs.}
+\end{frame}
+
+\begin{frame}{How could a model adapt per question?}
+  \centering
+  \begin{tikzpicture}[node distance=0.25cm]
+    \node[box,minimum width=2.4cm] (q) {Question\\+ image};
+    \node[thinkbox,right=0.9cm of q,minimum width=1.4cm] (p1) {pass 1};
+    \node[thinkbox,right=of p1,minimum width=1.4cm] (p2) {pass 2};
+    \node[thinkbox,right=of p2,minimum width=1.4cm] (p3) {pass 3};
+    \node[right=of p3] (dots) {\dots};
+    \node[box,right=of dots] (a) {Answer};
+    \draw[arr] (q)--(p1); \draw[arr] (p1)--(p2); \draw[arr] (p2)--(p3); \draw[arr] (p3)--(dots); \draw[arr] (dots)--(a);
+    \uncover<2->{\node[box,draw=good,fill=good!10,above=0.7cm of q,text width=3.2cm] (r) {\textbf{Router}\\\scriptsize pick $(k,R)$ before decoding};
+      \draw[arr,good] (r)--(q);}
+    \uncover<3->{\node[box,draw=good,fill=good!10,above=0.7cm of p2,text width=4.6cm] (s) {\textbf{Stop rules}\\\scriptsize confidence, answer repeats, or a linear head on the hidden state};
+      \draw[arr,good,dashed] (s)--(p1); \draw[arr,good,dashed] (s)--(p2); \draw[arr,good,dashed] (s)--(p3);}
+    \uncover<4->{\node[box,draw=good,fill=good!10,below=0.7cm of p2,text width=6cm] (t) {\textbf{Depth fine-tuning}\\\scriptsize LoRA trained to be right at every depth (+ a standard-SFT control)};
+      \draw[arr,good,dashed] (t)--(p2);}
+    \uncover<5->{\node[box,draw=bad,fill=bad!8,above=0.7cm of a,text width=2.6cm] (o) {\textbf{Oracles}\\\scriptsize read the answer key: upper bound only};}
+  \end{tikzpicture}
+  \only<5->{\takeaway{Every policy is scored against fixed settings at the same compute.}}
+  \note{\textbf{Speaker B. 3:35--4:15. Four clicks.}\\
+  The third question is adaptation. A policy can act at three points.\\
+  1: Before decoding: a small router looks at the question and image and picks the budget and depth.\\
+  2: After each pass: a stop rule. We tried confidence thresholds, ``stop when the answer repeats'', and linear heads
+  trained on the hidden state.\\
+  3: Or in the weights: fine-tune the core with LoRA so every depth gives a good answer, with a plain fine-tuning
+  control trained only at three passes.\\
+  4: In red, oracles that read the answer key. They are not deployable; they show how much room exists.
+  Every policy is compared with fixed settings at the same compute.}
+\end{frame}
+
+%% ================================================================ 3 FINDINGS
+\begin{frame}[standout]
+  What did we find?
+  \note{\textbf{Speaker B. 4:15--4:20.} ``Six findings. The first two are about thinking and looking.''}
+\end{frame}
+
+\begin{frame}{Finding 1: think more, but only up to 3 passes}
+  \begin{columns}[c]
+    \column{0.68\textwidth}
+    \includegraphics[width=\textwidth]{fig_loops.pdf}
+    \column{0.3\textwidth}\centering
+    \bignum{good}{+8.3}{points, $R{=}1\to3$\\CI $[5.8, 10.9]$}\\[4pt]
+    \uncover<2->{\bignum{gtnavy}{$-0.2$}{points, $R{=}3\to5$\\for 45\% more compute}}
+  \end{columns}
+  \only<3->{\takeaway{Pointing (+18), reasoning and math gain most. Late passes fix 28 answers and break 31.}}
+  \note{\textbf{Speaker B. 4:20--5:00. Two clicks.}\\
+  Panel a: accuracy rises from 54 to 62.3 percent between one and three passes: plus 8.3 points, and the confidence
+  interval is far from zero.\\
+  1: After three passes it is flat: minus 0.2 points at five passes, for 45 percent more compute. This matches how the
+  model was trained, mostly at three passes, so we cannot say if the limit is the idea or the training.\\
+  2: Panel c: the gain is uneven. Screen pointing gains 18 points, reasoning and math about 11; charts and the
+  hallucination test do not move. Panel b: from three to four passes, 28 answers get fixed but 31 get broken.
+  Remember this; it matters for stop rules.}
+\end{frame}
+
+\begin{frame}{Finding 2: at low budgets, resize instead of pruning}
+  \begin{columns}[c]
+    \column{0.66\textwidth}
+    \includegraphics[width=\textwidth]{fig_compression.pdf}
+    \column{0.32\textwidth}\centering
+    \bignum{good}{+5.7}{points, lowres vs.\ DivPrune\\at 25\% tokens, CI $[3.1, 8.3]$}\\[4pt]
+    \uncover<2->{\bignum{look}{$-78\%$}{vision GFLOPs with lowres 25\% (105 vs.\ 479); pruners save 0\%}}
+  \end{columns}
+  \only<3->{\takeaway{Choosing tokens by question text is no better than random ($-3.3$ points for text-mean).}}
+  \note{\textbf{Speaker B. 5:00--5:40. Two clicks.}\\
+  Left panel: accuracy at one pass for each method. The orange line, lowres, is on top at every budget. At a quarter
+  of the tokens it beats the best pruner, DivPrune, by 5.7 points.\\
+  1: And it is the only method that actually saves vision compute: 105 GFLOPs instead of 479.\\
+  2: A surprise: methods that pick tokens using the question text are no better than picking at random; text-mean is
+  3.3 points worse. Handover to Speaker C.}
+\end{frame}
+
+\begin{frame}{Finding 3: loops cannot buy back lost pixels}
+  \begin{columns}[c]
+    \column{0.62\textwidth}
+    \includegraphics[width=\textwidth]{fig_pareto.pdf}
+    \column{0.36\textwidth}\centering
+    \begin{tikzpicture}\node[draw=bad,fill=bad!8,rounded corners=4pt,text width=4.3cm,align=center,inner sep=8pt]
+      {{\color{bad}\fontsize{22}{24}\selectfont\bfseries NOT MET}\\[4pt]\footnotesize
+       Closest: lowres 75\%, $R{=}5$\\$-2.2$ points, CI $[-4.6, 0.0]$\\and \textbf{27\% more} total compute};\end{tikzpicture}\\[6pt]
+    \uncover<2->{\footnotesize Fails all 3 readings of ``2\%'' (21 of 21 checks).}
+  \end{columns}
+  \only<3->{\takeaway{Extra passes re-read the same visual tokens: they add reasoning, not pixels.}}
+  \note{\textbf{Speaker C. 5:40--6:25. Two clicks.}\\
+  This is the accuracy-versus-compute map. Loops help compressed images too: lowres at 75 percent gains 8.5 points
+  from one to five passes. But no compressed setting reaches the full-image baseline. The best curve on the left
+  is made only of full-image and resized cells; no pruner is on it.\\
+  Our preregistered rule: not met. The closest candidate is 2.2 points short, its interval touches zero, and it uses
+  27 percent more total compute than the baseline.\\
+  1: It fails under all three readings of ``2 percent''.\\
+  2: The intuition: an extra pass re-reads the same visual tokens. It can reason more, but it cannot see more.}
+\end{frame}
+
+\begin{frame}{Finding 4: speed follows thinking, not looking}
+  \begin{columns}[c]
+    \column{0.45\textwidth}\centering
+    \includegraphics[width=\textwidth]{fig_latency.pdf}
+    \column{0.52\textwidth}\centering
+    \bignum{think}{3.3$\times$}{median latency, $R{=}5$ vs.\ $R{=}1$ (0.36 $\to$ 1.20 s)}\\[6pt]
+    \uncover<2->{\bignum{look}{$-4\%$}{time saved by cutting vision FLOPs 78\% (lowres 25\%, $R{=}3$)}}
+  \end{columns}
+  \only<3->{\takeaway{FLOPs are not seconds: on this model, depth sets the latency.}}
+  \note{\textbf{Speaker C. 6:25--6:55. Two clicks.}\\
+  We also measured real time at batch size one. Latency grows almost linearly with passes: 0.36 seconds at one pass,
+  1.2 seconds at five.\\
+  1: Cutting vision FLOPs by 78 percent saves only 4 percent of the time at three passes, because the decoder
+  dominates.\\
+  2: So for speed, the thinking dial matters far more than the looking dial. We report medians; a few runs had stalls.}
+\end{frame}
+
+\begin{frame}{Finding 5: the headroom is real (if you could see the answer key)}
+  \begin{columns}[c]
+    \column{0.6\textwidth}
+    \includegraphics[width=\textwidth]{fig_evidence_qafe.pdf}
+    \column{0.38\textwidth}\centering
+    \bignum{good}{93.8\%}{DocVQA with the right 25\% of tokens\\(full image: 90.6\%)}\\[4pt]
+    \uncover<2->{\bignum{gtnavy}{+3.0}{points from the best depth per question\\(after removing batch noise)}}
+  \end{columns}
+  \only<3->{\takeaway{Good choices exist. Pruners reach 47--63\%; a sharp crop does not beat a thumbnail.}}
+  \note{\textbf{Speaker C. 6:55--7:35. Two clicks.}\\
+  Is the problem that good choices do not exist? No. Panel a: if we use the model's own attention from a full-image
+  pass to choose tokens, a quarter of the tokens keeps DocVQA at 93.8 percent, above the full image. Real pruners get
+  47 to 63 percent. This oracle costs four times the baseline, so it shows headroom, not a speedup.\\
+  1: For depth, picking the best number of passes per question adds 3 points after we subtract batch noise.\\
+  2: Panel b: we also tried foveation: a thumbnail plus a sharp crop. The thumbnail does the work; no crop rule beats
+  plain resizing.}
+\end{frame}
+
+\begin{frame}{Finding 6: cheap policies do not capture it}
+  \begin{columns}[c]
+    \column{0.56\textwidth}
+    \includegraphics[width=\textwidth]{fig_policies.pdf}
+    \column{0.42\textwidth}
+    \scriptsize\setlength{\tabcolsep}{3pt}
+    \begin{tabular}{@{}lr@{}}
+      \toprule vs.\ fixed depth, same compute & $\Delta$ points\\\midrule
+      Stop when answer repeats & $-0.4$\\
+      Confidence thresholds & $-0.6$ to $-1.3$\\
+      \uncover<2->{Linear stop head B & $+0.5$}\\
+      \uncover<2->{\quad on unseen tasks & \color{bad}$-5.8$}\\
+      \uncover<3->{Router (best variant) & $+0.7$}\\
+      \midrule
+      \color{good}Oracle stop & \color{good}$+7.8$\\
+      \bottomrule
+    \end{tabular}\\[3pt]
+    \scriptsize All non-oracle CIs include 0 or are below 0.
+  \end{columns}
+  \only<4->{\takeaway{Every deployable policy ties or loses against a fixed depth at the same compute.}}
+  \note{\textbf{Speaker C. 7:35--8:10. Three clicks.}\\
+  Panel a: each dot is a stopping policy, the line is fixed depth. Simple rules, like stopping when the answer
+  repeats or when the model is confident, sit on or below the line.\\
+  1: We trained linear heads on the hidden state, with three seeds. The best one ties fixed depth, but loses 5.8
+  points on tasks it was not trained on.\\
+  2: Panel b: a router that picks budget and depth up front ties the best fixed setting. A one-line rule, ``best
+  setting per task'', does just as well.\\
+  3: The oracle shows 7.8 points of room. None of our cheap policies gets it.}
+\end{frame}
+
+\begin{frame}{We also trained, and report it honestly}
+  \begin{columns}[c]
+    \column{0.56\textwidth}
+    \includegraphics[width=\textwidth]{fig_depth_sft.pdf}
+    \column{0.42\textwidth}
+    \uncover<1->{\card{gtnavy}{5.2cm}{Depth fine-tuning (LoRA)}{Gains no more than a standard fine-tuning control trained only at $R{=}3$ ($+0.9$ points, inside the noise).}}\\[4pt]
+    \uncover<2->{\card{gtnavy}{5.2cm}{Learned exit gate}{Training not finished by the deadline. \textbf{Not a result}; listed as future work.}}
+  \end{columns}
+  \only<3->{\takeaway{Negative results with controls are results: the gain was data and format, not depth.}}
+  \note{\textbf{Speaker A. 8:10--8:40. Two clicks.}\\
+  We did not stop at training-free methods. We fine-tuned the shared core with LoRA so every depth gives a good answer.
+  Panel a: it helps a little, but a plain fine-tuning control, trained only at three passes on the same data, helps
+  just as much. The difference is 0.9 points, well inside the noise of 64 validation items. So the gain comes from
+  seeing the data, not from learning to use depth.\\
+  1: We also built a learned exit gate. It did not finish training before the deadline, so we do not report it as a
+  result.\\
+  2: We include these because a negative result with a proper control tells you where not to look next.}
+\end{frame}
+
+\begin{frame}{Why do the policies fail?}
+  \begin{columns}[c]
+    \column{0.5\textwidth}\centering
+    \begin{tikzpicture}[x=1cm,y=4.2cm]
+      \draw[gray!50] (0,0.5)--(4.6,0.5) node[right,font=\scriptsize,text=gray]{chance};
+      \draw[->] (0,0.4)--(0,1.0) node[above,font=\scriptsize]{AUROC};
+      \foreach \y in {0.5,0.75,1.0} \node[left,font=\scriptsize] at (0,\y) {\y};
+      \fill[good] (0.7,0.4) rectangle (1.9,0.78); \node[above,font=\bfseries] at (1.3,0.78) {0.78};
+      \node[below,font=\scriptsize,align=center] at (1.3,0.4) {Is the answer\\right \emph{now}?};
+      \uncover<2->{\fill[bad] (2.7,0.4) rectangle (3.9,0.54); \node[above,font=\bfseries] at (3.3,0.54) {0.54};
+      \node[below,font=\scriptsize,align=center] at (3.3,0.4) {Will one more\\pass \emph{fix} it?};}
+    \end{tikzpicture}
+    \column{0.46\textwidth}
+    \begin{itemize}
+      \item<3-> \textbf{Small room:} only $+3$ points after noise, zero on 12 of 23 datasets.
+      \item<4-> \textbf{Easy shortcut:} upfront features mostly encode the task; ``best per task'' already uses that.
+      \item<5-> \textbf{Training mix:} the model was post-trained only at $R{=}3$; stopping early uses depths it rarely saw.
+    \end{itemize}
+  \end{columns}
+  \only<6->{\takeaway{A stop rule must predict change, not confidence, and the hidden state does not show change.}}
+  \note{\textbf{Speaker B. 8:40--9:15. Five clicks.}\\
+  The key insight. A linear probe on the hidden state tells us well whether the current answer is right: AUROC 0.78.\\
+  1: But whether one more pass will fix a wrong answer: 0.54, and its interval includes chance. A stop rule needs the
+  second signal, and it is not there.\\
+  2: The room is also small: three points after noise, and zero on half the datasets.\\
+  3: Upfront features mostly tell you the task, and a per-task fixed setting already uses that.\\
+  4: And the model was post-trained only at three passes, so any policy that leaves three passes runs the model where it
+  was trained least.\\
+  5: Summary: stopping needs to predict change, and we could not find that signal.}
+\end{frame}
+
+\begin{frame}{What it looks like on real questions}
+  \centering\footnotesize
+  \resizebox{\textwidth}{!}{\begin{tabular}{@{}llccc@{}}
+    \toprule
+    Question (gold) & & $R{=}1$ & $R{=}3$ & $R{=}5$\\\midrule
+    ``What is the route code?'' (850014) & full image & EA & \color{good}\textbf{850014} & EA\\
+    \uncover<2->{``Are there stoves or microwaves?'' (yes) & full image & \color{good}\textbf{yes} & \color{good}\textbf{yes} & microwave}\\
+    \midrule
+    & & full & lowres 25\% & DivPrune 25\%\\\midrule
+    \uncover<3->{``What is the trial no.?'' (6) & $R{=}1$ & \color{good}\textbf{6} & 2 & 6.01}\\
+    \uncover<4->{``What type of mail is it?'' (Business Reply) & $R{=}1$ & \color{good}\textbf{Business Reply} & \color{good}\textbf{Business Reply} & First Class}\\
+    \bottomrule
+  \end{tabular}}
+  \only<5->{\takeaway{Loops can fix and then un-fix an answer; small digits lost by compression never come back.}}
+  \note{\textbf{Speaker B. 9:15--9:35. Four clicks.} Real examples from our data, raw model outputs.\\
+  Row 1: the route code is wrong at one pass, right at three, wrong again at five.\\
+  1: A yes/no question answered correctly, then at five passes the model answers with an object name.\\
+  2: Under a 25 percent budget, small digits are lost. Both compressors misread the trial number.\\
+  3: Resizing keeps short words that pruning drops. Handover to Speaker C.}
+\end{frame}
+
+%% ================================================================ 4 WHAT IT MEANS
+\begin{frame}{Three contributions}
+  \centering
+  \uncover<1->{\card{gtnavy}{3.9cm}{1. A controlled map}{$k\times R$ on one set of looped weights: 8 compressors, 5 depths, 29 datasets, vision FLOPs, total FLOPs and latency kept apart.}}\hfill
+  \uncover<2->{\card{good}{3.9cm}{2. Where headroom is}{Privileged oracles show a 25\% token subset and a per-question depth that beat fixed settings.}}\hfill
+  \uncover<3->{\card{bad}{3.9cm}{3. A tested negative}{Stop rules, linear heads, a router and depth fine-tuning tie or lose at matched compute, with controls.}}
+  \vspace{0.5cm}
+
+  \uncover<4->{\begin{columns}[T]
+    \column{0.47\textwidth}\footnotesize\textbf{Limits:} development split only; 32 items per dataset; in-sample oracles; one backbone, trained mostly at $R{=}3$; small fine-tuning runs, one seed.
+    \column{0.47\textwidth}\footnotesize\textbf{Next:} train an evidence scorer and a halting gate on separate data; freeze the protocol; test once on the sealed split.
+  \end{columns}}
+  \note{\textbf{Speaker C. 9:35--9:55. Four clicks.}\\
+  Three contributions. One: a controlled map of looking versus thinking, on one model, with honest costs.\\
+  1: Two: oracles show the headroom is real, for both tokens and depth.\\
+  2: Three: cheap policies, trained or not, do not capture it, and the controls show why.\\
+  3: Limits: development data only, small samples per dataset, in-sample oracles, one model. Next we would train an
+  evidence scorer and a halting gate on separate data and test once on the sealed split.}
+\end{frame}
+
+\begin{frame}[standout]
+  Think up to 3 passes.\\
+  Resize, don't prune.\\
+  Loops can't replace pixels.\\[10pt]
+  {\normalsize Thank you}\\[4pt]
+  {\scriptsize Paper, code and every number: see the README of our code ZIP}
+  \note{\textbf{All speakers. 9:55--10:00.}\\
+  Three lines to remember: thinking helps up to three passes; resize the image instead of pruning tokens; and extra
+  thinking cannot replace pixels you threw away. Thank you.}
+\end{frame}
+
+\end{document}

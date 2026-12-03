@@ -111,7 +111,16 @@ loop will fix it (AUROC 0.54, CI includes chance). After removing batch noise, t
 - Latency from 2 items per dataset; no k = .75 latency.
 - Fine-tuning runs small, one seed. The learned exit gate did not finish training (not a result).
 
-## 8. Suggested slides (10 minutes)
+## 8. The slide deck
+
+Ready-made deck: [`presentation/slides.pdf`](presentation/slides.pdf) (22 slides, click-by-click builds) and
+[`presentation/slides_notes.pdf`](presentation/slides_notes.pdf) (each slide with its speaker notes: who speaks, time,
+numbered beats per click). Source: [`presentation/slides.tex`](presentation/slides.tex) (Beamer, metropolis theme;
+figures come straight from the paper's `figures/` folder). Build commands are at the top of `slides.tex`.
+Style follows the reference talk: a question slide opens each section, one idea per slide, big numbers and cards,
+a one-line takeaway at the bottom. The notes assign speakers A, B, C; swap in names.
+
+## 8b. Earlier slide plan (same order as the deck)
 
 | Time | Slide | Content | Figure | Speaker |
 |---|---|---|---|---|

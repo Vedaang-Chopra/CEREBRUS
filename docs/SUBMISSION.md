@@ -16,7 +16,7 @@ unzip, and the PDF compiled with the official `neurips_2026.sty` showing a worki
 | 3 | Notebook-driven repo | `notebooks/paper_results.ipynb` (CPU, all paper tables + figures), `notebooks/README.md` (research sequence + claim map) | Done |
 | 4 | Reproducible results | `scripts/paper_tables.py`, `scripts/qualitative_examples.py`, rows in `execution_results/paper_rows/` | Done |
 | 5 | Code ZIP | `scripts/make_submission_zip.sh` → `execution_results/submission/adaloop_vlm_code.zip` | Rebuild after the final commit |
-| 6 | Presentation materials | `docs/PRESENTATION.md` + `figures/png/` (incl. `fig_architecture.png`) | Done; video by teammates |
+| 6 | Presentation materials | `docs/PRESENTATION.md`, deck `docs/presentation/slides.pdf` + `slides_notes.pdf`, `figures/png/` | Done; video by teammates |
 | 7 | Compliance audit | table below | Done (open items marked) |
 
 ## Checklist
