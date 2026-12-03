@@ -28,8 +28,8 @@ Research and numbers
 - [x] Corrections: vision FLOPs 458 → 479.1; noise scope; latency as medians; H200/A40 hosts
 - [x] Seed stand-in: run-to-run spread table (greedy decoding); 3 seeds for heads and router
 - [x] Qualitative examples (paper Table 4) and error analysis
-- [x] GPU-hours per experiment (paper Table 10; 93.7 GPU-h, 25 estimated)
-- [x] Exit gate reported as incomplete, not as a result (paper §7, RESULTS §8f)
+- [x] GPU-hours per experiment (paper compute table; 113.4 GPU-h, about 49 estimated)
+- [x] Exit gate reported as a first negative result with its caveats (paper §5.4, Appendix F; RESULTS §8f)
 - [x] Independent claim-by-claim QA of the paper: ~130 numbers checked, no numeric mismatch with the CSVs; 8 wording or
       scope fixes applied (router transfer claim, depth-SFT text vs `val_history.jsonl`, ±6 → binomial SE, stopped
       runs disclosed, in-sample "best fixed" labelled, hypotheses marked, abstract trimmed, LoRA cited)
@@ -84,6 +84,6 @@ Video (teammates)
 ## Known limits we state openly
 
 Dev split only (no sealed test); 32 items per dataset; in-sample oracles; one backbone; mixed A40/H200 hosts; latency
-from 2 items per dataset and no k = .75; small fine-tuning runs; exit gate unfinished. The training job on Inara
+from 2 items per dataset and no k = .75; small fine-tuning runs; exit gate: two short, untuned runs. The training job on Inara
 (`scripts/halt_sft.py`, sanity stage) keeps running; the submission does not depend on it. Its results may be added
 only after validation on items disjoint from training, with τ chosen on a separate set.

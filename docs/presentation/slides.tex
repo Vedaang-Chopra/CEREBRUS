@@ -213,7 +213,7 @@
     \column{0.47\textwidth}
     \uncover<2->{\card{gtnavy}{6.2cm}{Fair comparison}{Paired 95\% CIs on the same items; cost = vision $+$ decoder FLOPs; latency measured.}}
     \column{0.47\textwidth}
-    \uncover<3->{\card{gtnavy}{6.2cm}{Seeds and noise}{Reruns with reshuffled batches: SD $\le$ 1 point. Trained models: 3 seeds. $\approx$94 GPU-hours.}}
+    \uncover<3->{\card{gtnavy}{6.2cm}{Seeds and noise}{Reruns with reshuffled batches: SD $\le$ 1 point. Trained models: 3 seeds. $\approx$113 GPU-hours.}}
   \end{columns}
   \note{\textbf{Speaker B. 3:05--3:35. Two clicks.}\\
   29 datasets, 928 questions, and every method answers exactly the same questions, so we can compare methods
@@ -221,7 +221,7 @@
   1: All differences come with paired bootstrap confidence intervals. Cost counts the encoder, the decoder, and any
   extra passes a method needs. We also measured real latency.\\
   2: Decoding is greedy, so instead of sampling seeds we reran with reshuffled batches; run-to-run spread is under
-  one point. Trained models use three seeds. In total about 94 GPU-hours on A40 and H200 GPUs.}
+  one point. Trained models use three seeds. In total about 113 GPU-hours on A40 and H200 GPUs.}
 \end{frame}
 
 \begin{frame}{How could a model adapt per question?}
@@ -388,7 +388,7 @@
     \includegraphics[width=\textwidth]{fig_depth_sft.pdf}
     \column{0.42\textwidth}
     \uncover<1->{\card{gtnavy}{5.2cm}{Depth fine-tuning (LoRA)}{Gains no more than a standard fine-tuning control trained only at $R{=}3$ ($+0.9$ points, inside the noise).}}\\[4pt]
-    \uncover<2->{\card{gtnavy}{5.2cm}{Learned exit gate}{Training not finished by the deadline. \textbf{Not a result}; listed as future work.}}
+    \uncover<2->{\card{gtnavy}{5.2cm}{Learned exit gate}{Weak per-question signal (AUROC 0.62), but \textbf{no better} than fixed depth; one run collapsed to always stopping.}}
   \end{columns}
   \only<3->{\takeaway{Negative results with controls are results: the gain was data and format, not depth.}}
   \note{\textbf{Speaker A. 8:10--8:40. Two clicks.}\\
@@ -396,8 +396,8 @@
   Panel a: it helps a little, but a plain fine-tuning control, trained only at three passes on the same data, helps
   just as much. The difference is 0.9 points, well inside the noise of 64 validation items. So the gain comes from
   seeing the data, not from learning to use depth.\\
-  1: We also built a learned exit gate. It did not finish training before the deadline, so we do not report it as a
-  result.\\
+  1: We also trained a learned exit gate. It picks up a weak per-question signal of whether one pass is enough
+  (AUROC 0.62), but it is no better than fixed depth at the same cost, and one run collapsed to always stopping.\\
   2: We include these because a negative result with a proper control tells you where not to look next.}
 \end{frame}
 

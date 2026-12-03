@@ -102,14 +102,14 @@ loop will fix it (AUROC 0.54, CI includes chance). After removing batch noise, t
 | Linear stop head B vs fixed R3 | +0.5 [−1.5, 2.4]; unseen tasks −5.8 [−9.1, −2.6] | `docs/RESULTS.md` §8b |
 | Router vs best fixed (cap 0.5) | +0.7 [−0.8, 2.1] (no-question variant) | `inara_pull/dec02/router/compare.csv` |
 | Batch-noise spread (seed stand-in) | SD ≤ 0.96 points; 2–3% of answers change correctness | `rerun_spread.csv` |
-| Compute used | ≈ 94 GPU-hours (A40 + H200) | `gpu_hours.csv` |
+| Compute used | ≈ 113 GPU-hours (A40 + H200) | `gpu_hours.csv` |
 
 ## 7. Limitations (one slide; say them plainly)
 
 - Development split only; 32 items per dataset; oracles are in-sample.
 - One backbone, post-trained only at R = 3; compressors are host-model adaptations of published methods (some ported from the authors' code).
 - Latency from 2 items per dataset; no k = .75 latency.
-- Fine-tuning runs small, one seed. The learned exit gate did not finish training (not a result).
+- Fine-tuning runs small, one seed. The learned exit gate (two short runs) finds a weak per-question signal (AUROC 0.62) but does not beat fixed depth.
 
 ## 8. The slide deck
 

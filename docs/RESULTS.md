@@ -85,7 +85,7 @@ intrinsic limit from lower training exposure.
 
 Hardware and compute (`gpu_hours.csv`, method in `gpu_hours_notes.md`): the GQA/TextVQA grid (`grid_main`) and the
 other-dataset grids (`grid_extra`) ran on PACE-ICE H200 (one model copy per GPU); everything else on Inara A40 pairs.
-Grid cells therefore mix rows from two hosts. Reported experiments: ≈ 93.7 GPU-hours (A40 + H200; 25 GPU-h estimated
+Grid cells therefore mix rows from two hosts. Reported experiments: ≈ 113.4 GPU-hours (A40 + H200; about 49 GPU-h estimated
 from file times). Per-capability effects: `capability_gains.csv` (paper Fig. 10; appendix Table 8). Qualitative examples:
 `qualitative_examples.csv` (`scripts/qualitative_examples.py`; question text from `item_text.parquet`, built from
 Inara `execution_results/sets/B.jsonl`).
@@ -453,7 +453,7 @@ the controller uses). Outputs: `execution_results/router/` (Mac copy `execution_
 `adaloop/core/controller/router_features.py`, `scripts/router.py`, config `configs/router.yaml`; notebook
 `notebooks/03_training_adaptor/05_compute_router.ipynb`.
 
-### 8f. Learned early-exit gate at layer 17 (Dec 2, in progress)
+### 8f. Learned early-exit gate at layer 17 (Dec 2–3; negative result)
 Design (Vedaang, Dec 2): the Inkling looping model (`TML-d24-varloop-research`, R_max 5) plus one sigmoid gate after
 layer 17 (last core layer), MoE-router / early-exit style. After pass r the gate gives p_r = P(exit now); pass 5 always
 exits; one decision per question. LoRA (r16, q/k/v/o, layers 6–17) and gate train together:
@@ -488,6 +488,18 @@ exits; one decision per question. LoRA (r16, q/k/v/o, layers 6–17) and gate tr
 - **Caveats that block any claim:** the validation set contains the 22 training items (val = 22 train + 176
   `sft_val`); τ is tuned on the same validation set it is scored on; one seed; 22 training items at ~4.7 epochs.
   For the paper: report as design + checks + "not completed", or omit.
+- **Final (Dec 3; held-out 176 `sft_val` items only, `scripts/halt_gate_summary.py` → `execution_results/tables/halt_gate/`;
+  raw rows pulled from Inara `execution_results/halt_sft/`, no checkpoints):**
+  - Run 1 (sanity, λ = 0.1, best step 40): AUROC p_1 vs "R1 correct" 0.622 [0.538, 0.703] (step 0: 0.500); within-task
+    0.631. Fixed R1–R5 56.8 / 60.2 / 64.2 / 63.6 / 64.8% at cost 0.33–1.00; gate τ = 0.2 / 0.3 / 0.5: 60.8% @ 0.64,
+    64.2% @ 0.73, 64.2% @ 0.89; oracle 69.3% @ 0.57. τ and checkpoint chosen on the same items (optimistic for the gate).
+    Validation NLL doubled by step 60 (overfit on 22 items).
+  - Run 2 (mix2k, ~2,000 items, 125 steps, λ = 0.3): gate collapsed to exit at R1 (mean p_1 = 1.000 from step 40).
+    R1→R3 NLL gain at step 125 is 0.086 < λ·Δcost = 0.3 × 0.336 = 0.10 (break-even λ ≈ 0.26). Its LoRA raised fixed
+    R1 / R3 / R5 from 56.2 / 64.2 / 65.3% to 58.5 / 68.2 / 70.5% (no standard-SFT control); oracle 75.0% @ 0.54.
+  - KV-depth check: 16/16 items with tokens equal to fixed depth and exactly r core passes per decode step (both runs).
+  - Compute: run 1 3.19 h, run 2 8.66 h on 2× A40 (from file times); checks not counted.
+  - Paper claim (§5.4): a weak but real per-question exit signal; no better accuracy–FLOPs trade-off than fixed depth.
 
 Code: `adaloop/core/controller/halting.py`, `adaloop/orchestration/halt_sft.py`, `adaloop/analysis/halting.py`,
 `scripts/halt_sft.py`, `configs/halt_sft.yaml`, tests `tests/adaloop/test_halting.py`; notebook

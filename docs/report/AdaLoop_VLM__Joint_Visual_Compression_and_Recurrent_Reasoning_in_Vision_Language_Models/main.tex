@@ -211,6 +211,7 @@ DivPrune 75\%, $R{=}3$ & 56.1 & $-6.2\ci{-8.4}{-4.0}$ & 479 & 3{,}832 & No\\
 \textbf{Depth headroom is real but small.} Picking the best number of passes per question adds $+4.1$ points over the best fixed depth (both chosen on the same questions). Of this, $+1.1$ points can be had just by choosing between two identical reruns, so the real headroom is about $+3.0$ points, and it is zero on 12 of 23 datasets.
 
 \subsection{RQ3b: cheap policies do not capture it}
+\label{sec:rq3b}
 \begin{figure}[t]
 \centering\includegraphics[width=\linewidth]{figures/fig_policies.pdf}
 \caption{\textbf{Stop rules, stop heads and the router do not beat a fixed setting at the same compute; only an oracle that reads the answer key does.} Accuracy against compute (1 = fixed $R{=}3$) on 256 GQA$+$TextVQA development questions. (a) Fixed depths $R{=}1..5$ (black line), stop rules (grey) and stop heads A and B (orange, green). (b) Two routers (orange, green), a one-line per-task rule (grey) and the best fixed setting (black). Star and dotted line: oracle stop.}
@@ -244,6 +245,8 @@ Oracle stop (reads the answer key) & $+7.8\ci{4.9}{10.8}$\\
 \end{figure}
 \textbf{Depth fine-tuning.} Our first pilot lowered accuracy at every depth ($-1.4$ to $-4.6$ points; Fig.~\ref{fig:depth}b). Part of the loss came from the training targets (on 20\% of TextVQA questions the first annotator's answer differs from the majority), which we fixed. With fixed targets, all variants beat the frozen model on average, mostly at one pass. But the standard control, trained only at three passes, does about as well: uniform minus standard is $+0.9$ points, far inside the noise of 64 validation questions (one standard error is about 6 points). At three passes the standard control is even 3 points below the frozen model. We see no sign that the model learned to use depth; the gain comes from seeing the data. The uniform and progressive runs stopped at about step 87 of 96.
 
+\textbf{Learned exit gate.} We also trained an exit gate jointly with LoRA: after each pass, one sigmoid on the layer-17 state of the last prompt token gives the probability to stop, trained on answer loss plus $\lambda$ times FLOPs (Appendix~\ref{app:gate}). \emph{Positive:} it learns a real per-question signal. On 176 held-out questions, its exit score after pass 1 predicts whether one pass is enough (AUROC 0.62\ci{0.54}{0.70}; 0.50 before training; 0.63 within tasks), and early exit is exact during generation (same tokens as fixed depth on 16 of 16 questions). \emph{Negative:} it does not beat fixed depth. Even with its threshold and checkpoint chosen on these same questions, which favours the gate, it only matches three passes (64.2\%) and costs more (0.73 vs.\ 0.66 of five-pass FLOPs). The first run trained on only 22 questions and overfit; the second (about 2{,}000 questions, $\lambda{=}0.3$) collapsed to always stopping after pass 1, because the cost of two more passes ($0.3\times0.336=0.10$) exceeded their loss gain (0.086 nats). That run's LoRA raised fixed three-pass accuracy from 64.2\% to 68.2\%, but it has no standard fine-tuning control.
+
 \section{Analysis}
 \begin{figure}[t]
 \centering\includegraphics[width=0.62\linewidth]{figures/fig_capability.pdf}
@@ -263,11 +266,11 @@ Oracle stop (reads the answer key) & $+7.8\ci{4.9}{10.8}$\\
 \label{sec:deviation}
 \textbf{Limitations.} All results use development data, with 32 questions per dataset in the main benchmark (macro CIs about $\pm2.7$ points, per-dataset CIs about $\pm15$). Oracles are chosen on the same questions. We test one model, trained mostly at three passes, so effects at other depths may understate what depth-specific training could give \citep{inkling}. The pruning methods are adaptations to this model. Latency uses 2 questions per dataset and setting, without the 75\% budget. Fine-tuning runs are small (64--256 validation questions, one seed). Results combine runs on A40 and H200 GPUs; numeric differences between them are part of the reported run-to-run spread.
 
-\textbf{Changes from the proposal.} Matryoshka embedding depth became native loop depth, because nested retraining did not fit our compute budget. Question-conditioned patch selection became resizing and foveation, after selection lost to resizing. The success rule did not change. A learned exit gate (LoRA plus a halting distribution) did not finish training before the deadline and is not reported as a result.
+\textbf{Changes from the proposal.} Matryoshka embedding depth became native loop depth, because nested retraining did not fit our compute budget. Question-conditioned patch selection became resizing and foveation, after selection lost to resizing. The success rule did not change. A learned exit gate was trained in two short runs late in the project (\S\ref{sec:rq3b}); its training is not tuned, so we report it as a first negative result.
 
 \textbf{Conclusion.}
 \emph{What worked.} Three passes beat one by $+8.3$ points. Resizing the image beat token pruning and was the only method that cut vision compute. Oracles show that good per-question choices exist: a good 25\% token subset, and about $+3.0$ points from the best depth per question after noise.
-\emph{What did not.} More than three passes. Choosing tokens by the question text. Any setting that cut vision compute and stayed within 2 points of the baseline, so the preregistered goal is not met. Stop rules, stop heads and the router, which tie or lose at the same compute. Depth fine-tuning, which is no better than a standard control. The learned exit gate did not finish, so it is not a result.
+\emph{What did not.} More than three passes. Choosing tokens by the question text. Any setting that cut vision compute and stayed within 2 points of the baseline, so the preregistered goal is not met. Stop rules, stop heads and the router, which tie or lose at the same compute. Depth fine-tuning, which is no better than a standard control. A learned exit gate, which finds a weak per-question signal (AUROC 0.62) but does not beat fixed depth.
 \emph{What it means.} Looking less costs accuracy that more thinking cannot restore. Cheap signals tell us whether the answer is right now (AUROC 0.78) but not whether one more pass will fix it (0.54), so policies have little to act on. FLOP savings from looking less also bought little time at batch size 1. Next steps: train an evidence scorer and a halting gate on separate data, fix the protocol, and test once on the sealed split.
 
 \begin{thebibliography}{30}\small
@@ -419,6 +422,24 @@ Who is talking? (TextVQA) & staff & man on left (all) & \textbf{staff} / man\\
 \end{tabular}}
 \end{table}
 
+\FloatBarrier
+\section{Learned exit gate}
+\label{app:gate}
+\textbf{Setup.} Code: \texttt{adaloop/core/controller/halting.py}, \texttt{scripts/halt\_sft.py}, \texttt{configs/halt\_sft.yaml}. After pass $r$ the gate outputs $p_r=\sigma(w^\top x+b_r)$, with $x$ the RMS-normalised layer-17 state of the last prompt token (no answer tokens, so no target leakage; the gradient from appended tokens is exactly 0); pass 5 always stops. It starts at $w=0$ with a uniform exit prior. LoRA (rank 16, $q,k,v,o$ of the core) is trained on $\sum_r (q_r+\alpha/5)\,\mathrm{CE}_r$ and the gate on $\sum_r q_r(\mathrm{CE}_r+\lambda\,\mathrm{cost}_r)+\beta\,\mathrm{KL}(q\,\|\,\mathrm{uniform})$, where $q_r$ is the probability of stopping after pass $r$ and $\mathrm{cost}_r$ is prefill FLOPs relative to five passes (0.328, 0.496, 0.664, 0.832, 1.0). $\alpha=0.1$, $\beta=0.01$, gate lr $10^{-3}$, LoRA lr $10^{-4}$. Run 1: 22 training questions (2 from each of 11 sources), 60 steps, $\lambda=0.1$, best checkpoint at step 40 (validation loss doubled by step 60). Run 2: about 2{,}000 questions, one epoch (125 steps, effective batch 16), $\lambda=0.3$. Evaluation: 176 held-out questions (16 per source), greedy decoding. Numbers: \texttt{scripts/halt\_gate\_summary.py} on the saved per-question rows.
+\begin{table}[h]
+\centering\small
+\caption{\textbf{The gate matches three passes but costs more; an oracle shows the room.} Run 1, step 40, 176 held-out questions. Cost: prefill FLOPs relative to five passes. Gate: stop after the first pass whose exit probability exceeds $\tau$ ($\tau=0.3$ and the checkpoint chosen on these same questions, so the gate's numbers are optimistic). Oracle: cheapest correct depth (reads the answer key).}
+\begin{tabular}{lcc}
+\toprule
+Policy & Accuracy (\%) & Cost\\\midrule
+Fixed, 1 / 2 / 3 / 4 / 5 passes & 56.8 / 60.2 / 64.2 / 63.6 / 64.8 & 0.33 / 0.50 / 0.66 / 0.83 / 1.00\\
+Gate, $\tau=0.2$ / 0.3 / 0.5 & 60.8 / 64.2 / 64.2 & 0.64 / 0.73 / 0.89\\
+Oracle (reads labels) & 69.3 & 0.57\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
 \section{Reproducibility}
 \textbf{Code and data.} Code: \url{\codeurl}. One command rebuilds every main-benchmark number from the saved per-question rows shipped with the code (88{,}970 rows; CPU, about 10\,s): \texttt{PYTHONPATH=.\ python scripts/paper\_tables.py}. The notebook \texttt{notebooks/paper\_results.ipynb} walks through the same steps and draws the figures (\texttt{make\_figures.py} next to this report). GPU commands for every experiment are in the README.
 \textbf{Software.} Python 3.13, PyTorch 2.14.1 (CUDA 12.6), transformers 5.24.0.dev0 (git \texttt{2f1bc5e3}), PEFT 0.22.0. \textbf{Model.} \texttt{thinkingmachines/TML-d24-varloop-research} at revision \texttt{422ff4f8}, BF16, 768-pixel long side. \textbf{Datasets.} \texttt{lmms-lab-encoder/GQA} (\texttt{a6e72d6e}), \texttt{lmms-lab-encoder/textvqa} (\texttt{9c0699cd}), \texttt{HuggingFaceM4/the\_cauldron} (\texttt{847a98a7}), others per \texttt{configs/}; question ids of every split in \texttt{configs/splits/}. \textbf{Preprocessing.} Images resized to a 768-pixel long side (lowres: the long side that gives about $kN_i$ tokens); prompts per dataset in \texttt{configs/prompts.yaml}; answers capped at 64 new tokens.
@@ -438,7 +459,7 @@ Depth fine-tuning & LoRA rank 16 on $q,k,v,o$ of the core layers; lr $10^{-4}$, 
 \end{tabular}
 \end{table}
 
-\textbf{Compute.} One model copy uses two A40 GPUs (46\,GB each) or one H200. The reported experiments used about 94 GPU-hours, of which 25 are estimated from file times (Table~\ref{tab:compute}; method in \texttt{gpu\_hours\_notes.md}). Development, debugging and smoke runs before Nov 29 are not counted. The stop heads and router trained on CPU.
+\textbf{Compute.} One model copy uses two A40 GPUs (46\,GB each) or one H200. The reported experiments used about 113 GPU-hours, of which about 49 are estimated from file times (Table~\ref{tab:compute}; method in \texttt{gpu\_hours\_notes.md}). Development, debugging and smoke runs before Nov 29 are not counted. The stop heads and router trained on CPU.
 \begin{table}[h]
 \centering\small
 \caption{GPU time per experiment. $\dagger$: estimated from file or log times; other rows from job start and end stamps.}
@@ -456,8 +477,9 @@ QAFE and ablations & 2$\times$A40 & 14.09 & 28.17\\
 Latency and smoke tests & 2$\times$A40 & 1.39 & 2.77\\
 Depth fine-tuning, pilot (evaluation$^\dagger$) & 2$\times$A40 & 6.69 & 13.38\\
 Depth fine-tuning, corrected targets (evaluation$^\dagger$) & 2$\times$A40 & 7.93 & 15.87\\
-Exit gate, unfinished (to Dec 2, 19:07) & 2$\times$A40 & 1.99 & 3.98\\\midrule
-Total & & 45.63 & 93.69\\
+Exit gate, run 1 (Dec 2, 17:01--20:12)$^\dagger$ & 2$\times$A40 & 3.19 & 6.38\\
+Exit gate, run 2 (Dec 2, 21:31 -- Dec 3, 06:11)$^\dagger$ & 2$\times$A40 & 8.66 & 17.33\\\midrule
+Total & & 55.49 & 113.42\\
 \bottomrule
 \end{tabular}
 \end{table}

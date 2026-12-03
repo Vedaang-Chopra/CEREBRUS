@@ -55,7 +55,7 @@ the notebook's asserts all print `✓`. To rebuild the PDF: `cd docs/report/AdaL
 
 Hardware used: Inara, 8× NVIDIA A40 (46 GB), driver 575.57.08 (one model copy in BF16 needs 2 A40s), and PACE-ICE
 H200 GPUs for the `grid_main`/`grid_extra` grids (one copy per H200; Slurm scripts in `scripts/pace/`). The reported
-experiments used about 94 GPU-hours; per-experiment times: `execution_results/tables/final_dec02/gpu_hours.csv`.
+experiments used about 113 GPU-hours; per-experiment times: `execution_results/tables/final_dec02/gpu_hours.csv`.
 
 ```bash
 conda env create -f environment.yml && conda activate adaloop
@@ -76,7 +76,7 @@ scripts/run_notebook.sh notebooks/00_dataset_prep/02_set_b.ipynb     # Set B (32
 | Linear stop adaptors (CPU on saved grid) | `python scripts/stop_gate.py --steps 4` |
 | Upfront router (CPU on saved grid) | `python scripts/router.py features && python scripts/router.py run` |
 | Depth SFT (LoRA) | `python scripts/depth_sft.py train --variant {standard,uniform,progressive} --stage pilot_v2`, then `eval --model <variant>` (config `configs/depth_sft.yaml`) |
-| Exit gate (LoRA + gate, incomplete) | `python scripts/halt_sft.py train --stage sanity --gpus 0,1` |
+| Exit gate (LoRA + gate; negative result, paper §5.4) | `python scripts/halt_sft.py train --stage sanity --gpus 0,1` |
 
 Then rebuild the per-item rows file and the tables:
 
