@@ -5,7 +5,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from adaloop.analysis.setb_tables import macro_cells, paired_macro_diff, latency_table, prereg_verdict, rerun_spread, setb_rows
+from adaloop.analysis.setb_tables import (capability_gains, latency_table, macro_cells, macro_ci, paired_macro_diff,
+                                         prereg_verdict, rerun_spread, setb_rows)
 
 
 def main() -> None:
@@ -21,7 +22,7 @@ def main() -> None:
     rows = setb_rows(all_rows, tuple(cfg["setb_ids"]))
     print(f"Set-B rows: {len(rows)} | datasets: {rows['dataset'].nunique()} | items: {len(rows[['dataset', 'item_id']].drop_duplicates())}")
 
-    cells = macro_cells(rows, cfg["min_datasets"])
+    cells = macro_ci(rows, macro_cells(rows, cfg["min_datasets"]), n_boot, seed)
     cells.round(2).to_csv(out / "macro_setB_cells.csv", index=False)
     grid = cells.pivot_table(index=["method", "k"], columns="R", values="acc").round(1)
     print(grid.to_string())
@@ -38,6 +39,10 @@ def main() -> None:
     spread = rerun_spread(all_rows, "none", 1.0)
     spread.round(2).to_csv(out / "rerun_spread.csv", index=False)
     print(spread.round(2).to_string(index=False))
+    gains = pd.concat([capability_gains(rows, tuple(a), tuple(b), n_boot, seed).assign(comparison=name)
+                       for name, (a, b) in cfg["capability_comparisons"].items()])
+    gains.round(2).to_csv(out / "capability_gains.csv", index=False)
+    print(gains.round(2).to_string(index=False))
     latency_table(all_rows, "exp_latency").round(3).to_csv(out / "latency_b1.csv", index=False)
     print(f"Saved: {out}")
 

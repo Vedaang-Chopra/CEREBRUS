@@ -94,3 +94,26 @@ def latency_table(rows: pd.DataFrame, source: str) -> pd.DataFrame:
     q = rows.groupby(["method", "k", "R"])["latency_s"]
     return pd.DataFrame({"n": q.count(), "median_s": q.median(), "q25_s": q.quantile(0.25), "q75_s": q.quantile(0.75),
                          "mean_s": q.mean(), "max_s": q.max()}).reset_index()
+
+
+def macro_ci(rows: pd.DataFrame, cells: pd.DataFrame, n_boot: int, seed: int) -> pd.DataFrame:
+    """Add a 95% CI to each cell's macro accuracy (items resampled within each dataset)."""
+    rng = np.random.default_rng(seed)
+    lows, highs = [], []
+    for _, c in cells.iterrows():
+        part = rows[(rows["method"] == c["method"]) & (rows["k"] == c["k"]) & (rows["R"] == c["R"])]
+        boot = [ds["correct"].to_numpy(float)[rng.integers(0, len(ds), size=(n_boot, len(ds)))].mean(axis=1)
+                for _, ds in part.groupby("dataset")]  # each (n_boot,)
+        low, high = np.percentile(100 * np.mean(boot, axis=0), [2.5, 97.5])
+        lows.append(low)
+        highs.append(high)
+    return cells.assign(ci_low=lows, ci_high=highs)
+
+
+def capability_gains(rows: pd.DataFrame, a: tuple, b: tuple, n_boot: int, seed: int) -> pd.DataFrame:
+    """Macro a - b (points, paired CI) within each capability group of datasets."""
+    out = []
+    for capability, part in rows.groupby("capability"):
+        d = paired_macro_diff(part, a, b, n_boot, seed)
+        out.append({"capability": capability, **d})
+    return pd.DataFrame(out).sort_values("diff_pts", ascending=False)

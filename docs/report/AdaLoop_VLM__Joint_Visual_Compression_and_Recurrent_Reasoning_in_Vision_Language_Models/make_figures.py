@@ -1,27 +1,383 @@
-"""Recreate figures from docs/RESULTS.md, Nov 30 2026; not raw-item analysis."""
+"""Build every paper figure from saved result tables. No numbers are typed in here.
+
+Run from the repo root:  python docs/report/<report dir>/make_figures.py
+Writes PDFs to figures/ and 200-dpi PNGs to figures/png/.
+"""
+import json
 from pathlib import Path
-import numpy as np
+
+import matplotlib as mpl
 import matplotlib.pyplot as plt
-P=Path(__file__).parent/'figures'; P.mkdir(exist_ok=True)
-plt.rcParams.update({'font.size':9,'axes.spines.top':False,'axes.spines.right':False,'pdf.fonttype':42,'figure.dpi':140})
-def save(fig,name):
-    fig.tight_layout();fig.savefig(P/(name+'.pdf'),bbox_inches='tight');plt.close(fig)
-r=np.arange(1,6); full=np.array([54,58.2,62.3,61.5,62.1]); fc=np.array([2338,3285,4241,5186,6136]);
-fig,ax=plt.subplots(figsize=(5.3,2.1));ax.plot(r,full,'o-');ax.set(xlabel='Recurrent passes R',ylabel='Macro accuracy (%)',xticks=r,ylim=(50,65));ax2=ax.twinx();ax2.plot(r,fc/1000,'s--',color='tab:orange');ax2.set_ylabel('Total TFLOPs/item');ax2.spines['right'].set_visible(True);ax.legend(['Accuracy'],loc='lower right');ax2.legend(['Cost'],loc='upper left');save(fig,'loops')
-names=['ScreenSpot','MMStar','MathVista','CLEVR','VSR','GQA','OCRBench','TextVQA','AI2D','DocVQA','ChartQA','POPE'];g=np.array([18,11.7,10.9,9.4,7,5.5,3.1,2.1,1.6,1.2,0,-.8]);lo=np.array([9.4,4.7,3.1,1.6,.8,0,-1.6,-2.3,-3.1,-3.8,-5.5,-3.9]);hi=np.array([26.6,18.8,19.5,17.2,14.1,10.9,7.8,6.9,6.2,7.5,5.5,2.3]);fig,ax=plt.subplots(figsize=(5.3,2.65));y=np.arange(len(g));ax.errorbar(g,y,xerr=[g-lo,hi-g],fmt='o',capsize=2);ax.axvline(0,ls='--',color='.5');ax.set(yticks=y,yticklabels=names,xlabel='R3 minus R1 (percentage points)');ax.invert_yaxis();save(fig,'loop_gains')
-methods=['Lowres','DivPrune','ReDiPrune','CRISP-Lite','Uniform','Random','VisionZip','Text mean'];acc=np.array([[44.9,51.6,51.6],[39.4,46.1,51.5],[39.2,46.5,50.1],[36.7,43.2,48.2],[37.8,44,48.3],[37.4,45.2,51.2],[37.4,44.6,48],[34.1,40.7,46.6]]);fig,ax=plt.subplots(figsize=(5.3,2.7));x=np.arange(len(methods));
-for j,k in enumerate([25,50,75]):ax.bar(x+(j-1)*.24,acc[:,j],.24,label=f'{k}%')
-ax.axhline(54,ls='--',color='.3',label='Full R1');ax.set(xticks=x,xticklabels=methods,ylabel='Macro accuracy (%)',ylim=(0,60));ax.tick_params(axis='x',rotation=28);ax.legend(ncol=4,loc='upper center',bbox_to_anchor=(.5,1.18));save(fig,'compression')
-A=np.array([[44.9,46.8,48.2,48.9,49.6],[51.6,54.5,57.6,58.2,57.9],[51.6,57.3,58.6,59.1,60.1],full]);D=np.array([[39.4,42,43.6,43.7,42.7],[46.1,48,49.9,49.4,49.2],[51.5,53.9,56.1,56.6,56.6],full]);C=np.array([[1381.4,2027.6,2681.8,3323.3,3973.4],[1688.7,2434.5,3179.9,3929.7,4683],[2000.4,2844.4,3690.4,4535.5,5386.8],fc]);DC=np.array([[1743.6,2388.2,3031.5,3678.9,4325.7],[1941.9,2686.7,3430.6,4178.3,4930.8],[2138.8,2983.2,3831.6,4678,5530],fc]);fig,axs=plt.subplots(1,2,figsize=(5.3,2.05),layout='constrained');
-for ax,m,title in zip(axs,[A,D],['Lowres','DivPrune']):
- im=ax.imshow(m,vmin=38,vmax=63,cmap='Blues',aspect='auto');ax.set(xticks=range(5),xticklabels=r,yticks=range(4),yticklabels=['.25','.50','.75','1.0'],xlabel='R',title=title)
- for i in range(4):
-  for j in range(5):ax.text(j,i,f'{m[i,j]:.1f}',ha='center',va='center',fontsize=8,color='white' if m[i,j]>54 else 'black')
-axs[0].set_ylabel('Target fraction k');fig.savefig(P/'joint.pdf',bbox_inches='tight');plt.close(fig)
-fig,ax=plt.subplots(figsize=(5.3,2.35));
-for i,k in enumerate([.25,.5,.75]):ax.plot(C[i]/1000,A[i],'o-',label=f'Lowres {k:g}');ax.plot(DC[i]/1000,D[i],'x--',label=f'DivPrune {k:g}')
-ax.plot(fc/1000,full,'ks-',label='Full');ax.scatter([4.241],[62.3],s=80,facecolors='none',edgecolors='black');ax.set(xlabel='Total TFLOPs/item',ylabel='Macro accuracy (%)');ax.legend(ncol=2,fontsize=7,loc='lower right');save(fig,'cost')
-fig,ax=plt.subplots(figsize=(5.3,2.1));q=['Lowres','DivPrune','Global only','Random crop','Noun crop','Attention crop','Oracle crop','Local only'];v=[52.9,42.4,38.8,39.4,39.4,45.6,51.2,17.5];ax.barh(np.arange(8),v);ax.set(yticks=range(8),yticklabels=q,xlabel='Mean accuracy (%)',xlim=(0,60));ax.invert_yaxis();save(fig,'qafe')
-fig,ax=plt.subplots(figsize=(5.3,1.95));v=[(4,66.1,'Fixed R4'),(1.14,69.6,'Oracle'),(2.36,64.1,'Repeat'),(1.13,61.3,'Entropy'),(1.11,60.9,'Top-1'),(2.09,62.9,'KL')];
-for x,y,l in v:ax.scatter(x,y);ax.annotate(l,(x,y),xytext=(4,3 if l!='Top-1' else -9),textcoords='offset points',fontsize=8)
-ax.set(xlabel='Mean passes',ylabel='Accuracy (%)',xlim=(.8,4.6),ylim=(59,72));save(fig,'stopping')
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[3]
+OUT = Path(__file__).resolve().parent / "figures"
+RES = ROOT / "execution_results"
+D02 = RES / "tables" / "final_dec02"
+N30 = RES / "inara_pull" / "nov30" / "tables"
+P02 = RES / "inara_pull" / "dec02"
+
+# Okabe-Ito colourblind-safe palette, one colour per method everywhere.
+COL = {"none": "#0072B2", "lowres": "#D55E00", "divprune": "#009E73",
+       "rediprune": "#8c8c8c", "crisp_lite": "#b0b0b0", "uniform": "#6e6e6e",
+       "random": "#d0d0d0", "visionzip": "#4d4d4d", "text_mean": "#9a9a9a",
+       "keymap": "#CC79A7"}
+NAME = {"none": "Full image", "lowres": "Lowres (resize)", "divprune": "DivPrune",
+        "rediprune": "ReDiPrune", "crisp_lite": "CRISP-Lite", "uniform": "Uniform",
+        "random": "Random", "visionzip": "VisionZip", "text_mean": "Text-mean"}
+MARK = {0.25: "o", 0.5: "s", 0.75: "^", 1.0: "D"}
+W = 5.5
+
+mpl.rcParams.update({
+    "font.size": 7.5, "axes.labelsize": 7.5, "xtick.labelsize": 7, "ytick.labelsize": 7,
+    "legend.fontsize": 6.5, "axes.spines.top": False, "axes.spines.right": False,
+    "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
+    "pdf.fonttype": 42, "ps.fonttype": 42, "savefig.bbox": "tight", "savefig.pad_inches": 0.03,
+    "axes.grid": True, "grid.color": "#e6e6e6", "grid.linewidth": 0.5, "axes.axisbelow": True,
+})
+
+
+def save(fig, name):
+    (OUT / "png").mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT / f"{name}.pdf")
+    fig.savefig(OUT / "png" / f"{name}.png", dpi=200)
+    plt.close(fig)
+    print("wrote", name)
+
+
+def panel(ax, label):
+    ax.text(-0.02, 1.04, label, transform=ax.transAxes, fontweight="bold", fontsize=8, va="bottom", ha="right")
+
+
+def cells():
+    return pd.read_csv(D02 / "macro_setB_cells.csv")
+
+
+def cell(df, method, k, R):
+    return df[(df.method == method) & (df.k == k) & (df.R == R)].iloc[0]
+
+
+# ---------------------------------------------------------------- 1. loops
+def fig_loops():
+    df = cells()
+    full = df[df.method == "none"].sort_values("R")
+    fig, axs = plt.subplots(1, 3, figsize=(W, 1.95), gridspec_kw={"width_ratios": [1, 1, 1.15], "wspace": 0.5})
+
+    ax = axs[0]
+    ax.plot(full.R, full.acc, "-o", color=COL["none"], ms=3.5)
+    ax.fill_between(full.R, full.ci_low, full.ci_high, color=COL["none"], alpha=0.2, lw=0)
+    ax.set_xlabel("Passes R"); ax.set_ylabel("Macro accuracy (%)")
+    ax.set_xticks(full.R)
+    ax2 = ax.twiny()
+    ax2.set_xlim(ax.get_xlim()); ax2.set_xticks(full.R)
+    ax2.set_xticklabels([f"{g / 1000:.1f}" for g in full.gflops_total], fontsize=6)
+    ax2.set_xlabel("Total TFLOPs / item", fontsize=6.5, labelpad=2)
+    ax2.spines["top"].set_visible(True); ax2.spines["top"].set_linewidth(0.6); ax2.grid(False)
+    panel(ax, "(a)")
+
+    tr = pd.read_csv(N30 / "loop_transitions.csv")
+    tr = tr[tr.n >= 80].groupby("R_from")[["wrong_right", "right_wrong"]].sum()  # same core set as panel (c)
+    ax = axs[1]
+    x = np.arange(len(tr)); w = 0.38
+    ax.bar(x - w / 2, tr.wrong_right, w, color=COL["none"], label="wrong → right")
+    ax.bar(x + w / 2, tr.right_wrong, w, color="#9a9a9a", label="right → wrong")
+    ax.set_xticks(x); ax.set_xticklabels([f"{a}→{a + 1}" for a in tr.index])
+    ax.set_xlabel("Pass step"); ax.set_ylabel("Answers changed (count)")
+    ax.legend(frameon=False, loc="upper right", handlelength=1, borderaxespad=0)
+    ax.set_ylim(0, tr.values.max() * 1.35)
+    panel(ax, "(b)")
+
+    g = pd.read_csv(N30 / "loop_gains.csv")
+    # core loop-depth set only (128 items; DocVQA 80); the other datasets have 32 items and judge-graded babyvision 20
+    g = g[(g.method == "none") & (g.k == 1.0) & (g.from_R == 1) & (g.to_R == 3) & (g.n >= 80)].sort_values("gain")
+    for c in ["gain", "ci_low", "ci_high"]:
+        g[c] = g[c] * 100
+    ax = axs[2]
+    y = np.arange(len(g))
+    colors = [COL["none"] if lo > 0 else "#9a9a9a" for lo in g.ci_low]
+    ax.hlines(y, g.ci_low, g.ci_high, color=colors, lw=0.7)
+    ax.scatter(g.gain, y, c=colors, s=7, zorder=3)
+    ax.axvline(0, color="k", lw=0.6)
+    ax.set_yticks(y); ax.set_yticklabels(g.dataset.str.replace("cauldron_", ""), fontsize=6)
+    ax.set_ylim(-1, len(g)); ax.grid(False)
+    ax.set_xlabel("Gain R3 − R1 (points)")
+    panel(ax, "(c)")
+    save(fig, "fig_loops")
+
+
+# ---------------------------------------------------------------- 2. pareto
+def pareto_front(x, y):
+    """Upper-left frontier as step line: lowest cost first, accuracy must strictly improve."""
+    order = np.argsort(x)
+    fx, fy, best = [], [], -np.inf
+    for i in order:
+        if y[i] > best:
+            fx.append(x[i]); fy.append(y[i]); best = y[i]
+    return np.array(fx), np.array(fy)
+
+
+def fig_pareto():
+    df = cells()
+    df = df[df.method.isin(["none", "lowres", "divprune"])]
+    fig, axs = plt.subplots(1, 2, figsize=(W, 2.45), gridspec_kw={"wspace": 0.28})
+    ax = axs[0]
+    for (m, k), g in df.groupby(["method", "k"]):
+        g = g.sort_values("R")
+        ax.plot(g.gflops_total / 1000, g.acc, "-", color=COL[m], lw=0.7, alpha=0.7)
+        ax.scatter(g.gflops_total / 1000, g.acc, marker=MARK[k], color=COL[m], s=14, zorder=3,
+                   edgecolor="white", lw=0.3)
+    fx, fy = pareto_front(df.gflops_total.values / 1000, df.acc.values)
+    ax.step(fx, fy, where="post", color="k", ls="--", lw=0.9, zorder=2)
+    base = cell(df, "none", 1.0, 3)
+    ax.scatter(base.gflops_total / 1000, base.acc, marker="*", s=90, color="gold", edgecolor="k", lw=0.7, zorder=5)
+    ax.set_xlabel("Total TFLOPs / item"); ax.set_ylabel("Macro accuracy (%)")
+    h = [plt.Line2D([], [], color=COL[m], lw=1.5, label=NAME[m]) for m in ["none", "lowres", "divprune"]]
+    h += [plt.Line2D([], [], color="#555", marker=MARK[k], ls="", ms=3.5, label=f"k={k:g}") for k in MARK]
+    h += [plt.Line2D([], [], color="k", ls="--", lw=0.9, label="Pareto frontier"),
+          plt.Line2D([], [], color="gold", marker="*", mec="k", ls="", ms=7, label="Baseline (R=3)"),
+          plt.Line2D([], [], color="#555", marker="o", ls="", ms=4, label="R=3 (b, filled)"),
+          plt.Line2D([], [], color="#555", marker="o", mfc="white", ls="", ms=4, label="R=5 (b, hollow)")]
+    fig.legend(handles=h, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.09), ncol=6,
+               columnspacing=1.0, handlelength=1.3)
+    panel(ax, "(a)")
+
+    ax = axs[1]
+    thr = base.acc - 2.0
+    ax.axhspan(thr, 100, color=COL["none"], alpha=0.1, lw=0)
+    ax.axhline(base.acc, color=COL["none"], lw=0.6, ls=":")
+    ax.text(0.02, thr + 0.3, f"within 2 pts of baseline (≥ {thr:.1f}%)", transform=ax.get_yaxis_transform(),
+            ha="left", va="bottom", fontsize=6, color=COL["none"])
+    for m in ["none", "lowres", "divprune"]:
+        for i, k in enumerate(sorted(df[df.method == m].k.unique())):
+            # DivPrune and full image share one vision cost: shift x a little so points stay visible
+            dx = {"divprune": -8 * (3 - i), "none": 8}.get(m, 0)
+            for R, hollow in [(3, False), (5, True)]:
+                r = cell(df, m, k, R)
+                ax.errorbar(r.gflops_vit + dx, r.acc, yerr=[[r.acc - r.ci_low], [r.ci_high - r.acc]],
+                            fmt=MARK[k], color=COL[m], ms=4, lw=0.6, capsize=1.2,
+                            mfc="white" if hollow else COL[m], zorder=3)
+    ax.set_xlabel("Vision-encoder GFLOPs / item"); ax.set_ylabel("Macro accuracy (%)")
+    ax.set_ylim(36, 66); ax.set_xlim(60, 520)
+    panel(ax, "(b)")
+    save(fig, "fig_pareto")
+
+
+# ---------------------------------------------------------------- 3. heatmap
+def fig_heatmap():
+    df = cells()
+    ks = [0.25, 0.5, 0.75, 1.0]
+    fig, axs = plt.subplots(1, 2, figsize=(W, 1.8), gridspec_kw={"wspace": 0.15})
+    vmin, vmax = df[df.method.isin(["lowres", "divprune", "none"])].acc.agg(["min", "max"])
+    for ax, m, lab in zip(axs, ["lowres", "divprune"], ["(a) Lowres (resize)", "(b) DivPrune"]):
+        z = np.array([[cell(df, "none" if k == 1.0 else m, k, R).acc for R in range(1, 6)] for k in ks])
+        im = ax.imshow(z, cmap="viridis", vmin=vmin, vmax=vmax, aspect="auto")
+        for i in range(len(ks)):
+            for j in range(5):
+                ax.text(j, i, f"{z[i, j]:.1f}", ha="center", va="center", fontsize=6.5,
+                        color="white" if z[i, j] < (vmin + vmax) / 2 + 3 else "black")
+        ax.set_xticks(range(5)); ax.set_xticklabels([f"R{r}" for r in range(1, 6)])
+        ax.set_yticks(range(4)); ax.set_yticklabels([f"{k:g}" if k < 1 else "1.0 (full)" for k in ks])
+        ax.set_xlabel("Passes"); ax.grid(False)
+        ax.spines[["left", "bottom"]].set_visible(False); ax.tick_params(length=0)
+        ax.text(0, 1.04, lab, transform=ax.transAxes, fontweight="bold", fontsize=8)
+    axs[0].set_ylabel("Fraction of visual tokens kept k")
+    axs[1].set_yticklabels([])
+    cb = fig.colorbar(im, ax=axs, fraction=0.03, pad=0.02)
+    cb.set_label("Macro accuracy (%)", fontsize=6.5); cb.ax.tick_params(labelsize=6)
+    save(fig, "fig_heatmap")
+
+
+# ---------------------------------------------------------------- 4. compression
+def fig_compression():
+    df = cells()
+    d1 = df[(df.R == 1) & (df.k < 1)]
+    order = d1.groupby("method").acc.mean().sort_values(ascending=False).index
+    fig, ax = plt.subplots(figsize=(W, 2.0))
+    ks = [0.25, 0.5, 0.75]; w = 0.26
+    shade = {0.25: 0.45, 0.5: 0.72, 0.75: 1.0}
+    for i, k in enumerate(ks):
+        r = [d1[(d1.method == m) & (d1.k == k)].iloc[0] for m in order]
+        x = np.arange(len(order)) + (i - 1) * w
+        acc = np.array([v.acc for v in r])
+        err = np.array([[v.acc - v.ci_low for v in r], [v.ci_high - v.acc for v in r]])
+        cols = [mpl.colors.to_rgba(COL[m], shade[k]) for m in order]
+        ax.bar(x, acc, w, yerr=err, color=cols, error_kw=dict(lw=0.6, capsize=1, ecolor="#333"))
+    full = cell(df, "none", 1.0, 1).acc
+    ax.axhline(full, color=COL["none"], ls="--", lw=0.9)
+    ax.text(len(order) - 0.45, full - 0.5, f"Full image, R=1 ({full:.1f}%)", ha="right", va="top",
+            fontsize=6.5, color=COL["none"])
+    ax.set_xticks(range(len(order))); ax.set_xticklabels([NAME[m].replace(" (", "\n(") for m in order], fontsize=6)
+    ax.set_ylabel("Macro accuracy (%), R=1"); ax.set_ylim(20, 60); ax.grid(axis="x", visible=False)
+    h = [mpl.patches.Patch(color=mpl.colors.to_rgba("#555", shade[k]), label=f"k={k:g}") for k in ks]
+    ax.legend(handles=h, frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    save(fig, "fig_compression")
+
+
+# ---------------------------------------------------------------- 5. latency
+def fig_latency():
+    lat = pd.read_csv(D02 / "latency_b1.csv")
+    fig, ax = plt.subplots(figsize=(2.7, 1.95))
+    f = lat[lat.method == "none"].sort_values("R")
+    ax.errorbar(f.R, f.median_s, yerr=[f.median_s - f.q25_s, f.q75_s - f.median_s], fmt="-o", color=COL["none"],
+                ms=3.5, lw=1, capsize=1.5, label="Full image")
+    for m, offs in [("lowres", (-0.2, -0.1)), ("divprune", (0.1, 0.2))]:
+        for (k, mk), off in zip([(0.25, "o"), (0.5, "s")], offs):
+            g = lat[(lat.method == m) & (lat.k == k) & lat.R.isin([1, 3])]
+            ax.errorbar(g.R + off, g.median_s,
+                        yerr=[g.median_s - g.q25_s, g.q75_s - g.median_s], fmt=mk, color=COL[m],
+                        mfc=COL[m] if k == 0.25 else "white", ms=3.5, lw=0.6, capsize=1.2)
+    h = [plt.Line2D([], [], color=COL["none"], marker="o", ms=3.5, label="Full image")]
+    h += [plt.Line2D([], [], color=COL[m], marker="o", ls="", ms=3.5, label=NAME[m]) for m in ["lowres", "divprune"]]
+    h += [plt.Line2D([], [], color="#555", marker="o", ls="", ms=3.5, label="k=0.25"),
+          plt.Line2D([], [], color="#555", marker="o", mfc="white", ls="", ms=3.5, label="k=0.5")]
+    ax.legend(handles=h, frameon=False, loc="upper left", handlelength=1.2)
+    ax.set_xticks(range(1, 6)); ax.set_xlabel("Passes R"); ax.set_ylabel("Median latency (s), batch 1")
+    save(fig, "fig_latency")
+
+
+# ---------------------------------------------------------------- 6. evidence + QAFE
+def fig_evidence_qafe():
+    ev = pd.read_csv(N30 / "final_nov30" / "evidence_v2_accuracy.csv")
+    qa = pd.read_csv(N30 / "final_nov30" / "qafe_ablations_macro.csv")
+    fig = plt.figure(figsize=(W, 2.6))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.5, 0.95, 0.75], wspace=0.95)
+
+    ax = fig.add_subplot(gs[0])
+    dsets = ["docvqa", "textvqa", "gqa", "screenspot"]
+    dlab = ["Doc-\nVQA", "Text-\nVQA", "GQA", "Screen-\nSpot"]
+    conds = [("full", "none", "Full"), ("lowres", "lowres", "Lowres"), ("divprune", "divprune", "DivPrune"),
+             ("text_mean", "text_mean", "Text-mean"), ("keymap", "keymap", "Keymap (oracle)")]
+    w = 0.16
+    for i, (c, ckey, lab) in enumerate(conds):
+        r = [ev[(ev.dataset == d) & (ev.condition == c)].iloc[0] for d in dsets]
+        acc = np.array([v.accuracy for v in r])
+        err = np.array([acc - [v.ci_low for v in r], [v.ci_high for v in r] - acc])
+        ax.bar(np.arange(4) + (i - 2) * w, acc, w, yerr=err, color=COL[ckey], label=lab,
+               hatch="////" if c == "keymap" else None, edgecolor="white" if c == "keymap" else "none",
+               error_kw=dict(lw=0.5, capsize=0.8, ecolor="#333"))
+    ax.set_xticks(range(4)); ax.set_xticklabels(dlab, fontsize=5.8)
+    ax.set_ylabel("Accuracy (%)"); ax.set_ylim(0, 105); ax.grid(axis="x", visible=False)
+    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=5.8, columnspacing=0.7, handlelength=1)
+    panel(ax, "(a)")
+
+    ax = fig.add_subplot(gs[1])
+    main = qa[(qa.factor == "budget") & (qa.budget == 0.25)]
+    def val(cond, **kw):
+        s = main[main.condition == cond]
+        for k_, v in kw.items():
+            s = s[s[k_] == v]
+        return s["mean"].iloc[0]
+    rows = [("Lowres", "lowres", COL["lowres"], None), ("DivPrune", "divprune", COL["divprune"], None),
+            ("Global only", "global_only", "#8c8c8c", None), ("Global + random\ncrop", "global_random", COL["keymap"], None),
+            ("Global + noun\ncrop", "global_relevant", COL["keymap"], None),
+            ("Global + attention\ncrop", "global_attn", COL["keymap"], None),
+            ("Global + full-attn.\ncrop (oracle)", "global_attn_full", COL["keymap"], "////"),
+            ("Local only", "local_only", "#8c8c8c", None)]
+    for i, (lab, cond, col, hatch) in enumerate(rows):
+        ax.barh(i, val(cond), color=col, hatch=hatch, edgecolor="white" if hatch else "none", height=0.7)
+        ax.text(val(cond) + 0.8, i, f"{val(cond):.1f}", va="center", fontsize=6)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows], fontsize=6)
+    ax.invert_yaxis(); ax.set_xlim(0, 65); ax.set_xlabel("Macro accuracy (%)"); ax.grid(axis="y", visible=False)
+    panel(ax, "(b)")
+
+    ax = fig.add_subplot(gs[2])
+    sh = qa[(qa.factor == "share") & (qa.budget == 0.25)]
+    for cond, lab, col, ls in [("global_attn", "Global + attn crop", COL["keymap"], "-"), ("global_only", "Global only", "#8c8c8c", "-")]:
+        g = sh[sh.condition == cond].sort_values("share")
+        ax.plot(g.share, g["mean"], ls, marker="o", ms=3, color=col, label=lab)
+    ax.axhline(val("lowres"), color=COL["lowres"], ls="--", lw=0.8)
+    ax.text(0.25, val("lowres") + 0.6, "Lowres", color=COL["lowres"], fontsize=6, va="bottom")
+    ax.set_xticks([0.25, 0.5, 0.75]); ax.set_xlabel("Global share")
+    ax.set_ylabel("Macro accuracy (%)"); ax.set_ylim(20, 58); ax.legend(frameon=False, loc="lower right", fontsize=5.5, handlelength=1)
+    panel(ax, "(c)")
+    save(fig, "fig_evidence_qafe")
+
+
+# ---------------------------------------------------------------- 7. policies
+def fig_policies():
+    st = pd.read_csv(P02 / "stop_gate" / "step4_curves.csv")
+    st = st[(st.group == "pooled_main") & (st.train_set == "main_only")]
+    t3 = pd.read_csv(N30 / "T3_controller_policies.csv")
+    t3 = t3[(t3.k == 1.0) & (t3.selection == "exploratory")].set_index("policy")
+    r3 = t3.loc["fixed_R3", "mean_gflops"]
+    fig, axs = plt.subplots(1, 2, figsize=(W, 2.3), gridspec_kw={"wspace": 0.3})
+
+    ax = axs[0]
+    fx = st[st.method.str.startswith("fixed")].sort_values("cost")
+    ax.plot(fx.cost, fx.acc, "-o", color="k", ms=3, lw=0.9, label="Fixed R=1..5")
+    for _, r in fx.iterrows():
+        ax.annotate(f"R{r.method[-1]}", (r.cost, r.acc), textcoords="offset points", xytext=(-9, 3) if r.method == "fixed_1" else (2, -9), fontsize=5.5)
+    for arch, col, lab in [("adaptor_A_correct", COL["lowres"], "Linear stop adaptor A"),
+                           ("adaptor_B_stop", COL["divprune"], "Linear stop adaptor B")]:
+        g = st[(st.method == "gate") & (st.arch == arch)].drop_duplicates(["cost", "acc"]).sort_values("cost")
+        ax.plot(g.cost, g.acc, "-s", color=col, ms=2.8, lw=0.8, label=lab)
+    for p, mk, lab in [("repeat_string", "v", "Repeat (string)"), ("threshold_entropy", "^", "Entropy"),
+                       ("threshold_top1_prob", "<", "Top-1 prob"), ("threshold_kl_prev", ">", "KL to previous")]:
+        ax.scatter(t3.loc[p, "mean_gflops"] / r3, t3.loc[p, "accuracy"], marker=mk, s=16, color="#8c8c8c",
+                   edgecolor="k", lw=0.4, zorder=4, label=lab)
+    o = st[st.method == "oracle"].iloc[0]
+    ax.scatter(o.cost, o.acc, marker="*", s=80, facecolor="white", edgecolor="k", lw=0.9, zorder=5)
+    ax.annotate("oracle (privileged)", (o.cost, o.acc), textcoords="offset points", xytext=(5, 0), fontsize=6, va="center")
+    ax.set_xlabel("Mean compute (relative to fixed R=3)"); ax.set_ylabel("Accuracy (%), GQA+TextVQA dev")
+    ax.set_ylim(49, 72); ax.legend(frameon=False, loc="lower right", ncol=2, fontsize=5.5, handlelength=1.3, columnspacing=0.8)
+    panel(ax, "(a)")
+
+    ax = axs[1]
+    cp = pd.read_csv(P02 / "router" / "compare.csv").dropna(subset=["accuracy"])
+    cp["fixed"] = cp.accuracy - cp.diff_pts
+    bf = cp.groupby("cap_frac").fixed.mean()
+    ax.plot(bf.index, bf.values, "-o", color="k", ms=3, lw=0.9, label="Best fixed (hull mix)")
+    for m, col, lab in [("router_full", COL["lowres"], "Router (question + task)"),
+                        ("router_no_question", COL["divprune"], "Router, no question"),
+                        ("task_rule", "#8c8c8c", "Task rule")]:
+        g = cp[cp.method == m].sort_values("cap_frac")
+        ax.plot(g.cap_frac, g.accuracy, "-s", color=col, ms=3, lw=0.8, label=lab)
+    orc = cp.oracle_accuracy.iloc[0]
+    ax.axhline(orc, color="k", ls=":", lw=0.8)
+    ax.text(0.5, orc - 0.6, "oracle (privileged, reads labels)", fontsize=6, va="top")
+    ax.set_xlabel("FLOPs cap (rel. to fixed R=3)"); ax.set_ylabel("Accuracy (%), GQA+TextVQA dev")
+    ax.set_ylim(54, 78); ax.legend(frameon=False, loc="lower right", fontsize=5.8, handlelength=1.3)
+    panel(ax, "(b)")
+    save(fig, "fig_policies")
+
+
+# ---------------------------------------------------------------- 8. depth SFT
+def fig_depth_sft():
+    fig, axs = plt.subplots(1, 2, figsize=(W, 1.9), gridspec_kw={"wspace": 0.3}, sharey=False)
+    col = {"base": "k", "standard": "#8c8c8c", "uniform": COL["lowres"], "progressive": COL["divprune"]}
+    lab = {"base": "Base (step 0)", "standard": "Standard SFT (R=3 only)", "uniform": "Depth SFT, uniform",
+           "progressive": "Depth SFT, progressive"}
+    hist = {}
+    for v in ["standard", "uniform", "progressive"]:
+        rows = [json.loads(l) for l in open(P02 / "depth_sft_v2" / f"pilot_v2_{v}" / "val_history.jsonl")]
+        hist[v] = {r["step"]: r for r in rows}
+    ax = axs[0]
+    Rs = range(1, 6)
+    ax.plot(Rs, [100 * hist["standard"][0][f"acc_{r}"] for r in Rs], "-o", color=col["base"], ms=3, label=lab["base"])
+    for v in ["standard", "uniform", "progressive"]:
+        ax.plot(Rs, [100 * hist[v][32][f"acc_{r}"] for r in Rs], "-o", color=col[v], ms=3, label=lab[v])
+    ax.set_xlabel("Passes R"); ax.set_ylabel("Validation accuracy (%)"); ax.set_xticks(list(Rs))
+    ax.legend(frameon=False, fontsize=5.8, loc="lower right", handlelength=1.3)
+    panel(ax, "(a)")
+
+    a = pd.read_csv(P02 / "depth_sft" / "tables" / "accuracy.csv")
+    a = a[a.dataset == "macro"]
+    ax = axs[1]
+    for v in ["base", "uniform", "progressive"]:
+        g = a[a.model_variant == v].sort_values("R")
+        ax.plot(g.R, 100 * g.accuracy, "-o", color=col[v], ms=3, label=lab[v].replace(" (step 0)", ""))
+    ax.set_xlabel("Passes R"); ax.set_ylabel("Dev accuracy (%)"); ax.set_xticks(list(Rs))
+    ax.legend(frameon=False, fontsize=5.8, loc="lower right", handlelength=1.3)
+    panel(ax, "(b)")
+    save(fig, "fig_depth_sft")
+
+
+def main():
+    for f in [fig_loops, fig_pareto, fig_heatmap, fig_compression, fig_latency,
+              fig_evidence_qafe, fig_policies, fig_depth_sft]:
+        f()
+
+
+if __name__ == "__main__":
+    main()

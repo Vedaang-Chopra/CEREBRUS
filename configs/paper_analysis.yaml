@@ -62,3 +62,7 @@ headline:
     - [[rediprune, 0.25, 1], [random, 0.25, 1]]
     - [[crisp_lite, 0.25, 1], [random, 0.25, 1]]
     - [[lowres, 0.75, 3], [none, 1.0, 2]]
+  capability_comparisons:       # name: [a, b], macro a - b within each capability (configs/capabilities.yaml)
+    loops_R3_vs_R1: [[none, 1.0, 3], [none, 1.0, 1]]
+    lowres_vs_divprune_k25_R1: [[lowres, 0.25, 1], [divprune, 0.25, 1]]
+    lowres75_R3_vs_full_R3: [[lowres, 0.75, 3], [none, 1.0, 3]]
