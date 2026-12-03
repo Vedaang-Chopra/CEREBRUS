@@ -114,8 +114,19 @@ loop will fix it (AUROC 0.54, CI includes chance). After removing batch noise, t
 ## 8. The slide deck
 
 Main deck (Dec 3): a Claude Slides artifact, https://claude.ai/artifact/NBLFyWjyvvxCiaCB8XVi7g (private until
-shared; 22 slides + 1 backup; speaker notes on every slide; click reveals; exports to PowerPoint or PDF from its
-Share menu). Same story as the Beamer deck below, plus a results-at-a-glance slide and a backup capability slide.
+shared; 20 main slides + 4 backup; speaker notes on every slide with time, speaker and click cues; exports to
+PowerPoint or PDF from its Share menu). It follows the course's suggested structure; each slide shows its segment:
+
+| Segment (course time) | Clock | Slides | Speaker |
+|---|---|---|---|
+| Motivation (1.5 min) | 0:00–1:30 | Title, Today, "Same compute?", Pays twice | A |
+| Background (1.5 min) | 1:30–3:00 | Two ways to look less, Two dials (model diagram) | A |
+| Method (3 min) | 3:00–6:00 | Three questions + rule, Test bed, Cost accounting, Policies diagram | B |
+| Results (2.5 min) | 6:00–8:30 | At a glance, Findings 1–4, Finding 5 (headroom + policies) | C |
+| Analysis & conclusion (1.5 min) | 8:30–10:00 | Why policies fail (B), We also trained (C), What worked / didn't / next (A), Close (all) | B, C, A |
+| Backup | — | Real examples, headroom detail, policies detail, capability heatmap | — |
+
+The Beamer deck below is the older order (kept as an offline backup).
 
 Beamer version: [`presentation/slides.pdf`](presentation/slides.pdf) (22 slides, click-by-click builds) and
 [`presentation/slides_notes.pdf`](presentation/slides_notes.pdf) (each slide with its speaker notes: who speaks, time,
@@ -124,7 +135,7 @@ figures come straight from the paper's `figures/` folder). Build commands are at
 Style follows the reference talk: a question slide opens each section, one idea per slide, big numbers and cards,
 a one-line takeaway at the bottom. The notes assign speakers A, B, C; swap in names.
 
-## 8b. Earlier slide plan (same order as the deck)
+## 8b. Earlier slide plan (superseded by the table in §8)
 
 | Time | Slide | Content | Figure | Speaker |
 |---|---|---|---|---|
