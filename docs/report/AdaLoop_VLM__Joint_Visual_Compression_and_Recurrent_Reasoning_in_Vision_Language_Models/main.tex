@@ -2,7 +2,7 @@
 \usepackage[preprint]{neurips_2026}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,multirow,tikz}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,multirow,tikz,placeins}
 \usetikzlibrary{positioning,arrows.meta,fit,calc}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 \newcommand{\pp}{\,pts}
@@ -73,7 +73,7 @@ Our proposal asked whether question-conditioned compression could match full-ima
 
 \textbf{Compression.} Let $N_i$ be the full visual-token count of item $i$ (768-pixel long side). A post-encoder selector keeps $K_i=\max(1,\lfloor kN_i\rfloor)$ tokens: \emph{uniform}, \emph{random} (seeded per item), \emph{text-mean} (cosine to the mean question embedding), \emph{DivPrune} (greedy max-min diversity), \emph{ReDiPrune} (relevance $+$ diversity), \emph{CRISP-Lite} (noun relevance for 75\%, diversity fill) and \emph{VisionZip} (dominant tokens $+$ merged context). \emph{Lowres} instead resizes the image so the encoder produces about $kN_i$ tokens.
 
-\textbf{Cost.} Per item we count analytic FLOPs as $C=C_{\text{vis}}+C_{\text{dec}}(R,\,kN_i+N_t)+C_{\text{sel}}$, with the decoder term roughly $2\,(P_{\text{pre+coda}}+R\,P_{\text{core}})(kN_i+N_t)$ plus attention, and any extra passes a policy needs (probes, oracle passes) charged to it. We also measure batch-1 latency on an A40 pair.
+\textbf{Cost.} Per item we count analytic FLOPs as $C=C_{\text{vis}}+C_{\text{dec}}(R,\,kN_i+N_t)+C_{\text{sel}}$, with the decoder term roughly $2\,(P_{\text{pre+coda}}+R\,P_{\text{core}})(kN_i+N_t)$ plus attention, and any extra passes a policy needs (probes, oracle passes) charged to it. We also measure batch-1 latency on an A40 pair (all latency numbers come from one host).
 
 \textbf{Evidence and foveation.} \emph{Keymap} ranks tokens by the model's own attention from a full-image pass, after removing attention sinks found with three unrelated questions; all its passes are charged, so it is a privileged upper bound, not a speedup. \emph{QAFE} splits a token budget $B$ into a low-resolution global thumbnail ($\approx sB$) and a local crop ($\approx(1-s)B$) chosen by noun relevance, thumbnail attention, or full-image attention (privileged).
 
@@ -223,13 +223,53 @@ Oracle stop (privileged) & fixed $R$ at same FLOPs & $+7.8\ci{4.9}{10.8}$ & 1.14
 \end{figure}
 
 \section{Analysis and discussion}
+\begin{table}[t]
+\centering\small
+\caption{Effects by capability (Set B, datasets grouped per \texttt{configs/capabilities.yaml}; points, 95\% paired CI). Groups with one dataset have 32 items, so their intervals are wide. Source: \texttt{capability\_gains.csv}.}
+\label{tab:capability}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Capability (datasets) & Loops: full $R3{-}R1$ & Resize vs prune: lowres $-$ DivPrune ($k{=}.25$, $R1$) & Compression cost: lowres $k{=}.75$ $R3$ $-$ full $R3$\\\midrule
+Grounding (1) & $+34.4\ci{18.8}{50.0}$ & $+12.5\ci{0.0}{28.1}$ & $-12.5\ci{-34.4}{9.4}$\\
+General VQA (3) & $+12.5\ci{5.2}{20.8}$ & $+8.3\ci{0.0}{16.7}$ & $-5.2\ci{-11.5}{0.0}$\\
+Counting / compositional (4) & $+11.7\ci{3.9}{20.3}$ & $+6.2\ci{-0.8}{13.3}$ & $-3.9\ci{-10.9}{3.1}$\\
+OCR, scene text (2) & $+8.4\ci{1.2}{17.2}$ & $+7.3\ci{-5.2}{19.8}$ & $-8.1\ci{-15.3}{-2.0}$\\
+Documents, charts, tables (12) & $+6.5\ci{2.6}{10.4}$ & $+6.5\ci{2.6}{10.4}$ & $-2.1\ci{-5.2}{1.0}$\\
+Math (5) & $+5.6\ci{-1.2}{12.5}$ & $+1.9\ci{-1.9}{5.6}$ & $-5.6\ci{-10.6}{-0.6}$\\
+Spatial (1) & $+3.1\ci{-6.2}{12.5}$ & $+9.4\ci{-3.1}{21.9}$ & $+6.2\ci{0.0}{15.6}$\\
+Hallucination (1) & $-3.1\ci{-12.5}{6.2}$ & $-9.4\ci{-28.1}{9.4}$ & $0.0\ci{0.0}{0.0}$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+\textbf{Who gains from loops, who loses from compression.} Table~\ref{tab:capability} splits the three main effects by capability. Loops help most where the model must locate or combine things (grounding, general VQA, counting), and least on hallucination probes, where the answer is a yes/no about object presence. Compression hurts most where small details carry the answer: OCR ($-8.1$) and math figures ($-5.6$) lose significantly at $k{=}.75$, while documents and charts lose only 2 points because most of their text survives a 25\% cut in tokens. Resizing beats pruning in almost every group, most clearly on documents (12 datasets, CI excludes 0). These per-group results are descriptive: most groups have 1--5 datasets.
 \textbf{Why policies fail.} Three facts explain the negative results. (1) Headroom is smaller than oracles suggest: after removing batch noise, per-question depth headroom is 3 points on average and zero on half the datasets. (2) The signal that matters is not observable: a policy needs to know whether the \emph{next} pass will change a wrong answer into a right one, and neither confidence nor a linear read of the hidden state predicts that. (3) Cheap upfront features mostly encode the task, and a per-task fixed setting already captures that.
 \textbf{Why resize wins.} The encoder of this model works at any resolution, so a smaller image yields a coherent token grid with the original spatial structure. Post-encoder selectors keep a scattered subset of tokens whose positions no longer form a grid, and they still pay for encoding the full image. Per capability, lowres gains most on documents and grounding, where layout matters.
-\textbf{Qualitative errors.} Loops fix counting and pointing answers that need a second look and break some answers that were right (Appendix~\ref{app:qual}); OCR answers under 25\% budgets fail by substitution of similar words, which no extra pass can recover.
+\begin{table}[t]
+\centering\small
+\caption{Qualitative examples (Set B; raw saved predictions; correctness is from each dataset's grader). Selection rule: the two shortest questions of each type (\texttt{scripts/qualitative\_examples.py}).}
+\label{tab:qual}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+Type & Dataset & Question & Gold & Full image $R1$ / $R3$ / $R5$ & Lowres / DivPrune ($k{=}.25$, $R1$)\\\midrule
+Loop fixes & DocVQA & What is the ``ROUTE CODE''? & 850014 & EA / \textbf{850014} / EA & 20-20 / EA\\
+ & POPE & Is there a handbag in the image? & yes & no / \textbf{yes} / \textbf{yes} & no / yes\\
+Loop breaks & GQA & Are there any stoves or microwaves? & yes & \textbf{yes} / \textbf{yes} / microwave & yes / yes\\
+ & DocVQA & Which `federation' is mentioned in the sheet? & Fed.\ of Amer.\ Soc.\ for Exp.\ Biology & \textbf{Federation of Americ\dots} (R1, R3) / American Societies & American / American Biology\\
+Resize wins & TextVQA & who is talking? & staff & man on left (all $R$) & \textbf{staff} / man\\
+ & DocVQA & What type of Mail is it? & Business Reply Mail & \textbf{Business Reply Mail} (all $R$) & \textbf{Business Reply Mail} / First Class\\
+Both compressors fail & DocVQA & What is the trial no.? & 6 & \textbf{6} (all $R$) & 2 / 6.01\\
+ & DocVQA & What is the table number? & 10 & \textbf{10} (all $R$) & 32 / 21\\
+\bottomrule
+\end{tabular}}
+\end{table}
+\textbf{Qualitative errors.} Table~\ref{tab:qual} shows the patterns behind the numbers. Extra passes can recover a detail the first pass missed (a route code, a small handbag), but they can also revise a correct answer into a worse one: the ``route code'' answer returns to the wrong guess at $R{=}5$, and a yes/no question gets answered with an object name. Under a 25\% budget, small printed digits are lost: both compressors misread trial and table numbers that the full image gets right at every depth, and no extra pass can recover pixels that were never encoded. Resizing keeps short words that pruning drops (``staff'', ``Business Reply Mail'').
 
+\FloatBarrier
 \section{Limitations, deviations and conclusion}
 \label{sec:deviation}
-\textbf{Limitations.} All results are on the development split (32 items per dataset in the main grid; macro CIs are about $\pm2.7$ points, per-dataset CIs about $\pm15$). Oracles are in-sample. One backbone. Compressors are our re-implementations. Latency uses 2 items per dataset per cell and omits $k{=}.75$. Fine-tuning runs are small (64--256 evaluation items, one seed). We did not compare explicit thinking tokens with loops.
+\textbf{Limitations.} All results are on the development split (32 items per dataset in the main grid; macro CIs are about $\pm2.7$ points, per-dataset CIs about $\pm15$). Oracles are in-sample. One backbone. Compressors are our re-implementations. Latency uses 2 items per dataset per cell and omits $k{=}.75$. Fine-tuning runs are small (64--256 evaluation items, one seed). We did not compare explicit thinking tokens with loops. Grid cells combine runs on A40 (Inara) and H200 (PACE) hosts; BF16 numeric differences across hosts are part of the run-to-run spread we report.
 \textbf{Deviations from the proposal.} Matryoshka embedding depth became native loop depth because nested retraining was out of our compute budget; question-conditioned patch selection became resizing and foveation after selection lost to resizing; the cost axis became vision $+$ decoder because loops change accuracy by 8 points. The decision rule was not changed. A learned exit gate at the last core layer (LoRA $+$ halting distribution, design and gradient-causality checks passed) did not finish training before the deadline and is not reported as a result.
 \textbf{Conclusion.} In a frozen looped VLM, thinking longer helps up to three passes and looking at a smaller image beats pruning tokens, but loops cannot replace pixels, and the preregistered efficiency goal is not met. Real per-question headroom exists, yet four cheap policies cannot reach it at matched compute because the useful signal (will another pass help?) is not in confidence or in a linear read of the state. Future work: train an evidence scorer and a halting gate on disjoint data with a frozen protocol, and evaluate once on the sealed test split.
 
@@ -287,19 +327,16 @@ DivPrune & .75 & 51.5 / 2139 & 53.9 / 2983 & 56.1 / 3832 & 56.6 / 4678 & 56.6 / 
 \centering\small
 \caption{Accuracy (\%) at a 25\% token budget, $R{=}3$, 32 items per dataset. Keymap and gold box are privileged.}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrrrrrrr}
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrrrrr}
 \toprule Dataset & Full & Lowres & DivPrune & Text-mean & CRISP-Lite & ReDiPrune & Random & Keymap & Gold box\\\midrule
 DocVQA & 90.6 & 81.2 & 62.5 & 46.9 & 50.0 & 62.5 & 40.6 & 93.8 & --\\
 TextVQA & 72.8 & 51.9 & 49.4 & 19.7 & 21.9 & 43.1 & 31.2 & 69.7 & --\\
 GQA & 59.4 & 50.0 & 53.1 & 40.6 & 43.8 & 40.6 & 46.9 & 53.1 & --\\
 ScreenSpot & 56.2 & 21.9 & 0.0 & 9.4 & 6.2 & 3.1 & 3.1 & 15.6 & 12.5\\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-\section{Qualitative examples}
-\label{app:qual}
-\textcolor{red}{Qualitative table pending.}
 
 \section{Reproducibility}
 \textbf{Code and data.} One command rebuilds every Set-B number in this paper from the saved per-item rows shipped in the code ZIP (88{,}970 rows; CPU, about 10\,s): \texttt{PYTHONPATH=.\ python scripts/paper\_tables.py}; the notebook \texttt{notebooks/paper\_results.ipynb} walks through the same steps and draws the figures (\texttt{make\_figures.py} next to this report). GPU commands for every experiment are in the README.
@@ -310,7 +347,7 @@ ScreenSpot & 56.2 & 21.9 & 0.0 & 9.4 & 6.2 & 3.1 & 3.1 & 15.6 & 12.5\\
 \centering\small
 \caption{Hyperparameters of the trained policies.}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lp{0.68\linewidth}}
+\begin{tabular}{lp{0.62\linewidth}}
 \toprule
 Linear stop heads & one \texttt{nn.Linear}($d$, 1) on the layer-17 last-prompt-token state; BCE; Adam lr $10^{-3}$; train 807 / val 217 items (\texttt{ctrl\_train}, image-disjoint); threshold per $\lambda$ on val; 3 seeds.\\
 Upfront router & MLP hidden $\in\{0,64,256\}$ (chosen on val), dropout 0.1, AdamW lr $10^{-3}$, weight decay 0.01, batch 64, up to 200 epochs, patience 20, entropy bonus $10^{-3}$; $\lambda\in\{0,\dots,3.2\}$ (13 values); 3 seeds.\\
@@ -319,7 +356,29 @@ Depth SFT & LoRA rank 16 on $q,k,v,o$ of core layers 6--17; lr $10^{-4}$ constan
 \end{tabular}
 \end{table}
 
-\textbf{Compute.} \textcolor{red}{Compute table pending.}
+\textbf{Compute.} Table~\ref{tab:compute} lists the GPU time of every reported experiment (\texttt{gpu\_hours.csv}; method and sources in \texttt{gpu\_hours\_notes.md}). One model copy uses two A40s (Inara, 8$\times$A40 46\,GB) or one H200 (PACE-ICE). The reported experiments used about 94 GPU-hours, of which 25 are estimated from file times; development, debugging and smoke runs before Nov 29 are not counted. Linear heads and the router trained on CPU.
+\begin{table}[h]
+\centering\small
+\caption{GPU time per experiment. $\dagger$ = estimated from file or log times; others from job start/end stamps.}
+\label{tab:compute}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrr}
+\toprule Experiment & Hardware & Wall h & GPU-h\\\midrule
+Loop depth (core set) $+$ batch-noise rerun & 2$\times$A40 & 1.28 & 2.56\\
+Compressors at $R{=}1$ (Set B)$^\dagger$ & 4$\times$A40 & 3.69 & 14.77\\
+Compression and $k\times R$ at $k{=}.75$ & 2$\times$A40 & 2.44 & 4.88\\
+$k\times R$ grids, GQA$+$TextVQA (incl.\ rerun)$^\dagger$ & 1$\times$H200 & 2.77 & 2.77\\
+$k\times R$ grids, other datasets (partly $^\dagger$) & 1$\times$H200 & 2.19 & 2.19\\
+Evidence v1 $+$ v2 & 2$\times$A40 & 1.17 & 2.35\\
+QAFE main $+$ ablations & 2$\times$A40 & 14.09 & 28.17\\
+Latency pass $+$ smoke tests & 2$\times$A40 & 1.39 & 2.77\\
+Depth SFT v1 (training $+$ evals, evals$^\dagger$) & 2$\times$A40 & 6.69 & 13.38\\
+Depth SFT v2 (3 variants, mixture, base evals$^\dagger$) & 2$\times$A40 & 7.93 & 15.87\\
+Exit gate sanity run (incomplete, to 19:07 Dec 2) & 2$\times$A40 & 1.99 & 3.98\\\midrule
+Total & & 45.63 & 93.69\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{AI tools used}
 We used Claude (Anthropic; Claude Code with Claude Opus and Sonnet models, November--December 2026) and OpenAI Codex as coding assistants. They wrote and refactored code under our direction (experiment runners, analysis scripts, tests, notebooks), helped debug, drafted documentation, and drafted parts of this report from our saved results. Every number in the paper is computed by scripts in the repository from saved experiment outputs; we reviewed, ran and tested the code, and revised and checked all text. We are responsible for all content.
