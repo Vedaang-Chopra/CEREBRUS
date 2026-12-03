@@ -65,7 +65,7 @@ development split (exploratory).
 | 2 | 8 compression methods at k = .25/.5/.75 | Which way of looking less works? | **Resize wins**: +5.7 points over DivPrune at k = .25; question-scored pruning is no better than random | `fig_compression` |
 | 3 | Joint k × R grid + Pareto curve | Can loops buy back lost pixels? | Partly: +8.5 points from R1 to R5 at k = .75, but never back to the baseline | `fig_pareto`, `fig_heatmap` |
 | 4 | Preregistered rule | Did we meet our goal? | **No**, under every reading. Closest: resize .75 at R5, −2.2 points [−4.6, 0.0], and it costs 27% more total FLOPs | `fig_pareto` (b), paper Table 2 |
-| 5 | Latency | Do FLOPs savings become speed? | No: latency follows R; a 78% vision-FLOPs cut saves 4% time | `fig_latency` |
+| 5 | Latency | Do FLOPs savings become speed? | No: latency follows R; a 78% vision-FLOPs cut saves 4% time | `fig_heatmap` (c) |
 | 6 | Evidence oracle (model's own attention) | Is the right 25% of tokens enough? | Yes: DocVQA 93.8% (full 90.6%). Deployable selectors reach 47–63% | `fig_evidence_qafe` (a) |
 | 7 | QAFE foveation (thumbnail + crop) + ablations | Can a crop add detail cheaply? | No: thumbnail does the work; no variant beats resize | `fig_evidence_qafe` (b, c) |
 | 8 | Stop rules + linear stop heads (3 seeds) | Can we stop early when done? | No win at matched FLOPs; heads do not transfer to new tasks | `fig_policies` (a) |
@@ -135,7 +135,7 @@ a one-line takeaway at the bottom. The notes assign speakers A, B, C; swap in na
 | 3:00 | 5 Setup | 928 items, 29 datasets, paired CIs, preregistered rule | — | B |
 | 3:30 | 6 Method: policies | Stop rules, linear heads, router, depth SFT; matched-compute scoring | — | B |
 | 5:00 | 7 Result 1 | Loops help then saturate | `fig_loops` | B |
-| 5:40 | 8 Result 2 | Resize beats pruning; latency follows R | `fig_compression`, `fig_latency` | C |
+| 5:40 | 8 Result 2 | Resize beats pruning; latency follows R | `fig_compression`, `fig_heatmap` (c) | C |
 | 6:20 | 9 Result 3 | Pareto + preregistration not met | `fig_pareto` | C |
 | 7:00 | 10 Result 4 | Oracles show headroom; QAFE | `fig_evidence_qafe` | C |
 | 7:30 | 11 Result 5 | Policies tie fixed; depth SFT = standard SFT | `fig_policies`, `fig_depth_sft` | A |
