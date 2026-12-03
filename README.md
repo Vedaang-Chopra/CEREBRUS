@@ -132,5 +132,7 @@ docs/      RESULTS.md (all results), IMPLEMENTATION.md (design), decisions.md (d
   Each selector was adapted to this host model's token layout (post-merger features, our budget rule), so results
   are host-model variants, not exact reproductions of the papers. CRISP-Lite, text-mean, uniform, random and lowres
   are our own code.
-- No LICENSE file is included yet for our own code (team decision pending).
-- AI tools were used to write code and documents; see the report appendix "AI Tools Used".
+- Our own code is under the MIT License (`LICENSE`). Files ported from other projects keep their original licenses
+  (table above); `divprune.py` is CC BY-NC 4.0, so that file is for non-commercial use only.
+- AI tools (Claude, ChatGPT, Codex) were used to write code and documents: see `AI_DISCLOSURE.md` and the report
+  appendix "AI tools used".

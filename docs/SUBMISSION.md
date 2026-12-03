@@ -50,6 +50,7 @@ Report (course rules)
 - [ ] **GitHub link** `https://github.com/Vedaang-Chopra/Edge-Glass` (the `origin` remote): `main` is not pushed yet;
       push (with approval) and check the page is public before submitting
 - [ ] **Author list and order** confirmed against Canvas (currently: Vedaang Chopra, Jiaqi Gao, Shreyas Gupta)
+- [x] AI disclosure: `AI_DISCLOSURE.md` (Claude, ChatGPT, Codex) and the paper appendix "AI tools used"
 - [ ] Teammates read the AI-tools statement and confirm it matches what each of them used
 
 Repository and ZIP
@@ -57,7 +58,7 @@ Repository and ZIP
 - [x] Third-party code listed with licenses (DivPrune CC BY-NC 4.0; VisionZip, ReDiPrune, TRIM Apache-2.0; lmms-eval)
 - [x] CPU tests (`tests/adaloop/test_setb_tables.py`, 3 pass)
 - [x] Notebook executed in a clean venv (all checks ✓)
-- [ ] LICENSE for our own code (team decision, e.g. MIT)
+- [x] LICENSE: MIT for our own code (`LICENSE`, Dec 3); ported files keep their licenses (README)
 - [x] ZIP built from the last commit (716 files, 5.9 MB), unzipped in a fresh folder: `paper_tables.py` reproduces
       54.0/58.2/62.3/61.5/62.1 and all prereg checks False; qualitative script, figures, LaTeX build, notebook (9 ✓, 0
       errors) and 3 tests pass. **Rebuild once more after inserting the video link.**
