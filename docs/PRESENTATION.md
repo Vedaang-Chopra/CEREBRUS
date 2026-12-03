@@ -113,7 +113,11 @@ loop will fix it (AUROC 0.54, CI includes chance). After removing batch noise, t
 
 ## 8. The slide deck
 
-Ready-made deck: [`presentation/slides.pdf`](presentation/slides.pdf) (22 slides, click-by-click builds) and
+Main deck (Dec 3): a Claude Slides artifact, https://claude.ai/artifact/NBLFyWjyvvxCiaCB8XVi7g (private until
+shared; 22 slides + 1 backup; speaker notes on every slide; click reveals; exports to PowerPoint or PDF from its
+Share menu). Same story as the Beamer deck below, plus a results-at-a-glance slide and a backup capability slide.
+
+Beamer version: [`presentation/slides.pdf`](presentation/slides.pdf) (22 slides, click-by-click builds) and
 [`presentation/slides_notes.pdf`](presentation/slides_notes.pdf) (each slide with its speaker notes: who speaks, time,
 numbered beats per click). Source: [`presentation/slides.tex`](presentation/slides.tex) (Beamer, metropolis theme;
 figures come straight from the paper's `figures/` folder). Build commands are at the top of `slides.tex`.
