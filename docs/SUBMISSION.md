@@ -55,7 +55,9 @@ Repository and ZIP
 - [x] CPU tests (`tests/adaloop/test_setb_tables.py`, 3 pass)
 - [x] Notebook executed in a clean venv (all checks ✓)
 - [ ] LICENSE for our own code (team decision, e.g. MIT)
-- [ ] Final ZIP built from the last commit, unzipped in a fresh folder, notebook + script run there
+- [x] ZIP built from the last commit (716 files, 5.9 MB), unzipped in a fresh folder: `paper_tables.py` reproduces
+      54.0/58.2/62.3/61.5/62.1 and all prereg checks False; qualitative script, figures, LaTeX build, notebook (9 ✓, 0
+      errors) and 3 tests pass. **Rebuild once more after inserting the video link.**
 - [ ] Optional: push to GitHub and add the link on page 1 (ask Vedaang)
 
 Video (teammates)
