@@ -25,6 +25,7 @@ A vision-language model (VLM) spends compute in two places: reading the image (\
 \textbf{What worked.} Three passes beat one by $+8.3$ points. Shrinking the image before the encoder beats token pruning ($+5.7$ points over DivPrune at 25\% of the tokens) and, among the eight methods we tested, is the only one that cuts vision compute.
 \textbf{What did not.} More than three passes add nothing. Extra passes cannot make up for lost pixels, so our preregistered goal (lose at most 2 points while cutting vision compute) is not met. Picking tokens by similarity to the question is worse than random. Stop rules, learned stop heads and an upfront router tie or lose to the best fixed setting, and depth fine-tuning is no better than ordinary fine-tuning.
 \textbf{Why.} Oracles that see the answer key or the model's own attention show that better per-question choices exist, but the cheap signals we tried cannot find them.
+\textbf{Video:} \href{https://gtvault-my.sharepoint.com/:v:/g/personal/vchopra37_gatech_edu/IQB_K7wobJQKQoARQx8w_5yeAc2lspjWqq-LJCj5x8Zk1sE?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0\%3D&e=WDWpnI}{Video Link}.
 Code: \url{\codeurl}.
 \end{abstract}
 

@@ -45,8 +45,8 @@ Report (course rules)
 - [x] Reproducibility: hyperparameters (appendix Table 9), compute (Table 10), seeds, software versions, model and
       dataset revisions, preprocessing
 - [x] "AI tools used" appendix
-- [ ] **Video link.** Removed from page 1 on Dec 3 at Vedaang's request; the abstract now ends with the GitHub link
-      (`\codeurl` in `main.tex`). The course rule asks for the video link on page 1: decide where it goes before upload.
+- [x] **Video link** on page 1: last line of the abstract, "Video: Video Link" hyperlinked to the GT SharePoint video
+      (Dec 3). Check it plays for a non-owner GT account.
 - [ ] **GitHub link** `https://github.com/Vedaang-Chopra/CEREBRUS` (the `origin` remote): push approved Dec 3 (Vedaang runs
       `git push origin main`; the hook needs a human);
       push (with approval) and check the page is public before submitting
@@ -79,7 +79,7 @@ Video (teammates)
 | Multiple seeds / standard deviations | Partly: greedy decoding has no sampling seed; run-to-run spread reported; 3 seeds for trained heads/router; depth SFT one seed (stated) | paper Table 1, §4 |
 | Total compute, GPU type, seeds, versions, preprocessing | Met | appendix D |
 | Checkpoints | Not needed for the headline (frozen model, no training); depth-SFT LoRA checkpoints are on Inara only (not uploaded) | README |
-| Video link on page 1, accessible | **Open** | — |
+| Video link on page 1, accessible | Link added (access not checked) | abstract, `main.tex` |
 | AI tools section | Met (teammates to confirm) | appendix E |
 | One ZIP + PDF in one Canvas submission | Open (at upload) | — |
 
